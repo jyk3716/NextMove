@@ -1,9 +1,10 @@
 "use strict";
-// Only local synthetic evaluation files. Opening this page never calls Ollama.
+// Local evaluation files only. Opening this page never calls Ollama.
 let reportCache = [],
   reportIndex = 0,
   reportSeq = 0;
 const reportLabels = (d) =>
+  recruitmentRun(d) ? (d.mode === "replay" ? "실제 공고 재생" : "실제 공고 실측") :
   d.mode === "offline_plan"
     ? "입력 점검"
     : d.mode === "fixed_deadline"
@@ -320,10 +321,51 @@ function serviceView(d) {
   );
 }
 
+const recruitmentRun = (d) => d.version === "0.4.4" && ["replay","local_qwen"].includes(d.mode);
+function recruitmentView(d) {
+  const live = d.mode === "local_qwen";
+  if (d.dataset_id !== "recruitment-kr" || d.dataset_version !== "1.0.0" ||
+    d.dataset_sha256 !== "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa" ||
+    d.engine_version !== "0.4.4" || !Array.isArray(d.rows) || d.rows.length !== 20 ||
+    d.complete !== true || d.calls !== (live ? 34 : 0) ||
+    !d.rows.every((r,i) => r.id === "R" + String(i+1).padStart(2,"0") &&
+      typeof r.title === "string" && typeof r.date.value === "string"))
+    throw Error();
+  const known = d.rows.filter(r => r.end);
+  const hits = (rows, test) => rows.filter(test).length;
+  if (known.length !== 14 || !known.every(r => ["RECOMMEND","DEFER","SILENT"].includes(r.expected)))
+    throw Error();
+  const paths = [
+    ["manual","수동 분류"],
+    ["manual_extra","수동 분류 + 학교·졸업 요건"],
+    ["keyword","키워드 + 확장 프로필"],
+    ["hybrid_base","혼합 + 기존 프로필"],
+    ["hybrid","혼합 + 확장 프로필"],
+  ];
+  if (live) paths.push(["model","수동 분류 + 추가 요건 → 모델 제안"]);
+  const cell = (r,k) => !r.end ? "—" : resultTag(r[k],r[k] === r.expected);
+  const wrong = hits(d.rows,r=>r.date.value && r.date.value !== r.end);
+  return '<div class="rStats">' +
+    metric("명확한 마감",hits(known,r=>r.end === r.date.value)+"/14","마감 오입력 " + wrong + "건") +
+    metric("불명확한 마감 보류",hits(d.rows,r=>!r.end && !r.date.value)+"/6","신청 시각을 직접 확인") +
+    metric(live ? "로컬 Qwen3 실측" : "저장 응답 재생",d.calls+"회",live ? "추출 20회 · 별도 검토 14회" : "새 추론 없이 후처리만 비교") +
+    '</div><section class="panel rBlock"><h2>입력별 행동 비교</h2><p>확장 프로필은 소속 대학과 졸업월을 추가합니다. 행동 비교는 기준 마감과 준비할 일을 공통으로 사용합니다.</p>' +
+    rTable(["판단 경로","일치","입력 무효","오추천","추천 누락"], paths.map(([k,title])=>{
+      if (!known.every(r=>["RECOMMEND","DEFER","SILENT","RETRACT","UPDATE","INVALID"].includes(r[k]))) throw Error();
+      return [title,hits(known,r=>r[k]===r.expected)+"/14",hits(known,r=>r[k]==="INVALID"),
+        hits(known,r=>r[k]==="RECOMMEND" && r.expected!=="RECOMMEND"),
+        hits(known,r=>r[k]!=="RECOMMEND" && r.expected==="RECOMMEND")];
+    })) + '</section><section class="panel rBlock"><h2>공고별 비교</h2>' +
+    rTable(["공고","입력 마감","기대","혼합 + 확장","수동 + 추가",...(live?["모델 제안"]:[])],
+      d.rows.map(r=>[e(r.id+" "+r.title),resultTag(r.date.value.replace("T"," ") || "직접 확인",(r.date.value||null)===r.end),
+        e(r.expected || "—"),cell(r,"hybrid"),cell(r,"manual_extra"),...(live?[cell(r,"model")]:[])])) +
+    "</section>";
+}
+
 function drawReports(area) {
   const current = reportCache[reportIndex],
     d = current.data;
-  const content = Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
+  const content = recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
   area.innerHTML =
     '<div class="reports"><div class="rBar"><select aria-label="평가 기록" id="reportSelect">' +
     reportCache
@@ -348,7 +390,7 @@ function drawReports(area) {
     (d.complete === false ? " · 미완료 기록" : "") +
     "</small>" +
     content +
-    "<small>선별한 가상 사례의 결과예요. 전체 정확도나 인과관계를 나타내지 않아요. 이 화면은 모델을 호출하지 않아요.</small></div>";
+    "<small>선별한 사례의 결과예요. 전체 정확도나 인과관계를 나타내지 않아요. 이 화면은 모델을 호출하지 않아요.</small></div>";
 }
 async function showReports(area, refresh = false) {
   const seq = ++reportSeq;
@@ -411,7 +453,8 @@ document.addEventListener("change", async (ev) => {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
       if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4"].includes(d.version)) throw Error();
-      if (
+      if (recruitmentRun(d)) recruitmentView(d);
+      else if (
         Array.isArray(d.reviews) &&
         d.reviews.length <= 6 &&
         d.reviews.every(
@@ -434,7 +477,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("NextMove의 SERVICE, CLOCK 또는 PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4 EVAL 또는 SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });
