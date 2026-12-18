@@ -16,7 +16,12 @@ if not defined PYEXE (
     echo Please install Python 3.12 from python.org with the launcher and try again.
     goto finish
 )
-%PYEXE% -S -X utf8 -m scripts.evaluate_045
+%PYEXE% -I -X utf8 service\start.py --recruitment046
+set "result=%errorlevel%"
+goto done
 :finish
+set "result=1"
+:done
 popd
 pause
+exit /b %result%

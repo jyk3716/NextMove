@@ -120,7 +120,7 @@ def experiment(path, precision="minutes", live=False):
         )
     rows = []
     out = {
-        "version": "0.4.5",
+        "version": "0.4.6",
         "mode": "fixed_deadline" if live else "offline_plan",
         "started": clock().isoformat(),
         "precision": precision,

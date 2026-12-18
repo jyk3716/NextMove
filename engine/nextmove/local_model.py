@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
 MODEL = "qwen3:4b"
+NUM_CTX = 6144
 
 
 def request(path, body=None):
@@ -83,7 +84,7 @@ class LocalChat(BaseChatModel):
             "options": {
                 "temperature": 0,
                 "seed": 42,
-                "num_ctx": 4096,
+                "num_ctx": NUM_CTX,
                 "num_predict": 384,
             },
         }

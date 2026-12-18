@@ -322,8 +322,8 @@ function serviceView(d) {
 }
 
 const recruitmentRun = (d) =>
-  (["0.4.4", "0.4.5"].includes(d.version) && ["replay", "local_qwen"].includes(d.mode)) ||
-  (d.version === "0.4.5" && d.mode === "selective_qwen");
+  (["0.4.4", "0.4.5", "0.4.6"].includes(d.version) && ["replay", "local_qwen"].includes(d.mode)) ||
+  (["0.4.5", "0.4.6"].includes(d.version) && d.mode === "selective_qwen");
 
 function timingView(d) {
   const seconds = (ms) => Number.isFinite(ms) && ms >= 0 ? (ms / 1000).toFixed(2) + "초" : "—";
@@ -345,7 +345,7 @@ function timingView(d) {
 
 function recruitmentView(d) {
   const full = d.mode === "local_qwen", selected = d.mode === "selective_qwen";
-  const modern = d.version === "0.4.5";
+  const modern = ["0.4.5", "0.4.6"].includes(d.version);
   if (d.dataset_id !== "recruitment-kr" || d.dataset_version !== "1.0.0" ||
     d.dataset_sha256 !== "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa" ||
     d.engine_version !== d.version || !Array.isArray(d.rows) || d.rows.length !== 20 ||
@@ -447,7 +447,7 @@ async function showReports(area, refresh = false) {
       reportCache.push({
         name: "입력 구조를 미리 확인하세요. 마감과 자격은 고정하고 현재 시각만 바꿨어요.",
         data: {
-          version: "0.4.5",
+          version: "0.4.6",
           mode: "offline_plan",
           conditions: preview,
           rows: [],
@@ -485,7 +485,7 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4", "0.4.5"].includes(d.version)) throw Error();
+      if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4", "0.4.5", "0.4.6"].includes(d.version)) throw Error();
       if (recruitmentRun(d)) recruitmentView(d);
       else if (
         Array.isArray(d.reviews) &&
@@ -510,7 +510,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("완료된 v0.4.4·v0.4.5 EVAL 또는 SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });

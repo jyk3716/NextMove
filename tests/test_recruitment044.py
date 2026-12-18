@@ -2,7 +2,7 @@ import io, json, unittest, tempfile
 from pathlib import Path
 from unittest.mock import patch
 from contextlib import redirect_stdout
-from scripts import evaluate_045 as runner
+from scripts import evaluate_046 as runner
 from nextmove import local_model
 
 
@@ -38,6 +38,7 @@ class Regression(unittest.TestCase):
     def test_transport(self, _):
         def stub(path, body):
             self.assertEqual(path, "/api/chat")
+            self.assertEqual(body["options"]["num_ctx"], 6144)
             self.assertNotIn("expected", body["messages"][-1]["content"])
             obj = dict(proposed_action="DEFER", rationale="test", checklist=[])
             if "title" in body["format"]["properties"]:

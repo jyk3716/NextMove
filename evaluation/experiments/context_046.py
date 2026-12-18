@@ -12,14 +12,14 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from scripts import evaluate_045 as base
+from scripts import evaluate_046 as base
 from service.evaluation import save, signature
 from scripts.inference_timing import elapsed_ms, timed_request
 
 VERSION = "0.4.6"
 REFERENCE_ENGINE = "857f6fb25f03866716fc99be931bf9a65f841ead362a433f311cb83bcd5d5f89"
-# Same E14 requests, with package paths included in the source digest.
-ENGINE = "0f99cfbe34b5ea965a9da1f5389997560bd0ac35c03b97473d95979e023c5bc3"
+# Service B. E15 reproduces legacy contexts only on its own transport.
+ENGINE = "53aa3c4e8716ad0750321655cef8f8b2a142542c7cb92e794374cbab02b3b57f"
 # Request hashes only, from the verified E14 run. No personal or raw model data.
 REVIEW_HASH = {
     "R03": "1e87cd9511c28fa3d040fbbdf3f5ef9b51a394c16f42de8b4dcf27f307ee16c9",
@@ -104,6 +104,13 @@ def invoke(case, stage, digest):
     )
 
 
+def baseline_hash(body, stage):
+    # E15 alone recreates the legacy review request. The service always uses B.
+    if body["options"]["num_ctx"] != 6144:
+        raise ValueError("서비스 문맥 길이 변경 감지")
+    return signature(with_context(body, 4096) if stage == "review" else body)
+
+
 def prepare(cases, digest):
     """Check all six request templates offline before sending the first generation request."""
     from nextmove import local_model
@@ -131,7 +138,7 @@ def prepare(cases, digest):
             if stub.call_count != 1:
                 raise ValueError("예상과 다른 요청 횟수")
             endpoint, body = stub.call_args.args
-            if endpoint != "/api/chat" or signature(body) != case[stage + "_hash"]:
+            if endpoint != "/api/chat" or baseline_hash(body, stage) != case[stage + "_hash"]:
                 raise ValueError(
                     f"{k} {stage} 요청이 E14와 달라요. 설치 환경과 지시문을 확인하세요."
                 )
@@ -183,7 +190,7 @@ def measure(job, case, digest, hashes, run, path):
     def guard(endpoint, body):
         if endpoint != "/api/chat" or "request_hash" in job or run["calls"] >= LIMIT:
             raise RuntimeError("추가 요청 차단")
-        original = signature(body)
+        original = baseline_hash(body, stage)
         wire = with_context(body, job["num_ctx"])
         actual = signature(wire)
         if (
@@ -347,7 +354,7 @@ def run(*, live=False, order="ABCD", folder=base.EVAL / "results"):
         },
         "mode": "local_qwen" if live else "plan",
         "runner_sha256": base.sha(Path(__file__)),
-        "engine_version": "0.4.5",
+        "engine_version": VERSION,
         "engine_sha256": ENGINE,
         "reference_engine_sha256": REFERENCE_ENGINE,
         "dataset_id": "recruitment-kr",

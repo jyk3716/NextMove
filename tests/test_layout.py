@@ -25,8 +25,8 @@ class Layout(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         targets = {
             "": ["-m", "service.app"],
-            "--selective045": ["-m", "scripts.evaluate_045", "--selective"],
-            "--recruitment045": ["-m", "scripts.evaluate_045", "--qwen"],
+            "--selective046": ["-m", "scripts.evaluate_046", "--selective"],
+            "--recruitment046": ["-m", "scripts.evaluate_046", "--qwen"],
             "--clock": ["-m", "scripts.checks.clock_test", "--run"],
             "--seconds": ["-m", "scripts.checks.clock_test", "--run", "--seconds"],
             "--verify": ["-m", "scripts.checks.verify_qwen"],

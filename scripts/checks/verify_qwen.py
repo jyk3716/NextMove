@@ -19,7 +19,7 @@ def main():
     expected = ["RECOMMEND", "DEFER", "RECOMMEND", "UPDATE", "SILENT", "RECOMMEND"]
     path = output_path("SERVICE")
     output = {
-        "version": "0.4.5",
+        "version": "0.4.6",
         "model": "qwen3:4b",
         "digest": digest,
         "started": now.isoformat(),
@@ -36,7 +36,7 @@ def main():
         save(path, output)
 
     print(
-        "NextMove 0.4.5 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
+        "NextMove 0.4.6 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
         flush=True,
     )
     for n, (a, want) in enumerate(zip(state["items"], expected), 1):

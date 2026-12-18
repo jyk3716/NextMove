@@ -1,4 +1,4 @@
-"""v0.4.5 regression on the existing public fixtures. No personal DB or writes to fixtures."""
+"""v0.4.6 regression on the existing public fixtures. No personal DB or writes to fixtures."""
 
 import argparse
 import hashlib
@@ -50,7 +50,7 @@ SOURCE_FILES = (
     "engine/nextmove/feedback.py",
     "engine/nextmove/evidence.py",
     "engine/nextmove/local_model.py",
-    "scripts/evaluate_045.py",
+    "scripts/evaluate_046.py",
     "scripts/inference_timing.py",
     "service/evaluation.py",
 )
@@ -188,8 +188,8 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
     full = profile(**EXTRA_PROFILE)
     common = profile(**EXTRA_PROFILE, **COMMON)
     run = {
-        "version": "0.4.5",
-        "engine_version": "0.4.5",
+        "version": "0.4.6",
+        "engine_version": "0.4.6",
         "dataset_version": "1.0.0",
         "engine_sha256": signature({n: sha(ROOT / n) for n in SOURCE_FILES}),
         "dataset_id": "recruitment-kr",
@@ -335,7 +335,7 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
             flush=True,
         )
 
-    print("NextMove v0.4.5 · 모집 공고 회귀 검사 ·", run["mode"], path, flush=True)
+    print("NextMove v0.4.6 · 모집 공고 회귀 검사 ·", run["mode"], path, flush=True)
     try:
         for o, old in zip(data["notices"], prior["rows"], strict=True):
             process(o, old)

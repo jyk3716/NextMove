@@ -18,8 +18,8 @@ def setup():
     os.chdir(root)
     commands = {
         "--context046": [str(root / "evaluation/experiments/context_046.py"), "--run"],
-        "--recruitment045": ["-m", "scripts.evaluate_045", "--qwen"],
-        "--selective045": ["-m", "scripts.evaluate_045", "--selective"],
+        "--recruitment046": ["-m", "scripts.evaluate_046", "--qwen"],
+        "--selective046": ["-m", "scripts.evaluate_046", "--selective"],
         "--verify": ["-m", "scripts.checks.verify_qwen"],
         "--clock": ["-m", "scripts.checks.clock_test", "--run"],
         "--seconds": ["-m", "scripts.checks.clock_test", "--run", "--seconds"],

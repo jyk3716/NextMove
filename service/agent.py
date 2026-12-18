@@ -140,7 +140,7 @@ def review(a, p, digest, *, instant=None, precision="minutes"):
 def extract(source, *, diagnostics=False):
     """Draft a form from untrusted notice text. No tools, effects or profile access."""
     from service.board import COURSES, TOPICS, LABELS, txt
-    from nextmove.local_model import request
+    from nextmove.local_model import NUM_CTX, request
 
     source = txt(source, 2400, True, True)
 
@@ -194,7 +194,7 @@ topics는 관련 기술만 선택한다. JSON만 응답한다.
             "options": {
                 "temperature": 0,
                 "seed": 42,
-                "num_ctx": 6144,
+                "num_ctx": NUM_CTX,
                 "num_predict": 640,
             },
         },
