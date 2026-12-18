@@ -917,7 +917,9 @@ function parse(draft, deadline) {
     $$("[name=" + name + "]").forEach(
       (el) => (el.checked = suggested[name].includes(el.value)),
     );
-  const warnings = suggested.notices.join(" ");
+  const proposals = (suggested.topic_suggestions || []).map(k => topics[k]).filter(Boolean);
+  const warnings = suggested.notices.join(" ") +
+    (proposals.length ? " (미선택 · " + proposals.join(", ") + ")" : "");
   if (warnings) $("#parsed").classList.add("manual");
   f.docs.value = (
     capture(/(?:제출물|제출 서류|준비물)\s*[:：]\s*([^\n]+)/) || ""

@@ -20,7 +20,21 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(out["rules"], ["other_unknown"])
         self.assertIn("모순", str(out["notices"]))
         self.assertEqual(out["diagnostics"]["raw"], draft)
-        self.assertEqual(out["topics"], ["ai_agent"])
+        self.assertEqual(out["topics"], ["other"])
+        self.assertEqual(out["topic_suggestions"], ["ai_agent"])
+
+    def test_unverified_topic_is_not_a_match(self):
+        draft = dict(
+            kind="non_kdt", topics=["ai_agent", "nlp"], rules=[], eligibility_quote=""
+        )
+        for source, active, suggestions in [
+            ("생성형 AI 아이디어", ["other"], ["ai_agent", "nlp"]),
+            ("AI 에이전트", ["ai_agent"], ["nlp"]),
+            ("AI 에이전트와 NLP", ["ai_agent", "nlp"], []),
+        ]:
+            out = classify(source, draft)
+            self.assertEqual(out["topics"], active)
+            self.assertEqual(out["topic_suggestions"], suggestions)
 
     def test_wrong_quote(self):
         d = dict(

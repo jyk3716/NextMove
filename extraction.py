@@ -151,6 +151,7 @@ def classify(source, draft=None):
     flags = []
     if "한국 청년" in source:
         flags.append("한국 청년의 국적·연령 범위를 원문에서 확인하세요.")
+    suggestions = []
     if draft:
         proposed = set(draft["rules"]) - {"other_unknown"}
         if conflicts(proposed):
@@ -159,11 +160,11 @@ def classify(source, draft=None):
             flags.append("자격 인용으로 뒷받침되지 않는 조건을 제외했어요.")
         if draft["kind"] != kind:
             flags.append("과정 유형을 원문과 다시 대조하세요.")
-        if not topics and set(draft["topics"]) != {"other"}:
-            topics = draft["topics"]
-            flags.append("AI만 제안한 활동 분야를 확인하세요.")
         if not covered and (flags or "other_unknown" in draft["rules"]):
             rules.add("other_unknown")
+        suggestions = sorted(set(draft["topics"]) - set(topics) - {"other"})
+        if suggestions:
+            flags.append("AI만 제안한 분야는 원문 확인 후 직접 선택하세요.")
     if conflicts(rules):
         flags.append("원문의 지원 조건이 서로 모순돼요. 직접 선택하세요.")
         rules = {"other_unknown"}
@@ -173,6 +174,7 @@ def classify(source, draft=None):
         rules.add("other_unknown")
     return dict(
         kind=kind,
+        topic_suggestions=suggestions,
         topics=topics or ["other"],
         rules=sorted(rules),
         **academic_fields,
