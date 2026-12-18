@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from run_gemini import show, summary
 
 r = json.loads(Path(sys.argv[1]).read_text(encoding="utf8"))
-if r["version"] not in ("0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5"):
+if r["version"] not in ("0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4"):
     raise SystemExit("v0.3.x report required")
 if r["mode"] not in (
     "offline_local_test",

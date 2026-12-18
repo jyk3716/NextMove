@@ -12,23 +12,30 @@ os.chdir(root)
 env_dir = root / ".runtime"
 python = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 marker = env_dir / ".ready"
-pin = hashlib.sha256((root / "requirements-lock.txt").read_bytes()).hexdigest()
+pin = hashlib.sha256((root / "engine/requirements-lock.txt").read_bytes()).hexdigest()
 
 
 def setup():
-    # Reuse the matching Windows venv in place, never write into the previous project.
-    if sys.argv[1:] == ["--local"] and not python.is_file():
-        previous = root.parent / "NextMove-032" / ".runtime"
-        runtime = previous / "Scripts" / "python.exe"
-        ready = previous / ".ready"
-        if runtime.is_file() and ready.is_file() and ready.read_text().strip() == pin:
-            print(
-                "NextMove | 기존 0.3.2 Python 환경 재사용 · 결과는 0.3.5 폴더에 저장",
-                flush=True,
-            )
-            return subprocess.call(
-                [str(runtime), "-X", "utf8", str(root / "run_local.py")]
-            )
+    entry = root / ("verify_qwen.py" if sys.argv[1:] == ["--verify"] else "app.py")
+    for dirname in ("NextMove-034", "NextMove-032", "NextMove-033"):
+        prior = root.parent / dirname / ".runtime"
+        exe = prior / "Scripts" / "python.exe"
+        if (
+            exe.exists()
+            and (prior / ".ready").exists()
+            and (prior / ".ready").read_text().strip() == pin
+        ):
+            if subprocess.run(
+                [
+                    str(exe),
+                    "-c",
+                    "from importlib.util import find_spec; assert find_spec('deepagents') and find_spec('langchain_core')",
+                ],
+                capture_output=True,
+            ).returncode:
+                continue
+            print("NextMove | " + dirname + " Python 환경 재사용", flush=True)
+            return subprocess.call([str(exe), "-X", "utf8", str(entry)])
     if not python.is_file():
         print("NextMove | 1/3   Python 환경을 만드는 중입니다.", flush=True)
         venv.create(env_dir, with_pip=True)
@@ -48,7 +55,7 @@ def setup():
                     "--only-binary=:all:",
                     "-q",
                     "-r",
-                    filename,
+                    "engine/" + filename,
                 ]
             )
             if code == 0:
@@ -66,19 +73,7 @@ def setup():
             [str(python), "-c", "import deepagents, langchain_google_genai, socksio"]
         )
         marker.write_text(pin)
-    entry = {
-        (): "run_gemini.py",
-        ("--probe",): "run_gemini.py",
-        ("--local",): "run_local.py",
-        ("--offline",): "offline.py",
-    }.get(tuple(sys.argv[1:]))
-    if not entry:
-        return 2
-    print("NextMove | 3/3  ", entry, flush=True)
-    return subprocess.call(
-        [str(python), "-X", "utf8", entry]
-        + (["--probe"] if sys.argv[1:] == ["--probe"] else [])
-    )
+    return subprocess.call([str(python), "-X", "utf8", str(entry)])
 
 
 if __name__ == "__main__":

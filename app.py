@@ -1,0 +1,228 @@
+"""Single-user loopback web app, standard library server. No external access required."""
+
+import argparse
+import json
+import secrets
+import webbrowser
+import threading
+from urllib.parse import urlsplit
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
+import agent
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, data, typ="application/json; charset=utf-8", download=False):
+        if not isinstance(data, bytes):
+            data = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", typ)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header(
+            "Cache-Control",
+            "no-store"
+            if "json" in typ or "html" in typ or download
+            else "private, max-age=3600",
+        )
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        )
+        if download:
+            self.send_header(
+                "Content-Disposition", 'attachment; filename="NextMove.ics"'
+            )
+        self.end_headers()
+        self.wfile.write(data)
+
+    def allowed(self):
+        host = f"127.0.0.1:{self.server.server_port}"
+        return (
+            self.headers.get("Host") == host
+            and self.headers.get("Origin", "http://" + host) == "http://" + host
+        )
+
+    def do_GET(self):
+        if not self.allowed():
+            return self.send(403, {})
+        path = urlsplit(self.path).path
+        if path == "/":
+            path = "/index.html"
+        if path not in (
+            "/index.html",
+            "/app.js",
+            "/style.css",
+            "/font.woff2",
+            "/icons.svg",
+            "/hero.svg",
+            "/logo.svg",
+        ):
+            return self.send(404, {})
+        f = ROOT / "web" / path[1:]
+        data = f.read_bytes()
+        if path == "/index.html":
+            data = data.replace(b"__SESSION__", self.server.secret.encode())
+        self.send(
+            200,
+            data,
+            {
+                ".html": "text/html; charset=utf-8",
+                ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8",
+                ".woff2": "font/woff2",
+                ".svg": "image/svg+xml",
+            }[f.suffix],
+        )
+
+    def do_POST(self):
+        if (
+            not self.allowed()
+            or self.path != "/api"
+            or self.headers.get("X-NextMove") != self.server.secret
+            or self.headers.get_content_type() != "application/json"
+        ):
+            return self.send(
+                403, {"error": "서버 연결이 바뀌었어요. 화면을 새로고침하세요."}
+            )
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            ensure(0 < n < 180000, "입력 내용이 너무 깁니다.")
+            req = json.loads(self.rfile.read(n))
+            op = req["op"]
+            space = req["space"]
+            data = req.get("data", {})
+            db = self.server.db
+            if op == "status":
+                return self.send(200, dict(online=bool(agent.available())))
+            if op == "ics":
+                s = db.action(space)
+                a = find(s, data["id"])
+                ensure(a["stamp"] == data["stamp"], "최신 일정을 다시 선택하세요.")
+                return self.send(200, ics(a), "text/calendar; charset=utf-8", True)
+            if op == "extract":
+                from board import txt
+
+                source = txt(data["source"], 20000, True, True)
+                ensure(
+                    len(source) <= 2400,
+                    "AI 초안은 2,400자까지 가능해요. 핵심 부분을 붙여 넣거나 키워드로 채우세요.",
+                )
+                ensure(
+                    agent.busy.acquire(False),
+                    "다른 분석이 진행 중이에요. 잠시 후 다시 시도하세요.",
+                )
+                try:
+                    ensure(agent.available(), "로컬 Qwen3 연결을 확인해 주세요.")
+                    try:
+                        draft = agent.extract(source)
+                    except Bad:
+                        raise
+                    except Exception as exc:
+                        print("Qwen3 draft", type(exc).__name__, flush=True)
+                        raise Bad(
+                            "초안을 만들지 못했어요. 키워드로 채우거나 직접 입력하세요."
+                        ) from exc
+                    return self.send(200, draft)
+                finally:
+                    agent.busy.release()
+            if op == "review":
+                s = db.action(space)
+                a = find(s, data["id"])
+                ensure(
+                    a["stamp"] == data["stamp"] and not expired(a, clock()),
+                    "공고가 변경되었거나 이미 마감됐어요.",
+                )
+                ensure(
+                    agent.busy.acquire(False),
+                    "다른 분석이 진행 중이에요. 잠시 후 다시 시도하세요.",
+                )
+                try:
+                    digest = agent.available()
+                    ensure(
+                        digest,
+                        "Ollama에서 qwen3:4b를 실행해 주세요. 정책 판단은 계속 사용할 수 있어요.",
+                    )
+                    try:
+                        result = agent.review(a, s["profile"], digest)
+                    except Exception as exc:
+                        print("Qwen3", type(exc).__name__, flush=True)
+                        raise Bad(
+                            "Qwen3 검토에 실패했어요. 앱의 정책 판단은 유지돼요. Ollama 상태를 확인하세요."
+                        ) from exc
+                    return self.send(
+                        200,
+                        db.action(
+                            space,
+                            "ai_result",
+                            dict(id=a["id"], stamp=a["stamp"], result=result),
+                        ),
+                    )
+                finally:
+                    agent.busy.release()
+            ensure(
+                op
+                in (
+                    "state",
+                    "reset",
+                    "save",
+                    "profile",
+                    "check",
+                    "star",
+                    "delete",
+                    "approve",
+                    "reopen",
+                    "reject",
+                    "cancel",
+                    "apply",
+                ),
+                "허용되지 않은 요청입니다.",
+            )
+            self.send(200, db.action(space, op, data, req.get("rev")))
+        except Conflict as e:
+            self.send(409, {"error": str(e)})
+        except Bad as e:
+            self.send(400, {"error": str(e)})
+        except (ValueError, TypeError, KeyError, AttributeError):
+            self.send(400, {"error": "입력 항목을 확인하세요."})
+        except (ConnectionError, TimeoutError):
+            pass
+        except Exception as exc:
+            print(type(exc).__name__, flush=True)
+            self.send(500, {"error": "저장 상태를 확인하고 다시 시도하세요."})
+
+
+def serve(dbpath, port=0):
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.db = Board(dbpath)
+    server.secret = secrets.token_hex(24)
+    return server
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=8784)
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--db", default=ROOT / "data" / "nextmove.db")
+    args = parser.parse_args()
+    try:
+        srv = serve(args.db, args.port)
+    except OSError:
+        srv = serve(args.db, 0)
+    url = f"http://127.0.0.1:{srv.server_port}/"
+    print(
+        f"NextMove 0.4.0 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        flush=True,
+    )
+    if not args.no_browser:
+        threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()

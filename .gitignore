@@ -1,9 +1,11 @@
-.env
-.venv/
 __pycache__/
 *.pyc
-*.sqlite*
-results*.json
-runs/
+*.db*
+data/
 .runtime/
+.venv/
+.env
+*.ics
+.ruff_cache/
+runs/
 runs_local/
