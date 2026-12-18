@@ -76,6 +76,31 @@ def academic(source):
     return out
 
 
+# A detected requirement does not imply the person meets it.
+PERSONAL = {
+    "adult_only": r"(?<![가-힣])성인(?!식|증)|(?<!미)성년자",
+    "citizen_only": r"(?<![가-힣])(?:대한민국\s*|한국\s*)?국민(?!내일|은행|연금|건강|카드|대|총)|대한민국\s*국적|한국\s*청년",
+    "age_range": r"(?<!\d)\d{1,2}\s*세?\s*(?:[~∼–-]|이상\s*)\s*\d{1,2}\s*세|(?<!\d)\d{1,2}\s*세\s*(?:이상|이하|미만)",
+    "unpublished": r"미출품|출품한 적이 없",
+    "attendance": r"(?:행사|교육|일정|세션).{0,24}?(?:참여|참가|출석)(?:가|이)?\s*(?:가능해야|필수|해야)",
+}
+
+
+def personal(source):
+    out = {}
+    for key, pattern in PERSONAL.items():
+        value = "required" if key in ("adult_only", "citizen_only") else "unknown"
+        out[key] = value if re.search(pattern, source) else ""
+    # Alternatives and exceptions cannot safely be treated as mandatory.
+    if re.search(r"국적\s*무관|외국인|국민.{0,8}(?:우대|제외|무관)", source):
+        out["citizen_only"] = ""
+    if re.search(r"미성년|성인.{0,8}(?:우대|제외|무관)", source):
+        out["adult_only"] = ""
+    if re.search(r"연령\s*무관|나이\s*무관|연령\s*제한\s*없", source):
+        out["age_range"] = ""
+    return out
+
+
 def evidence_rules(text):
     found = {k for k, pattern in REQUIREMENTS.items() if re.search(pattern, text, re.I)}
     if re.search(ALTERNATIVES, text) or re.search(
@@ -90,8 +115,8 @@ def evidence_rules(text):
         else:
             found.add("other_unknown")
     if re.search(
-        r"전일|평일|경력|근무|증빙|참여학과|참가가 가능|미출품|국민(?!내일)|선착순|이상|미만|졸업예정|[0-9]세",
-        text,
+        r"전일|평일|경력|근무|증빙|참여학과|선착순|이상|미만|졸업예정|[0-9]세|거주|소재지|지역 제한|재직|미취업|수상 이력|자격증|우대|무관|제외|불가|외국인|미성년|연령 제한 없|지원 제한|장애인|선발 조건|자격 제한|수료 필수",
+        re.sub(PERSONAL["age_range"], "", text),
     ):
         found.add("other_unknown")
     return found
@@ -100,6 +125,7 @@ def evidence_rules(text):
 def classify(source, draft=None):
     """Credentials need independent support. A copied quote alone proves no rule."""
     academic_fields = academic(source)
+    explicit = personal(source)
     free = bool(re.search(CARD_FREE, source))
     kind = "non_kdt"
     if re.search(r"(?:KDT|K-Digital Training)[^\n]{0,14}심화\s*과정", source, re.I):
@@ -110,7 +136,21 @@ def classify(source, draft=None):
         kind = "card_other"
     topics = [k for k, pat in TOPICS.items() if re.search(pat, source, re.I)]
     rules = evidence_rules(source)
+    # A normal notice with identified personal conditions has no implied KDT
+    # restriction. Preserve independent unknowns and every training safeguard.
+    if "한국 청년" in source and not explicit["age_range"]:
+        rules.add("other_unknown")
+    covered = (
+        any(explicit.values())
+        and kind == "non_kdt"
+        and not re.search(r"KDT|K-Digital|내일배움|국비|수강 제한", source, re.I)
+        and not rules
+    )
+    if covered:
+        rules.add("no_training_restriction")
     flags = []
+    if "한국 청년" in source:
+        flags.append("한국 청년의 국적·연령 범위를 원문에서 확인하세요.")
     if draft:
         proposed = set(draft["rules"]) - {"other_unknown"}
         if conflicts(proposed):
@@ -122,7 +162,7 @@ def classify(source, draft=None):
         if not topics and set(draft["topics"]) != {"other"}:
             topics = draft["topics"]
             flags.append("AI만 제안한 활동 분야를 확인하세요.")
-        if flags or "other_unknown" in draft["rules"]:
+        if not covered and (flags or "other_unknown" in draft["rules"]):
             rules.add("other_unknown")
     if conflicts(rules):
         flags.append("원문의 지원 조건이 서로 모순돼요. 직접 선택하세요.")
@@ -136,5 +176,6 @@ def classify(source, draft=None):
         topics=topics or ["other"],
         rules=sorted(rules),
         **academic_fields,
+        **explicit,
         notices=flags,
     )

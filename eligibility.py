@@ -2,15 +2,31 @@
 
 import re
 
+# Name the checks rather than storing a birth date, passport or work sample.
+PROFILE_CHECKS = {"adult_only": "adult", "citizen_only": "citizen"}
+ANSWERS = ("age_range", "unpublished", "attendance")
 LABELS = {
+    "adult_only": "성인 요건",
+    "citizen_only": "대한민국 국민 요건",
+    "age_range": "공고의 연령 범위",
+    "unpublished": "미출품 요건",
+    "attendance": "필수 일정 참여",
     "school_only": "소속 대학",
     "graduation_range": "졸업(예정)월",
     "department": "학과·계열 제한",
     "nomination": "학교 추천",
 }
 STATUS = {"yes": "충족", "no": "불충족", "unknown": "미확인"}
-PROFILE = ("school", "graduation_month")
-OFFER = ("schools", "grad_from", "grad_to", "department", "nomination")
+PROFILE = ("school", "graduation_month", *PROFILE_CHECKS.values())
+OFFER = (
+    "schools",
+    "grad_from",
+    "grad_to",
+    "department",
+    "nomination",
+    *ANSWERS,
+    *PROFILE_CHECKS,
+)
 
 
 def normalize(data, keys, txt, ensure):
@@ -23,7 +39,9 @@ def normalize(data, keys, txt, ensure):
                 re.fullmatch(r"(?:19|20|21)[0-9]{2}-(?:0[1-9]|1[0-2])", v),
                 "졸업월을 YYYY-MM 형식으로 입력하세요.",
             )
-        elif key in ("department", "nomination"):
+        elif key in PROFILE_CHECKS:
+            ensure(v == "required", "공고의 필수 요건을 확인하세요.")
+        elif key in ("department", "nomination", *ANSWERS, *PROFILE_CHECKS.values()):
             ensure(v in STATUS, "추가 지원 조건을 확인하세요.")
         else:
             names = re.split(r"[,·，]", v)
@@ -63,7 +81,10 @@ def compare(p, item):
             if not m
             else ("불충족" if (lo and m < lo) or (hi and m > hi) else "충족")
         )
-    for key in ("department", "nomination"):
+    for key, field in PROFILE_CHECKS.items():
+        if item.get(key):
+            checks[key] = STATUS[p.get(field) or "unknown"]
+    for key in ("department", "nomination", *ANSWERS):
         if item.get(key):
             checks[key] = STATUS[item[key]]
     return checks
@@ -80,7 +101,10 @@ def describe(item):
             + " ~ "
             + (item.get("grad_to") or "제한 없음")
         )
-    for k in ("department", "nomination"):
+    for k in PROFILE_CHECKS:
+        if item.get(k):
+            parts.append(LABELS[k] + " 필수")
+    for k in ("department", "nomination", *ANSWERS):
         if item.get(k):
             parts.append(LABELS[k] + " " + STATUS[item[k]])
     return parts

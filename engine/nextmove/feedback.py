@@ -42,6 +42,11 @@ def verified_message(r):
         return f"지원 마감이 {a['previous_deadline']}에서 {a['deadline']}로 변경됐어요. {a['prepare_by']}까지 제출물을 준비하세요."
     if reason in ("ELIGIBILITY_CONFLICT", "LOST_ELIGIBILITY"):
         conflicts = {
+            "adult_only": "성인 조건을 충족하지 않아요.",
+            "citizen_only": "대한민국 국민 조건을 충족하지 않아요.",
+            "age_range": "공고의 연령 범위에 해당하지 않아요.",
+            "unpublished": "미출품 요건을 충족하지 않아요.",
+            "attendance": "필수 일정에 참여할 수 없어요.",
             "school_only": "소속 대학이 공고의 대상 대학에 포함되지 않아요.",
             "graduation_range": "졸업(예정)월이 공고의 허용 기간에 포함되지 않아요.",
             "department": "학과·계열 요건을 충족하지 않아요.",
@@ -61,6 +66,11 @@ def verified_message(r):
         )
     if reason == "ELIGIBILITY_UNCONFIRMED":
         labels = {
+            "adult_only": "성인 여부",
+            "citizen_only": "대한민국 국민 여부",
+            "age_range": "공고의 연령 범위",
+            "unpublished": "미출품 여부",
+            "attendance": "필수 일정 참여 가능 여부",
             "school_only": "소속 대학",
             "graduation_range": "졸업(예정)월",
             "department": "학과·계열 제한",

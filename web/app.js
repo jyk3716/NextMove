@@ -71,6 +71,10 @@ const rules = {
   other_unknown: "추가 자격 확인 필요",
   no_training_restriction: "별도 수강 제한 없음",
 };
+const personalLabels = {
+  adult_only: "성인 요건", citizen_only: "대한민국 국민 요건",
+  age_range: "공고의 연령 범위", unpublished: "미출품 요건", attendance: "필수 일정 참여",
+};
 const fields = {
   advanced_kdt_used: "심화 KDT 수강 이력",
   card_holder: "국민내일배움카드 보유",
@@ -454,7 +458,7 @@ function detail(a) {
               : "circle-minus",
           16,
         ) +
-        e(rules[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
+        e(rules[k] || personalLabels[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
         '<b class="' +
         (v === "충족" ? "ok" : "no") +
         '">' +
@@ -759,6 +763,11 @@ function conditions() {
         .join("") +
       '<label>소속 대학 · 선택<input name="school" maxlength="60" placeholder="대학교 정식 명칭" value="' + e(p.school || "") + '"></label>' +
       '<label>졸업(예정)월 · 선택<input name="graduation_month" type="month" placeholder="YYYY-MM" value="' + e(p.graduation_month || "") + '"></label>' +
+      ["adult", "citizen"].map(k =>
+        '<label>' + (k === "adult" ? "성인 여부" : "대한민국 국민 여부") +
+        ' · 선택<select name="' + k + '">' +
+        opts({"":"미확인",yes:"예",no:"아니요"},p[k] || "") + '</select></label>'
+      ).join("") +
       '</div><label>KDT 심화 과정<select name="advanced">' +
       opts(
         { include_if_eligible: "참여 가능하면 추천", exclude: "추천에서 제외" },
@@ -777,6 +786,15 @@ function extraConditions(a) {
     '<label>졸업월 종료<input name="grad_to" type="month" placeholder="YYYY-MM" value="' + e(a?.grad_to || "") + '"></label>' +
     '<label>학과·계열 제한<select name="department">' + opts(status,a?.department || "") + '</select></label>' +
     '<label>학교 추천<select name="nomination">' + opts(status,a?.nomination || "") + '</select></label></div></fieldset>';
+}
+function personalConditions(a) {
+  return '<fieldset><legend>공고별 참여 요건</legend><small>성인·국민 요건은 내 조건과 대조해요. 연령 범위와 작품·일정은 이 공고에서 직접 확인하세요. 다른 조건이 남으면 추가 자격 확인 필요를 유지하세요.</small><div class="pair">' +
+    Object.entries(personalLabels).map(([key,label]) => {
+      const options = key.endsWith("_only")
+        ? {"":"해당 없음",required:"필수 · 내 조건과 대조"}
+        : {"":"해당 없음",unknown:"확인 필요",yes:"충족",no:"불충족"};
+      return '<label>'+label+'<select name="'+key+'">'+opts(options,a?.[key] || "")+'</select></label>';
+    }).join("") + '</div></fieldset>';
 }
 function editor(a) {
   edit = a || null;
@@ -809,7 +827,7 @@ function editor(a) {
       "</fieldset><fieldset><legend>공고에 명시된 지원 조건</legend>" +
       chips("rules", rules, a?.rules || ["other_unknown"]) +
       '<small>확실하지 않은 조건은 ‘추가 자격 확인 필요’를 선택하세요. 심화 과정은 일반 수료와 심화 미수강 조건을 각각 확인하세요.</small></fieldset>' +
-      extraConditions(a) +
+      extraConditions(a) + personalConditions(a) +
       '<label>제출물·준비할 일 <small>한 줄에 하나씩, 최대 12개</small><textarea name="docs" required rows="2" placeholder="참가 신청서&#10;프로젝트 기획서">' +
       e(a?.docs.join("\n")) +
       '</textarea></label><label class="todo"><input type="checkbox" required>원문과 마감, 지원 조건을 확인했습니다.</label>' +
@@ -855,6 +873,14 @@ async function draftForm(b, ai) {
     b.innerHTML = prev;
   }
 }
+// A changed source may describe a different schedule, age band or work.
+document.addEventListener("input", (event) => {
+  if (pending !== "save" || event.target.name !== "source") return;
+  const f = event.target.form.elements;
+  for (const key of ["age_range", "unpublished", "attendance"]) {
+    if (f[key].value) f[key].value = "unknown";
+  }
+});
 function parse(draft, deadline) {
   let f = $("#form").elements,
     s = f.source.value.trim();
@@ -885,7 +911,7 @@ function parse(draft, deadline) {
     !deadline.value || !!deadline.warning,
   );
   const suggested = draft || deadline.fields;
-  for (const key of ["kind", "schools", "grad_from", "grad_to", "department", "nomination"])
+  for (const key of ["kind", "schools", "grad_from", "grad_to", "department", "nomination", ...Object.keys(personalLabels)])
     f[key].value = suggested[key];
   for (const name of ["topics", "rules"])
     $$("[name=" + name + "]").forEach(
@@ -1184,6 +1210,8 @@ modal.addEventListener("submit", async (ev) => {
         training: v.training,
         education: v.education,
         school: v.school,
+        adult: v.adult,
+        citizen: v.citizen,
         graduation_month: v.graduation_month,
         goals: f.getAll("goals"),
         preferences: { advanced_kdt: v.advanced },
