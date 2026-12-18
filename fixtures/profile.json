@@ -1,0 +1,11 @@
+{
+  "id": "demo-user",
+  "version": 1,
+  "goals": ["ai_agent", "nlp", "backend", "web_development"],
+  "skills": ["Python", "Java", "SQL", "React", "TypeScript"],
+  "undergraduate": true,
+  "expected_graduation": "2027-08",
+  "regular_kdt_completed": true,
+  "advanced_kdt_used": false,
+  "preferences": {"advanced_kdt": "include_if_eligible", "card_courses": "verify_individually", "project_based": "prefer"}
+}

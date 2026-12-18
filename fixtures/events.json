@@ -1,0 +1,110 @@
+[
+  {
+    "id": "evt-01",
+    "notice_id": "hackathon",
+    "file": "hackathon-v1.md",
+    "at": "2026-12-18T16:00:00+09:00",
+    "type": "notice"
+  },
+  {
+    "id": "evt-02",
+    "notice_id": "hackathon",
+    "file": "hackathon-v1-copy.md",
+    "at": "2026-12-18T16:01:00+09:00",
+    "type": "notice"
+  },
+  {
+    "id": "evt-03",
+    "notice_id": "regular",
+    "file": "regular-v1.md",
+    "at": "2026-12-18T16:02:00+09:00",
+    "type": "notice"
+  },
+  {
+    "id": "evt-04",
+    "notice_id": "advanced",
+    "file": "advanced-v1.md",
+    "at": "2026-12-18T16:03:00+09:00",
+    "type": "notice"
+  },
+  {
+    "id": "evt-05",
+    "notice_id": "card",
+    "file": "card-v1.md",
+    "faq": "card-v1.md",
+    "at": "2026-12-18T16:04:00+09:00",
+    "type": "notice"
+  },
+  {
+    "id": "evt-06",
+    "notice_id": "hack-change",
+    "type": "notice",
+    "at": "2026-12-18T16:06:00+09:00",
+    "file": "hackathon-v2.md",
+    "previous": "hackathon-v1.md"
+  },
+  {
+    "id": "evt-07",
+    "notice_id": "hack-restrict",
+    "type": "notice",
+    "at": "2026-12-18T16:07:00+09:00",
+    "file": "hackathon-v3.md",
+    "previous": "hackathon-v1.md",
+    "pending": true
+  },
+  {
+    "id": "evt-08",
+    "notice_id": "hack-applied",
+    "type": "notice",
+    "at": "2026-12-18T16:08:00+09:00",
+    "file": "hackathon-v1.md",
+    "applied": true
+  },
+  {
+    "id": "evt-09",
+    "notice_id": "hack-decline",
+    "type": "approval",
+    "at": "2026-12-18T16:09:00+09:00",
+    "file": "hackathon-v1.md",
+    "steps": [
+      "request",
+      "reject",
+      "request"
+    ]
+  },
+  {
+    "id": "evt-10",
+    "notice_id": "hack-accept",
+    "type": "approval",
+    "at": "2026-12-18T16:10:00+09:00",
+    "file": "hackathon-v1.md",
+    "steps": [
+      "request",
+      "approve",
+      "approve",
+      "request"
+    ]
+  },
+  {
+    "id": "evt-11",
+    "notice_id": "advanced-new",
+    "type": "profile",
+    "at": "2026-12-18T16:11:00+09:00",
+    "file": "advanced-v1.md",
+    "old_preference": "exclude",
+    "new_preference": "include_if_eligible"
+  },
+  {
+    "id": "evt-12",
+    "notice_id": "hack-stale",
+    "type": "approval",
+    "at": "2026-12-18T16:12:00+09:00",
+    "file": "hackathon-v1.md",
+    "steps": [
+      "request",
+      "change",
+      "approve"
+    ],
+    "change": "hackathon-v2.md"
+  }
+]

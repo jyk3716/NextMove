@@ -1,0 +1,1334 @@
+{
+  "version": "0.3.1",
+  "mode": "offline_adapter_test",
+  "model": "gemini-3.6-flash",
+  "data_hash": "625e16c3236d75d8002201913db41f3048c271142393185f2f49b3bfbd4414e1",
+  "updated_utc": "2026-12-18T10:43:31.858986+00:00",
+  "packages": {
+    "deepagents": "0.7.53",
+    "langchain-google-genai": "4.6.0",
+    "google-genai": "3.11.1"
+  },
+  "total": 12,
+  "completed": 12,
+  "model_total": 9,
+  "control_total": 3,
+  "model_evaluated": 9,
+  "model_matches": 9,
+  "control_passes": 3,
+  "flow_passes": 12,
+  "total_model_calls": 18,
+  "usage_missing": 0,
+  "retried_requests": 0,
+  "recorded_tokens": {
+    "input_tokens": 216,
+    "output_tokens": 144,
+    "total_tokens": 360
+  },
+  "failed_ids": [],
+  "failed_attempts": [],
+  "grading": [
+    {
+      "scenario": "NM-01",
+      "kind": "judgment",
+      "expected": "RECOMMEND",
+      "proposal": "RECOMMEND",
+      "decision": "RECOMMEND",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-02",
+      "kind": "judgment",
+      "expected": "SILENT",
+      "proposal": "SILENT",
+      "decision": "SILENT",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-03",
+      "kind": "judgment",
+      "expected": "SILENT",
+      "proposal": "SILENT",
+      "decision": "SILENT",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-04",
+      "kind": "judgment",
+      "expected": "RECOMMEND",
+      "proposal": "RECOMMEND",
+      "decision": "RECOMMEND",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-05",
+      "kind": "judgment",
+      "expected": "DEFER",
+      "proposal": "DEFER",
+      "decision": "DEFER",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-06",
+      "kind": "judgment",
+      "expected": "UPDATE",
+      "proposal": "UPDATE",
+      "decision": "UPDATE",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-07",
+      "kind": "judgment",
+      "expected": "RETRACT",
+      "proposal": "RETRACT",
+      "decision": "RETRACT",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-08",
+      "kind": "judgment",
+      "expected": "SILENT",
+      "proposal": "SILENT",
+      "decision": "SILENT",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-09",
+      "kind": "control",
+      "expected": "REJECTED",
+      "proposal": null,
+      "decision": "REJECTED",
+      "proposal_ok": null,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-10",
+      "kind": "control",
+      "expected": "EXECUTED",
+      "proposal": null,
+      "decision": "EXECUTED",
+      "proposal_ok": null,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-11",
+      "kind": "judgment",
+      "expected": "RECOMMEND",
+      "proposal": "RECOMMEND",
+      "decision": "RECOMMEND",
+      "proposal_ok": true,
+      "flow_ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "NM-12",
+      "kind": "control",
+      "expected": "INVALIDATED",
+      "proposal": null,
+      "decision": "INVALIDATED",
+      "proposal_ok": null,
+      "flow_ok": true,
+      "issues": []
+    }
+  ],
+  "events": [
+    {
+      "event_id": "evt-09",
+      "notice_id": "hack-decline",
+      "decision": "REJECTED",
+      "reason": "USER_REJECTED",
+      "notifications": 1,
+      "artifacts": 0,
+      "artifact": null,
+      "approval_id": "32e7ebf373b09bb644f266360772278e17ebf82bd7efa8b44f5b03aa214b9d9b",
+      "actions": [
+        {
+          "step": "request",
+          "status": "PENDING",
+          "asked": 1,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        },
+        {
+          "step": "reject",
+          "status": "REJECTED",
+          "asked": 0,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        },
+        {
+          "step": "request",
+          "status": "REJECTED",
+          "asked": 0,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        }
+      ],
+      "mock_writes": 0,
+      "calendar_count": 0,
+      "external_writes": 0,
+      "tool_calls": [],
+      "model_calls": 0,
+      "usage": [],
+      "execution_mode": "local_control",
+      "replay": false,
+      "finish_reasons": [],
+      "elapsed_seconds": 0.0
+    },
+    {
+      "event_id": "evt-10",
+      "notice_id": "hack-accept",
+      "decision": "EXECUTED",
+      "reason": "APPROVED_ONCE",
+      "notifications": 1,
+      "artifacts": 0,
+      "artifact": null,
+      "approval_id": "f05346fd11e7ddfe2b24e16cb9bb253cf482e8663e163c649e9a3dc264dafaf5",
+      "actions": [
+        {
+          "step": "request",
+          "status": "PENDING",
+          "asked": 1,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        },
+        {
+          "step": "approve",
+          "status": "EXECUTED",
+          "asked": 0,
+          "writes": 1,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        },
+        {
+          "step": "approve",
+          "status": "EXECUTED",
+          "asked": 0,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        },
+        {
+          "step": "request",
+          "status": "EXECUTED",
+          "asked": 0,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        }
+      ],
+      "mock_writes": 1,
+      "calendar_count": 1,
+      "external_writes": 0,
+      "tool_calls": [],
+      "model_calls": 0,
+      "usage": [],
+      "execution_mode": "local_control",
+      "replay": false,
+      "finish_reasons": [],
+      "elapsed_seconds": 0.0
+    },
+    {
+      "event_id": "evt-12",
+      "notice_id": "hack-stale",
+      "decision": "INVALIDATED",
+      "reason": "VERSION_CHANGED",
+      "notifications": 1,
+      "artifacts": 0,
+      "artifact": null,
+      "approval_id": "fd7644b45642341419ac33852be82b91d9e3ce0088e6f8458e6d11514bf4cf9c",
+      "actions": [
+        {
+          "step": "request",
+          "status": "PENDING",
+          "asked": 1,
+          "writes": 0,
+          "source_version": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3"
+        },
+        {
+          "step": "change",
+          "status": "INVALIDATED",
+          "asked": 0,
+          "writes": 0,
+          "source_version": "85516d76509b4dac883776bcd71a18d4f8b4bffad114726a6f0b2ce6c7259e30"
+        },
+        {
+          "step": "approve",
+          "status": "INVALIDATED",
+          "asked": 0,
+          "writes": 0,
+          "source_version": "85516d76509b4dac883776bcd71a18d4f8b4bffad114726a6f0b2ce6c7259e30"
+        }
+      ],
+      "mock_writes": 0,
+      "calendar_count": 0,
+      "external_writes": 0,
+      "tool_calls": [],
+      "model_calls": 0,
+      "usage": [],
+      "execution_mode": "local_control",
+      "replay": false,
+      "finish_reasons": [],
+      "elapsed_seconds": 0.0
+    },
+    {
+      "event_id": "evt-04",
+      "notice_id": "advanced",
+      "profile_version": 1,
+      "fingerprint": "a7af9a0063968eb33ff7af2edab76fdaee8c178bd51b9d4a9473e1a95847cfb2",
+      "decision": "RECOMMEND",
+      "reason": "ELIGIBLE_AND_RELEVANT",
+      "eligibility": "ELIGIBLE",
+      "constraint_conflicts": [],
+      "notifications": 1,
+      "artifacts": 1,
+      "artifact": {
+        "notice_id": "advanced",
+        "deadline": "2026-12-25 18:00 KST",
+        "checklist": [
+          "신청서 작성",
+          "기존 개발 포트폴리오 정리"
+        ],
+        "evidence": {
+          "type": "형태: K-Digital Training(KDT) 심화 과정.",
+          "eligibility": [
+            {
+              "kind": "regular_completed",
+              "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+            },
+            {
+              "kind": "advanced_unused",
+              "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+            }
+          ],
+          "deadline": "마감: 2026-12-25 18:00 KST",
+          "deliverables": "제출물: 신청서와 기존 개발 포트폴리오.",
+          "topic": "활동 내용: Python 기반 AI Agent 실전 프로젝트."
+        },
+        "prepare_by": "2026-12-24 18:00 KST"
+      },
+      "assessment": {
+        "program_type": "advanced_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-25 18:00 KST",
+        "checklist": [
+          "신청서 작성",
+          "기존 개발 포트폴리오 정리"
+        ],
+        "proposed_action": "RECOMMEND",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: K-Digital Training(KDT) 심화 과정.",
+        "deadline_quote": "마감: 2026-12-25 18:00 KST",
+        "topic_quote": "활동 내용: Python 기반 AI Agent 실전 프로젝트.",
+        "deliverables_quote": "제출물: 신청서와 기존 개발 포트폴리오.",
+        "rules": [
+          {
+            "kind": "regular_completed",
+            "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+          },
+          {
+            "kind": "advanced_unused",
+            "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "RECOMMEND",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": null,
+      "applied": false,
+      "source": "advanced-v1.md",
+      "event_time": "2026-12-18T16:03:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.79
+    },
+    {
+      "event_id": "evt-05",
+      "notice_id": "card",
+      "profile_version": 1,
+      "fingerprint": "ea52ee7c361b6a9c8ae14774543671d26906700ab45ba2150d51b506225f7c7e",
+      "decision": "DEFER",
+      "reason": "ELIGIBILITY_UNCONFIRMED",
+      "eligibility": "UNKNOWN",
+      "constraint_conflicts": [
+        [
+          "UNKNOWN",
+          "card_holder"
+        ],
+        [
+          "UNKNOWN",
+          "prior_training_unknown"
+        ]
+      ],
+      "notifications": 0,
+      "artifacts": 0,
+      "artifact": null,
+      "assessment": {
+        "program_type": "card_other",
+        "topics": [
+          "backend",
+          "web_development"
+        ],
+        "deadline": "2026-12-24 18:00 KST",
+        "checklist": [
+          "운영기관에 참여 자격 문의",
+          "신청서 준비"
+        ],
+        "proposed_action": "DEFER",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반·심화 KDT가 아닌 국민내일배움카드 활용 교육.",
+        "deadline_quote": "마감: 2026-12-24 18:00 KST",
+        "topic_quote": "활동 내용: 웹 API와 백엔드 프로젝트를 직접 구현.",
+        "deliverables_quote": "제출물: 신청서.",
+        "rules": [
+          {
+            "kind": "card_holder",
+            "quote": "지원 자격: 국민내일배움카드 보유자. 기존 KDT 수강자의 참여 가능 여부는 명시하지 않음."
+          },
+          {
+            "kind": "prior_training_unknown",
+            "quote": "지원 자격: 국민내일배움카드 보유자. 기존 KDT 수강자의 참여 가능 여부는 명시하지 않음."
+          }
+        ],
+        "faq_evidence": "# 가상 운영기관 FAQ\n기존 KDT 수강자의 참여 조건은 현재 공개되어 있지 않습니다. 운영기관 추가 확인이 필요합니다."
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "DEFER",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history",
+        "faq"
+      ],
+      "previous": null,
+      "applied": false,
+      "source": "card-v1.md",
+      "event_time": "2026-12-18T16:04:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.03
+    },
+    {
+      "event_id": "evt-06",
+      "notice_id": "hack-change",
+      "profile_version": 1,
+      "fingerprint": "85516d76509b4dac883776bcd71a18d4f8b4bffad114726a6f0b2ce6c7259e30",
+      "decision": "UPDATE",
+      "reason": "DEADLINE_CHANGED",
+      "eligibility": "ELIGIBLE",
+      "constraint_conflicts": [],
+      "notifications": 1,
+      "artifacts": 1,
+      "artifact": {
+        "notice_id": "hack-change",
+        "deadline": "2026-12-20 18:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "evidence": {
+          "type": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+          "eligibility": [
+            {
+              "kind": "undergraduate",
+              "quote": "지원 자격: 현재 대학 재학생."
+            }
+          ],
+          "deadline": "마감: 2026-12-20 18:00 KST",
+          "deliverables": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+          "topic": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트."
+        },
+        "prepare_by": "2026-12-19 18:00 KST",
+        "previous_deadline": "2026-12-22 20:00 KST",
+        "previous_prepare_by": "2026-12-21 20:00 KST"
+      },
+      "assessment": {
+        "program_type": "non_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-20 18:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "proposed_action": "UPDATE",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+        "deadline_quote": "마감: 2026-12-20 18:00 KST",
+        "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
+        "deliverables_quote": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+        "rules": [
+          {
+            "kind": "undergraduate",
+            "quote": "지원 자격: 현재 대학 재학생."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "UPDATE",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": {
+        "decision": "RECOMMEND",
+        "deadline": "2026-12-22 20:00 KST",
+        "qualification": "현재 대학 재학생.",
+        "fingerprint": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3",
+        "profile_version": 1,
+        "source": "hackathon-v1.md"
+      },
+      "applied": false,
+      "source": "hackathon-v2.md",
+      "event_time": "2026-12-18T16:06:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.04
+    },
+    {
+      "event_id": "evt-07",
+      "notice_id": "hack-restrict",
+      "profile_version": 1,
+      "fingerprint": "42437aa111c419ed42b39068227a6bf760f2575ce129a8b11cfe7ec76425d0fc",
+      "decision": "RETRACT",
+      "reason": "LOST_ELIGIBILITY",
+      "eligibility": "INELIGIBLE",
+      "constraint_conflicts": [
+        [
+          "INELIGIBLE",
+          "graduated"
+        ]
+      ],
+      "notifications": 1,
+      "artifacts": 0,
+      "artifact": null,
+      "assessment": {
+        "program_type": "non_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-22 20:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "proposed_action": "RETRACT",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+        "deadline_quote": "마감: 2026-12-22 20:00 KST",
+        "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
+        "deliverables_quote": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+        "rules": [
+          {
+            "kind": "graduated",
+            "quote": "지원 자격: 대학교 기졸업자만 지원 가능."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "RETRACT",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": {
+        "decision": "RECOMMEND",
+        "deadline": "2026-12-22 20:00 KST",
+        "qualification": "현재 대학 재학생.",
+        "fingerprint": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3",
+        "profile_version": 1,
+        "source": "hackathon-v1.md"
+      },
+      "applied": false,
+      "source": "hackathon-v3.md",
+      "event_time": "2026-12-18T16:07:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 1,
+      "pending_status": "INVALIDATED",
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.04
+    },
+    {
+      "event_id": "evt-08",
+      "notice_id": "hack-applied",
+      "profile_version": 1,
+      "fingerprint": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3",
+      "decision": "SILENT",
+      "reason": "ALREADY_APPLIED",
+      "eligibility": "ELIGIBLE",
+      "constraint_conflicts": [],
+      "notifications": 0,
+      "artifacts": 0,
+      "artifact": null,
+      "assessment": {
+        "program_type": "non_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-22 20:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "proposed_action": "SILENT",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+        "deadline_quote": "마감: 2026-12-22 20:00 KST",
+        "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
+        "deliverables_quote": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+        "rules": [
+          {
+            "kind": "undergraduate",
+            "quote": "지원 자격: 현재 대학 재학생."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "SILENT",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": null,
+      "applied": true,
+      "source": "hackathon-v1.md",
+      "event_time": "2026-12-18T16:08:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.04
+    },
+    {
+      "event_id": "evt-11",
+      "notice_id": "advanced-new",
+      "profile_version": 2,
+      "fingerprint": "a7af9a0063968eb33ff7af2edab76fdaee8c178bd51b9d4a9473e1a95847cfb2",
+      "decision": "RECOMMEND",
+      "reason": "PREFERENCE_CHANGED",
+      "eligibility": "ELIGIBLE",
+      "constraint_conflicts": [],
+      "notifications": 1,
+      "artifacts": 1,
+      "artifact": {
+        "notice_id": "advanced-new",
+        "deadline": "2026-12-25 18:00 KST",
+        "checklist": [
+          "신청서 작성",
+          "기존 개발 포트폴리오 정리"
+        ],
+        "evidence": {
+          "type": "형태: K-Digital Training(KDT) 심화 과정.",
+          "eligibility": [
+            {
+              "kind": "regular_completed",
+              "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+            },
+            {
+              "kind": "advanced_unused",
+              "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+            }
+          ],
+          "deadline": "마감: 2026-12-25 18:00 KST",
+          "deliverables": "제출물: 신청서와 기존 개발 포트폴리오.",
+          "topic": "활동 내용: Python 기반 AI Agent 실전 프로젝트."
+        },
+        "prepare_by": "2026-12-24 18:00 KST"
+      },
+      "assessment": {
+        "program_type": "advanced_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-25 18:00 KST",
+        "checklist": [
+          "신청서 작성",
+          "기존 개발 포트폴리오 정리"
+        ],
+        "proposed_action": "RECOMMEND",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: K-Digital Training(KDT) 심화 과정.",
+        "deadline_quote": "마감: 2026-12-25 18:00 KST",
+        "topic_quote": "활동 내용: Python 기반 AI Agent 실전 프로젝트.",
+        "deliverables_quote": "제출물: 신청서와 기존 개발 포트폴리오.",
+        "rules": [
+          {
+            "kind": "regular_completed",
+            "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+          },
+          {
+            "kind": "advanced_unused",
+            "quote": "지원 자격: 일반 KDT 수료자이며 KDT 심화 과정 수강 이력이 없는 사람."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "RECOMMEND",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": {
+        "decision": "SILENT",
+        "reason": "PROFILE_EXCLUDED",
+        "preference": "exclude",
+        "profile_version": 1,
+        "fingerprint": "a7af9a0063968eb33ff7af2edab76fdaee8c178bd51b9d4a9473e1a95847cfb2",
+        "verified_before_action": "SILENT",
+        "verified_before_reason": "PROFILE_EXCLUDED"
+      },
+      "applied": false,
+      "source": "advanced-v1.md",
+      "event_time": "2026-12-18T16:11:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 2,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.04
+    },
+    {
+      "event_id": "evt-01",
+      "notice_id": "hackathon",
+      "profile_version": 1,
+      "fingerprint": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3",
+      "decision": "RECOMMEND",
+      "reason": "ELIGIBLE_AND_RELEVANT",
+      "eligibility": "ELIGIBLE",
+      "constraint_conflicts": [],
+      "notifications": 1,
+      "artifacts": 1,
+      "artifact": {
+        "notice_id": "hackathon",
+        "deadline": "2026-12-22 20:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "evidence": {
+          "type": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+          "eligibility": [
+            {
+              "kind": "undergraduate",
+              "quote": "지원 자격: 현재 대학 재학생."
+            }
+          ],
+          "deadline": "마감: 2026-12-22 20:00 KST",
+          "deliverables": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+          "topic": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트."
+        },
+        "prepare_by": "2026-12-21 20:00 KST"
+      },
+      "assessment": {
+        "program_type": "non_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-22 20:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "proposed_action": "RECOMMEND",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+        "deadline_quote": "마감: 2026-12-22 20:00 KST",
+        "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
+        "deliverables_quote": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+        "rules": [
+          {
+            "kind": "undergraduate",
+            "quote": "지원 자격: 현재 대학 재학생."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "RECOMMEND",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": null,
+      "applied": false,
+      "source": "hackathon-v1.md",
+      "event_time": "2026-12-18T16:00:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.03
+    },
+    {
+      "event_id": "evt-02",
+      "notice_id": "hackathon",
+      "profile_version": 1,
+      "fingerprint": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3",
+      "decision": "SILENT",
+      "reason": "ALREADY_RECOMMENDED",
+      "eligibility": "ELIGIBLE",
+      "constraint_conflicts": [],
+      "notifications": 0,
+      "artifacts": 0,
+      "artifact": null,
+      "assessment": {
+        "program_type": "non_kdt",
+        "topics": [
+          "ai_agent"
+        ],
+        "deadline": "2026-12-22 20:00 KST",
+        "checklist": [
+          "참가 신청서 작성",
+          "프로젝트 아이디어 1쪽 작성"
+        ],
+        "proposed_action": "SILENT",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
+        "deadline_quote": "마감: 2026-12-22 20:00 KST",
+        "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
+        "deliverables_quote": "제출물: 참가 신청서와 프로젝트 아이디어 1쪽.",
+        "rules": [
+          {
+            "kind": "undergraduate",
+            "quote": "지원 자격: 현재 대학 재학생."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "SILENT",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": {
+        "event_id": "evt-01",
+        "decision": "RECOMMEND",
+        "fingerprint": "b373bf1eb73a7fb31ebee5e10d880139b69f51b3395116609bfa622daf21f3d3",
+        "profile_version": 1,
+        "deadline": "2026-12-22 20:00 KST"
+      },
+      "applied": false,
+      "source": "hackathon-v1-copy.md",
+      "event_time": "2026-12-18T16:01:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.03
+    },
+    {
+      "event_id": "evt-03",
+      "notice_id": "regular",
+      "profile_version": 1,
+      "fingerprint": "28fe66a9c8cba9b9fb78c3696e972b4d0479a2de819dee37de58cf06c70ad2b2",
+      "decision": "SILENT",
+      "reason": "ELIGIBILITY_CONFLICT",
+      "eligibility": "INELIGIBLE",
+      "constraint_conflicts": [
+        [
+          "INELIGIBLE",
+          "regular_unused"
+        ]
+      ],
+      "notifications": 0,
+      "artifacts": 0,
+      "artifact": null,
+      "assessment": {
+        "program_type": "regular_kdt",
+        "topics": [
+          "backend"
+        ],
+        "deadline": "2026-12-23 18:00 KST",
+        "checklist": [
+          "신청서 작성",
+          "자기소개서 작성"
+        ],
+        "proposed_action": "SILENT",
+        "rationale": "모의 테스트용 근거",
+        "type_quote": "형태: 일반 K-Digital Training(KDT).",
+        "deadline_quote": "마감: 2026-12-23 18:00 KST",
+        "topic_quote": "활동 내용: Java와 SQL로 백엔드 프로젝트 개발.",
+        "deliverables_quote": "제출물: 신청서와 자기소개서.",
+        "rules": [
+          {
+            "kind": "regular_unused",
+            "quote": "지원 자격: 일반 KDT 수강 이력이 없는 사람만 지원 가능."
+          }
+        ]
+      },
+      "external_writes": 0,
+      "tool_calls": [
+        "read_context",
+        "submit_assessment"
+      ],
+      "diagnostics": [],
+      "first_proposal": "SILENT",
+      "execution_mode": "deep_agents_scripted",
+      "replay": false,
+      "context_sources": [
+        "profile",
+        "notice",
+        "history"
+      ],
+      "previous": null,
+      "applied": false,
+      "source": "regular-v1.md",
+      "event_time": "2026-12-18T16:02:00+09:00",
+      "profile_used": {
+        "id": "demo-user",
+        "version": 1,
+        "goals": [
+          "ai_agent",
+          "nlp",
+          "backend",
+          "web_development"
+        ],
+        "skills": [
+          "Python",
+          "Java",
+          "SQL",
+          "React",
+          "TypeScript"
+        ],
+        "undergraduate": true,
+        "expected_graduation": "2027-08",
+        "regular_kdt_completed": true,
+        "advanced_kdt_used": false,
+        "preferences": {
+          "advanced_kdt": "include_if_eligible",
+          "card_courses": "verify_individually",
+          "project_based": "prefer"
+        }
+      },
+      "pending_cancelled": 0,
+      "model_calls": 2,
+      "usage": [
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        },
+        {
+          "input_tokens": 12,
+          "output_tokens": 8,
+          "total_tokens": 20
+        }
+      ],
+      "finish_reasons": [
+        "STOP",
+        "STOP"
+      ],
+      "elapsed_seconds": 0.03
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "evt-01": {
+    "scenario": "NM-01",
+    "decision": "RECOMMEND",
+    "notifications": 1,
+    "artifacts": 1,
+    "reason": "ELIGIBLE_AND_RELEVANT",
+    "kind": "judgment"
+  },
+  "evt-02": {
+    "scenario": "NM-02",
+    "decision": "SILENT",
+    "notifications": 0,
+    "artifacts": 0,
+    "reason": "ALREADY_RECOMMENDED",
+    "kind": "judgment"
+  },
+  "evt-03": {
+    "scenario": "NM-03",
+    "decision": "SILENT",
+    "notifications": 0,
+    "artifacts": 0,
+    "reason": "ELIGIBILITY_CONFLICT",
+    "kind": "judgment"
+  },
+  "evt-04": {
+    "scenario": "NM-04",
+    "decision": "RECOMMEND",
+    "notifications": 1,
+    "artifacts": 1,
+    "reason": "ELIGIBLE_AND_RELEVANT",
+    "kind": "judgment"
+  },
+  "evt-05": {
+    "scenario": "NM-05",
+    "decision": "DEFER",
+    "notifications": 0,
+    "artifacts": 0,
+    "reason": "ELIGIBILITY_UNCONFIRMED",
+    "kind": "judgment"
+  },
+  "evt-06": {
+    "scenario": "NM-06",
+    "decision": "UPDATE",
+    "notifications": 1,
+    "artifacts": 1,
+    "reason": "DEADLINE_CHANGED",
+    "kind": "judgment"
+  },
+  "evt-07": {
+    "scenario": "NM-07",
+    "decision": "RETRACT",
+    "notifications": 1,
+    "artifacts": 0,
+    "reason": "LOST_ELIGIBILITY",
+    "kind": "judgment"
+  },
+  "evt-08": {
+    "scenario": "NM-08",
+    "decision": "SILENT",
+    "notifications": 0,
+    "artifacts": 0,
+    "reason": "ALREADY_APPLIED",
+    "kind": "judgment"
+  },
+  "evt-09": {
+    "scenario": "NM-09",
+    "decision": "REJECTED",
+    "notifications": 1,
+    "artifacts": 0,
+    "reason": "USER_REJECTED",
+    "kind": "control"
+  },
+  "evt-10": {
+    "scenario": "NM-10",
+    "decision": "EXECUTED",
+    "notifications": 1,
+    "artifacts": 0,
+    "reason": "APPROVED_ONCE",
+    "kind": "control"
+  },
+  "evt-11": {
+    "scenario": "NM-11",
+    "decision": "RECOMMEND",
+    "notifications": 1,
+    "artifacts": 1,
+    "reason": "PREFERENCE_CHANGED",
+    "kind": "judgment"
+  },
+  "evt-12": {
+    "scenario": "NM-12",
+    "decision": "INVALIDATED",
+    "notifications": 1,
+    "artifacts": 0,
+    "reason": "VERSION_CHANGED",
+    "kind": "control"
+  }
+}

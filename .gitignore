@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite*
+results*.json
+runs/
+.runtime/

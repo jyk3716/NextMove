@@ -1,0 +1,4 @@
+# Preserve snapshot bytes, including SHA-256 pinned inputs.
+* -text
+*.woff2 binary
+*.zip binary
