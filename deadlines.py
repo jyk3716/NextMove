@@ -3,10 +3,12 @@
 from datetime import datetime
 import re
 
-BULLET = r"^[ \t\u00a0]*(?:[•●◆◇○▶▷■□※*#·ㆍㅁ-]+|(?:[가-하]|\d{1,2})[.)])?[ \t\u00a0]*"
+BULLET = (
+    r"^[ \t\u00a0]*(?:[✔✓🔹🗓️•●◆◇○▶▷■□※*#·ㆍㅁ-]+|(?:[가-하]|\d{1,2})[.)])?[ \t\u00a0]*"
+)
 LABEL = re.compile(
     BULLET
-    + r"(?:\[\s*)?(?P<label>(?:\d{1,2}차\s*)?(?:(?:(?:참가|온라인|서류|사전)\s*)?(?:신청|접수|모집|지원|제출)\s*(?:기간|기한|마감(?:일시|일|시각)?)|마감(?:일시|일|시각)?))(?:\s*\])?(?=[ \t\u00a0:：~∼～]|$)\s*[:：]?\s*"
+    + r"(?:\[\s*)?(?P<label>(?:\d{1,2}차\s*)?(?:(?:(?:참가|온라인|서류|사전)\s*)?(?:신청|접수|모집|지원|제출)\s*(?:기간|기한|마감(?:일시|일|시각)?)|마감(?:일시|일|시각)?|지원서\s*접수(?:\s*기간)?|참가\s*신청))(?:\s*\])?(?=[ \t\u00a0:：~∼～]|$)\s*[:：]?\s*"
 )
 FOREIGN = re.compile(
     r"\b(?:UTC|GMT|P[DS]T|E[DS]T|C[DS]T|JST|CET|KST\s*[+-])\b|[+-]\d\d:?\d\d|\d:?[0-9]{2}Z\b|현지\s*시간|미국\s*시간",
@@ -77,11 +79,26 @@ def parse_line(text):
     text = " ".join(text.split())
     if FOREIGN.search(text):
         raise ValueError("timezone")
+    # Only consume a recognized suffix, leaving all unknown trailing text invalid.
+    text = re.sub(r"까지\s*제출분에\s*한함$", "까지", text)
+    text = re.sub(r"(?<=\)),\s*(?=\d{1,2}:)", " ", text)
+    text = re.sub(r"(\d{1,2}:\d\d)시(?=\s*(?:까지)?$)", r"\1", text)
+    text = re.sub(r"^공고일\s*(?=[~∼～])", "", text)
+    duplicate = re.search(r"\(\s*(\d{1,2})\s*(?:시|:(\d{2}))\s*\)\s*(?:까지)?$", text)
+    if duplicate:
+        text = text[: duplicate.start()].rstrip()
+        if not re.search(r"(?:오전|오후)\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?$", text):
+            raise ValueError("unclear")
     parts = RANGE.split(text)
     if len(parts) > 2:
         raise ValueError("ambiguous")
     start = point(parts[0], start=True) if len(parts) == 2 and parts[0] else None
     end = point(parts[-1], start.year if start else None)
+    if duplicate and (end.hour, end.minute) != (
+        int(duplicate[1]),
+        int(duplicate[2] or 0),
+    ):
+        raise ValueError("ambiguous")
     if start and end < start:
         raise ValueError("invalid")
     return end
@@ -102,6 +119,11 @@ def spans(source):
         if text in ("", "~", "∼", "～") and i + 1 < len(lines):
             last = lines[i + 1]
             text = re.sub(BULLET, "", last.group().strip()).strip()
+        # A following range endpoint belongs to the same evidence span.
+        nxt = i + (2 if last is not line else 1)
+        if nxt < len(lines) and re.match(r"^\s*(?:[-–—~∼～])\s*\d", lines[nxt].group()):
+            last = lines[nxt]
+            text += " " + last.group().strip()
         yield source[line.start() + match.start("label") : last.end()].strip(), text
 
 
