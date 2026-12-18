@@ -115,6 +115,51 @@ for count in range(4):
 
 </details>
 
+<a id="hybrid-study"></a>
+
+## 혼합 분류의 보류 원인 진단
+
+[실험 일지 E12](DEVELOPMENT_LOG.md)에서는 v0.4.4의 완성된 재생 결과에 수동 기준을 대입했습니다. 위 기준 엔진 실험과 달리 확장 프로필과 원문에서 얻은 학교·졸업 요건을 유지했습니다. 각 조건에서 같은 14건을 비교했습니다.
+
+| 수동으로 교체한 항목 | 행동 일치 | 오추천 | 추천 누락 | 불일치 사례 |
+| --- | ---: | ---: | ---: | --- |
+| 없음 | 9/14 | 0 | 3 | R01~03, R11·12 |
+| 분야 | 9/14 | 0 | 3 | R01~03, R11·12 |
+| 자격 | 13/14 | 1 | 0 | R12 |
+| 자격·분야 | 14/14 | 0 | 0 | 없음 |
+
+R12의 추출 분야는 `ai_agent`, 수동 기준은 `other`였습니다. 자격을 확인하기 전에는 보류 상태가 분야 오탐을 가렸습니다. 14/14는 두 필드를 수동으로 교체했을 때의 진단 수치입니다. 자동 판단은 9/14이고 신규 추론은 수행하지 않았습니다.
+
+<details>
+<summary>저장소 루트에서 Python 표준 라이브러리로 재현하기</summary>
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import evaluate_044 as ev
+
+data, _ = ev.fixtures()
+profile = dict(ev.board.profile(dict(data["profile"], **ev.EXTRA_PROFILE)), version=1)
+with TemporaryDirectory() as folder:
+    run, _ = ev.run(folder=Path(folder))
+
+assert run["complete"] and run["mode"] == "replay" and run["calls"] == 0
+for keys in [(), ("topics",), ("rules",), ("rules", "topics")]:
+    errors = []
+    for notice, row in zip(data["notices"], run["rows"], strict=True):
+        assert notice["id"] == row["id"]
+        if not row["end"]:
+            continue
+        ref = data["annotations"][row["id"]]
+        fields = {**row["extract"], **{k: ref[k] for k in keys}}
+        action = ev.assess(notice, ref, fields, profile)["decision"]
+        if action != row["expected"]:
+            errors.append((row["id"], action, row["expected"]))
+    print(keys, errors)
+```
+
+</details>
+
 ## 오류를 읽는 방법
 
 - R04·R05에서는 카드가 필요 없다는 부정 표현을 카드 과정으로 읽는 문제가 있었습니다.
