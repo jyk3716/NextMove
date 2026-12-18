@@ -1,7 +1,7 @@
 """Deep Agents reads one compact dossier and submits a typed decision tool call."""
 
 import json
-import re
+from .feedback import verified_message, checklist_for
 from pathlib import Path
 from typing import Literal
 from .policy import assess, InvalidAssessment, fingerprint, RULES, source_deadline
@@ -85,35 +85,15 @@ def materialize(raw, faq, submission, *, local=False):
     ):
         raise InvalidAssessment("INVALID_PROPOSAL")
     lines = {line.split(": ", 1)[0]: line for line in raw.splitlines() if ": " in line}
-    items = submission.get("checklist") or []
-    # Keep the model draft for inspection, but do not promote unrelated tasks.
-    documents = re.split(r"(?:와 |과 |, | 및 )", facts["deliverables"])
-
-    def compact(x):
-        return "".join(x.split())
-
-    prepared = [
-        task
-        for task in items
-        if isinstance(task, str)
-        and len(task) <= 100
-        and any(compact(doc) in compact(task) for doc in documents)
-    ]
-    usable = (
-        len(prepared) == len(items)
-        and 0 < len(prepared) <= 3
-        and all(
-            any(compact(doc) in compact(task) for task in prepared) for doc in documents
-        )
-    )
+    tasks, origin = checklist_for(facts["deliverables"], submission.get("checklist"))
     a = dict(
         program_type=facts["program_type"],
         topics=facts["topics"],
         deadline=facts["deadline"],
         proposed_action=submission["proposed_action"],
         rationale=submission["rationale"],
-        checklist=prepared if usable else [doc + " 준비" for doc in documents],
-        checklist_source="model_draft" if usable else "notice",
+        checklist=tasks,
+        checklist_source=origin,
         fact_source="notice",
         type_quote=lines["형태"],
         deadline_quote=lines["마감"],
@@ -409,5 +389,10 @@ def execute(
         if out["decision"] in ("RETRACT", "UPDATE"):
             out["pending_cancelled"] = cal.invalidate(event["notice_id"])
         out["pending_status"] = cal.status(key)
+    out["user_summary"] = verified_message(out)
+    out["summary_source"] = "verified_policy"
+    out["delivered_checklist_source"] = (
+        out["assessment"]["checklist_source"] if out["artifact"] else None
+    )
     store.record(out)
     return out

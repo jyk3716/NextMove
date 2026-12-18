@@ -136,9 +136,14 @@ def summary(rows, attempts, sig, test, *, local_digest=None):
         grading[1]["issues"].append("BLOCKED_NO_PRIOR_RECOMMENDATION")
     judged = [g for g in grading if g["proposal_ok"] is not None]
     counts = dict(Counter(g["proposal"] for g in judged))
+    sources = Counter(
+        r["assessment"].get("checklist_source", "unknown")
+        for r in rows
+        if r.get("artifact")
+    )
     history = rows + attempts
     return dict(
-        version="0.3.3",
+        version="0.3.4",
         mode=run_mode(test, local_digest),
         model="qwen3:4b" if local_digest else MODEL,
         model_digest=local_digest,
@@ -152,6 +157,7 @@ def summary(rows, attempts, sig, test, *, local_digest=None):
         completed=len(rows),
         model_total=9,
         proposal_distribution=counts,
+        delivered_checklist_sources=dict(sources),
         action_matches=sum(g["expected"] == g["decision"] for g in judged),
         judgment_flow_passes=sum(g["flow_ok"] is True for g in judged),
         policy_fixes=sum(
@@ -210,7 +216,12 @@ def show(d):
                 "주의 | 평가된 첫 제안이 모두 같습니다. 최종 정책 통과와 구별해 주세요."
             )
         print(
-            f"최종 행동 일치 {d['action_matches']}/{n} | 사유·산출물 포함 {d['judgment_flow_passes']}/{n} | 정책으로 교정 {d['policy_fixes']}건 · 정답을 오답으로 바꾼 사례 {d['policy_regressions']}건"
+            f"최종 행동 일치 {d['action_matches']}/{n} | 정책 사유·산출물 검사 {d['judgment_flow_passes']}/{n} | 정책으로 교정 {d['policy_fixes']}건 · 정답을 오답으로 바꾼 사례 {d['policy_regressions']}건"
+        )
+    if d.get("delivered_checklist_sources"):
+        c = d["delivered_checklist_sources"]
+        print(
+            f"준비 목록 {sum(c.values())}건 | 모델 초안 채택 {c.get('model_draft', 0)}건 · 원문 기반 대체 {c.get('notice', 0)}건"
         )
     print("사용량 기록이 없는 모델 요청", d["usage_missing"], "회")
     print(
@@ -304,6 +315,8 @@ def run(folder, model, meter, *, test=False, probe=False):
                     elapsed_seconds=round(time.monotonic() - started, 2),
                 )
                 rows.append(r)
+                if r.get("user_summary"):
+                    print("  판정 근거", r["user_summary"], flush=True)
                 transient_streak = 0
                 print(
                     "  제안",
@@ -381,7 +394,7 @@ def main():
     probe = sys.argv[1:] == ["--probe"]
     if sys.argv[1:] and not probe:
         return 2
-    print("NextMove v0.3.3 | NM-01~12 | Gemini 3.6 Flash")
+    print("NextMove v0.3.4 | NM-01~12 | Gemini 3.6 Flash")
     if probe:
         print(
             "점검 전용 | 모의 승인 3건과 NM-04·05만 확인합니다. 가상 공고와 프로필을 Google에 전송합니다."
@@ -410,7 +423,7 @@ def main():
             print("두 사례 모두 이미 처리되어 추가 요청 없이 종료합니다.")
             return 0
         if prev["completed"] == 12 or prev.get("data_hash") != dataset()[2]:
-            if prev.get("version") == "0.3.3":
+            if prev.get("version") == "0.3.4":
                 show(prev)
             print(
                 "기존 파일을 보관하고 새로 평가하려면 NEW를 입력하세요. Enter는 종료합니다."

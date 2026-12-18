@@ -9,7 +9,7 @@ from nextmove.local_model import LocalChat, MODEL, installed_digest
 
 
 def main():
-    print("NextMove v0.3.3 | Ollama 로컬 평가 |", MODEL)
+    print("NextMove v0.3.4 | Ollama 로컬 평가 |", MODEL)
     print(
         "Google API 키나 결제가 필요 없습니다. 이 실행기는 모델을 자동 다운로드하지 않습니다."
     )
@@ -33,6 +33,10 @@ def main():
         prev = json.loads(old.read_text(encoding="utf8"))
         if (
             prev["completed"] == 12
+            or any(
+                "BLOCKED_NO_PRIOR_RECOMMENDATION" in g["issues"]
+                for g in prev.get("grading", [])
+            )
             or prev.get("data_hash") != dataset(MODEL, digest)[2]
             or prev["mode"] != "ollama_live"
         ):
