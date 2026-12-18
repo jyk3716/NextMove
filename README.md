@@ -120,8 +120,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 웹 서비스와 구조화 검토 | v0.4.8 개발 중 | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
-| 서술형 근거 검사 | v0.4.7 검증 중 | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
+| 웹 서비스와 구조화 검토 | v0.4.8 실험 기록 | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
+| 서술형 근거 검사 | [v0.4.7 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.7) | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
 | 20건 전체 회귀와 3건 통제 실험 | [v0.4.6 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.6) | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
