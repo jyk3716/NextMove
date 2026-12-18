@@ -739,6 +739,7 @@ kbd {
   text-decoration: line-through;
 }
 .modelrow {
+  flex-wrap: wrap;
   background: #f6f5ff;
   color: #575184;
   border-radius: 10px;
@@ -752,6 +753,8 @@ kbd {
   background: white;
   border: 1px solid #e7e3fc;
 }
+.modelrow span { flex: 1 1 200px; }
+.modelrow .btn + .btn { margin-left: 0; }
 .modelrow .ic {
   color: var(--accent);
 }

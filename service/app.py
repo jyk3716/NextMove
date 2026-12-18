@@ -8,7 +8,7 @@ import threading
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
-from service import agent, review_guard
+from service import agent, review_guard, structured_review
 from service.deadlines import resolve
 from service.extraction import classify, selection_reason
 
@@ -179,8 +179,14 @@ class Handler(BaseHTTPRequestHandler):
                         "Ollama에서 qwen3:4b를 실행해 주세요. 정책 판단은 계속 사용할 수 있어요.",
                     )
                     try:
-                        proposal = agent.review(a, s["profile"], digest)
-                        result = review_guard.for_service(a, s["profile"], proposal)
+                        if data.get("format") == "structured":
+                            proposal = structured_review.review(a, s["profile"], digest)
+                            result = structured_review.for_service(
+                                a, s["profile"], proposal, digest
+                            )
+                        else:
+                            proposal = agent.review(a, s["profile"], digest)
+                            result = review_guard.for_service(a, s["profile"], proposal)
                     except Exception as exc:
                         print("Qwen3", type(exc).__name__, flush=True)
                         raise Bad(

@@ -209,13 +209,13 @@ const modelText = () =>
   (online ? "on" : "") +
   '"></i>' +
   (online ? "Qwen3 연결됨" : "로컬 정책 모드");
-async function review(a) {
+async function review(a, format = "text") {
   if (busy) return toast("진행 중인 검토가 끝나면 다시 시도하세요.");
   busy = a.id;
   let target = space;
   render();
   try {
-    let s = await api("review", { id: a.id, stamp: a.stamp });
+    let s = await api("review", { id: a.id, stamp: a.stamp, format });
     if (target === space) {
       if (s.rev >= state.rev) state = s;
       toast("Qwen3 검토를 완료했어요.");
@@ -481,7 +481,13 @@ function detail(a) {
     const inconsistent = guard?.evidence === "conflict";
     const final = "최종 <b>" + acts[a.decision] + "</b>";
     if (!guard) statusMsg = "이전 AI 검토 기록 · " + final;
-    else if (different || inconsistent) {
+    else if (a.ai.format === "structured") {
+      const names = {reason_code:"사유", failed_rules:"불충족", unknown_rules:"미확인", matched_topics:"관심 주제"};
+      const issues = guard.flags.map(k => names[k] || "근거");
+      if (different) issues.unshift("행동");
+      if (!guard.checklist_ok) issues.push("준비 목록");
+      statusMsg = (guard.blocked ? issues.join("·") + " 불일치로 미반영" : "행동과 구조화 근거 일치") + " · " + final;
+    } else if (different || inconsistent) {
       const why = different && inconsistent ? "제안과 설명이" : different ? "제안이" : "설명이";
       statusMsg = "AI " + why + " 확인한 조건과 달라 반영하지 않았어요. · " + final;
     } else if (guard.evidence === "unparsed") {
@@ -562,6 +568,8 @@ function detail(a) {
       "small",
       busy || a.reason === "CLOSED" ? "disabled" : "",
     ) +
+    btn("structured", "구조화 검토", "", "small",
+      busy || a.reason === "CLOSED" ? "disabled" : 'title="실험 기능 · Qwen3 한 번 호출"') +
     "</div><details><summary>" +
     ic("file-text", 17) +
     "공고 원문 및 세부 정보" +
@@ -994,7 +1002,7 @@ function help() {
   pending = null;
   openDialog(
     "사용 가이드",
-    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
+    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 구조화 검토는 사유와 불충족·미확인·관심 주제 목록을 각각 확인하는 실험 기능이에요. 두 버튼은 각각 한 번씩 로컬 검토를 요청해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
       btn("connect", "연결 확인", "refresh-cw", "outline") +
       "<h3>4. 일정과 데이터</h3><p>승인하면 앱에 마감 일정을 저장해요. .ics 파일을 외부 캘린더에서 가져올 수 있어요. 외부 일정은 자동 갱신되지 않아요. 기록은 앱 폴더의 data/nextmove.db에 보관돼요.</p>" +
       (space === "demo"
@@ -1093,12 +1101,12 @@ async function action(b) {
     b.textContent = online ? "Qwen3 연결됨" : "연결되지 않음 · 재확인";
     return;
   }
-  if (op === "review") {
+  if (op === "review" || op === "structured") {
     const target = space;
     await checkOnline();
     if (target !== space || !get(a.id) || modal.open) return;
     if (!online) return help();
-    return review(a);
+    return review(a, op === "structured" ? "structured" : "text");
   }
   if (op === "more") {
     pending = null;
