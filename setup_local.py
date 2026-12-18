@@ -23,7 +23,7 @@ def setup():
         ready = previous / ".ready"
         if runtime.is_file() and ready.is_file() and ready.read_text().strip() == pin:
             print(
-                "NextMove | 기존 0.3.2 Python 환경 재사용 · 결과는 0.3.4 폴더에 저장",
+                "NextMove | 기존 0.3.2 Python 환경 재사용 · 결과는 0.3.5 폴더에 저장",
                 flush=True,
             )
             return subprocess.call(

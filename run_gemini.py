@@ -143,7 +143,7 @@ def summary(rows, attempts, sig, test, *, local_digest=None):
     )
     history = rows + attempts
     return dict(
-        version="0.3.4",
+        version="0.3.5",
         mode=run_mode(test, local_digest),
         model="qwen3:4b" if local_digest else MODEL,
         model_digest=local_digest,
@@ -394,7 +394,7 @@ def main():
     probe = sys.argv[1:] == ["--probe"]
     if sys.argv[1:] and not probe:
         return 2
-    print("NextMove v0.3.4 | NM-01~12 | Gemini 3.6 Flash")
+    print("NextMove v0.3.5 | NM-01~12 | Gemini 3.6 Flash")
     if probe:
         print(
             "점검 전용 | 모의 승인 3건과 NM-04·05만 확인합니다. 가상 공고와 프로필을 Google에 전송합니다."
@@ -423,7 +423,7 @@ def main():
             print("두 사례 모두 이미 처리되어 추가 요청 없이 종료합니다.")
             return 0
         if prev["completed"] == 12 or prev.get("data_hash") != dataset()[2]:
-            if prev.get("version") == "0.3.4":
+            if prev.get("version") == "0.3.5":
                 show(prev)
             print(
                 "기존 파일을 보관하고 새로 평가하려면 NEW를 입력하세요. Enter는 종료합니다."

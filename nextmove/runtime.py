@@ -178,9 +178,9 @@ def execute(
         audit["proposal_context"] = "notice_checks" if local else "raw_dossier"
         read = True
         if local:
-            return json.dumps(
-                local_context(raw, faq, facts, p, prev, event), ensure_ascii=False
-            )
+            dossier = local_context(raw, faq, facts, p, prev, event)
+            audit["history_comparison"] = dossier["이력"]
+            return json.dumps(dossier, ensure_ascii=False)
         return json.dumps(
             dict(
                 notice=raw,

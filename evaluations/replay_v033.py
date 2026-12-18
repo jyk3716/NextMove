@@ -15,12 +15,14 @@ from run_gemini import run, Meter, REPORT
 
 
 def replay(source):
-    if (source.get("model"), source.get("version"), source.get("mode")) != (
-        MODEL,
-        "0.3.3",
-        "ollama_live",
-    ) or source["failed_attempts"]:
-        raise ValueError("단일 시도 v0.3.3 Qwen3 실측 파일이 필요합니다.")
+    version = source.get("version")
+    if (
+        source.get("model") != MODEL
+        or version not in ("0.3.3", "0.3.4")
+        or source.get("mode") != "ollama_live"
+        or source["failed_attempts"]
+    ):
+        raise ValueError("단일 시도 v0.3.3 또는 v0.3.4 Qwen3 실측 파일이 필요합니다.")
     before = grade(source["events"], live=True)
     if len(source["events"]) != 12:
         raise ValueError("미완료 기록입니다.")
@@ -67,6 +69,8 @@ def replay(source):
         keys = ["decision", "reason", "notifications", "artifacts", "external_writes"]
         if x["execution_mode"] != "local_control":
             keys += ["fingerprint", "first_proposal", "profile_used", "artifact"]
+            if version == "0.3.4":
+                keys += ["user_summary", "delivered_checklist_source"]
             if (
                 not x.get("user_summary")
                 or x["assessment"]["rationale"] != old["assessment"]["rationale"]
@@ -77,7 +81,7 @@ def replay(source):
         if any(x[k] != old[k] for k in keys):
             raise ValueError("재생 차이 " + x["event_id"])
     return dict(
-        mode="offline_replay_033",
+        mode="offline_replay_" + version.replace(".", ""),
         new_inferences=0,
         source_matches=sum(g["proposal_ok"] is True for g in before),
         flow_passes=result["flow_passes"],
