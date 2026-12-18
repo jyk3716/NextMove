@@ -321,44 +321,77 @@ function serviceView(d) {
   );
 }
 
-const recruitmentRun = (d) => d.version === "0.4.4" && ["replay","local_qwen"].includes(d.mode);
+const recruitmentRun = (d) =>
+  (["0.4.4", "0.4.5"].includes(d.version) && ["replay", "local_qwen"].includes(d.mode)) ||
+  (d.version === "0.4.5" && d.mode === "selective_qwen");
+
+function timingView(d) {
+  const seconds = (ms) => Number.isFinite(ms) && ms >= 0 ? (ms / 1000).toFixed(2) + "초" : "—";
+  const stats = d.summary.timing;
+  const rows = [];
+  for (const [stage, label] of [["extract", "추출"], ["review", "검토"]]) {
+    const data = stats[stage];
+    if (!data) continue;
+    const values = ["stage_ms", "request_ms", "load_ms", "prompt_eval_ms", "eval_ms"].map(k =>
+      seconds(data[k]?.mean) + (data[k] && data[k].count !== data.calls ? " (" + Number(data[k].count) + "건)" : ""));
+    rows.push([label, Number(data.calls), ...values]);
+  }
+  return '<section class="panel rBlock"><h2>전체 경과 ' + seconds(d.elapsed_ms) +
+    '</h2><p>선택 추출 대상 ' + d.rows.filter(r=>r.route).length + '/20건 · ' +
+    (d.mode === "replay" ? "저장된 응답을 처리한 시간입니다. 추론 속도는 실측에서 확인하세요." :
+      "호출당 평균입니다. 요청 대기에는 모델 로딩과 생성 시간이 포함됩니다. 미기록은 —로 표시합니다.") +
+    '</p>' + (rows.length ? rTable(["단계","호출","단계 전체","요청 대기","로딩","입력 처리","생성"],rows) : "") + '</section>';
+}
+
 function recruitmentView(d) {
-  const live = d.mode === "local_qwen";
+  const full = d.mode === "local_qwen", selected = d.mode === "selective_qwen";
+  const modern = d.version === "0.4.5";
   if (d.dataset_id !== "recruitment-kr" || d.dataset_version !== "1.0.0" ||
     d.dataset_sha256 !== "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa" ||
-    d.engine_version !== "0.4.4" || !Array.isArray(d.rows) || d.rows.length !== 20 ||
-    d.complete !== true || d.calls !== (live ? 34 : 0) ||
+    d.engine_version !== d.version || !Array.isArray(d.rows) || d.rows.length !== 20 ||
+    d.complete !== true || d.calls !== (full ? 34 : selected ? d.rows.filter(r=>r.route).length : 0) ||
     !d.rows.every((r,i) => r.id === "R" + String(i+1).padStart(2,"0") &&
       typeof r.title === "string" && typeof r.date.value === "string"))
     throw Error();
-  const known = d.rows.filter(r => r.end);
+  const known = d.rows.filter(r=>r.end);
   const hits = (rows, test) => rows.filter(test).length;
   if (known.length !== 14 || !known.every(r => ["RECOMMEND","DEFER","SILENT"].includes(r.expected)))
     throw Error();
-  const paths = [
-    ["manual","수동 분류"],
-    ["manual_extra","수동 분류 + 학교·졸업 요건"],
-    ["keyword","키워드 + 확장 프로필"],
-    ["hybrid_base","혼합 + 기존 프로필"],
-    ["hybrid","혼합 + 확장 프로필"],
-  ];
-  if (live) paths.push(["model","수동 분류 + 추가 요건 → 모델 제안"]);
+  const paths = [["keyword","A · 키워드"]];
+  if (!selected) paths.push(["hybrid_base","혼합 · 기존 프로필"],["hybrid","B · 혼합"]);
+  if (modern) {
+    paths.push(["selective","C · 선택 추출"]);
+    for (const [key,title] of paths.slice()) {
+      if (key === "hybrid_base") continue;
+      paths.push([key+"_common",title+" + 공통 조건"],[key+"_confirmed",title+" + 공통 조건·개별 답변"]);
+    }
+  }
+  paths.push(["manual","수동 분류"],["manual_extra","수동 분류 + 학교·졸업 요건"]);
+  if (full) paths.push(["model","수동 분류 + 추가 요건 → 모델 제안"]);
   const cell = (r,k) => !r.end ? "—" : resultTag(r[k],r[k] === r.expected);
   const wrong = hits(d.rows,r=>r.date.value && r.date.value !== r.end);
+  const main = selected ? "selective" : "hybrid";
+  const columns = [[main,selected?"선택 추출":"혼합"]];
+  if (modern) columns.push([main+"_confirmed","답변 제공 후"]);
+  columns.push(["manual_extra","수동 + 추가"]);
+  if (full) columns.push(["model","모델 제안"]);
   return '<div class="rStats">' +
     metric("명확한 마감",hits(known,r=>r.end === r.date.value)+"/14","마감 오입력 " + wrong + "건") +
     metric("불명확한 마감 보류",hits(d.rows,r=>!r.end && !r.date.value)+"/6","신청 시각을 직접 확인") +
-    metric(live ? "로컬 Qwen3 실측" : "저장 응답 재생",d.calls+"회",live ? "추출 20회 · 별도 검토 14회" : "새 추론 없이 후처리만 비교") +
-    '</div><section class="panel rBlock"><h2>입력별 행동 비교</h2><p>확장 프로필은 소속 대학과 졸업월을 추가합니다. 행동 비교는 기준 마감과 준비할 일을 공통으로 사용합니다.</p>' +
+    metric(full ? "전체 실측" : selected ? "선택 실측" : "저장 응답 재생", d.calls+"회",
+      full ? "추출 20회 · 별도 검토 14회" : selected ? "선별한 공고만 추출" : "신규 모델 호출 없음") +
+    '</div>' + (modern ? timingView(d) : "") +
+    '<section class="panel rBlock"><h2>입력별 행동 비교</h2><p>자동 분류는 기본적으로 소속과 졸업월을 포함합니다. 행동 비교에는 기준 마감과 준비 항목을 제공합니다.' +
+    (modern ? " 공통 조건은 성인·국민 여부입니다. 개별 답변은 가상 참여자의 미출품·나이·일정 확인입니다. 자동 판단과 구분해 주세요." : "") + '</p>' +
     rTable(["판단 경로","일치","입력 무효","오추천","추천 누락"], paths.map(([k,title])=>{
       if (!known.every(r=>["RECOMMEND","DEFER","SILENT","RETRACT","UPDATE","INVALID"].includes(r[k]))) throw Error();
       return [title,hits(known,r=>r[k]===r.expected)+"/14",hits(known,r=>r[k]==="INVALID"),
         hits(known,r=>r[k]==="RECOMMEND" && r.expected!=="RECOMMEND"),
         hits(known,r=>r[k]!=="RECOMMEND" && r.expected==="RECOMMEND")];
     })) + '</section><section class="panel rBlock"><h2>공고별 비교</h2>' +
-    rTable(["공고","입력 마감","기대","혼합 + 확장","수동 + 추가",...(live?["모델 제안"]:[])],
+    rTable(["공고","입력 마감","기대",...columns.map(c=>c[1])],
       d.rows.map(r=>[e(r.id+" "+r.title),resultTag(r.date.value.replace("T"," ") || "직접 확인",(r.date.value||null)===r.end),
-        e(r.expected || "—"),cell(r,"hybrid"),cell(r,"manual_extra"),...(live?[cell(r,"model")]:[])])) +
+        e(r.expected || "—"),...columns.map(c=>cell(r,c[0]))])) +
     "</section>";
 }
 
@@ -414,7 +447,7 @@ async function showReports(area, refresh = false) {
       reportCache.push({
         name: "입력 구조를 미리 확인하세요. 마감과 자격은 고정하고 현재 시각만 바꿨어요.",
         data: {
-          version: "0.4.4",
+          version: "0.4.5",
           mode: "offline_plan",
           conditions: preview,
           rows: [],
@@ -452,7 +485,7 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4"].includes(d.version)) throw Error();
+      if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4", "0.4.5"].includes(d.version)) throw Error();
       if (recruitmentRun(d)) recruitmentView(d);
       else if (
         Array.isArray(d.reviews) &&
@@ -477,7 +510,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("완료된 v0.4.4 EVAL 또는 SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4·v0.4.5 EVAL 또는 SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });
