@@ -1,10 +1,11 @@
 """Opt-in, local-only smoke run on fictional notices. Never opens a personal database."""
 
-import json
-import time
 import sys
-from board import ROOT, clock, starter
-from agent import available, review, extract
+import time
+
+from agent import LOCAL_PROMPT, available, extract, review, review_input
+from board import clock, starter
+from evaluation import output_path, save, signature
 from form_checks import report
 
 
@@ -16,30 +17,36 @@ def main():
         return 1
     state = starter("demo", now)
     expected = ["RECOMMEND", "DEFER", "RECOMMEND", "UPDATE", "SILENT", "RECOMMEND"]
-    results = ROOT / "runs_local"
-    results.mkdir(exist_ok=True)
-    path = results / ("SERVICE_" + now.strftime("%Y%m%d_%H%M%S") + ".json")
+    path = output_path("SERVICE")
     output = {
-        "version": "0.4.1",
+        "version": "0.4.2",
         "model": "qwen3:4b",
         "digest": digest,
         "started": now.isoformat(),
+        "mode": "service",
+        "prompt": "040",
+        "prompt_hash": signature(LOCAL_PROMPT),
+        "precision": "minutes",
+        "complete": False,
         "scope": "six fictional examples, plus one independent extraction",
         "reviews": [],
     }
 
     def write():
-        path.write_text(
-            json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        save(path, output)
 
     print(
-        "NextMove 0.4.1 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
+        "NextMove 0.4.2 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
         flush=True,
     )
     for n, (a, want) in enumerate(zip(state["items"], expected), 1):
         print(f"{n}/7  {a['title']}", flush=True)
+        instant = clock()
+        dossier = review_input(a, state["profile"], instant)
         item = {
+            "evidence": dossier,
+            "input_hash": signature(dossier),
+            "verified_message": a["message"],
             "title": a["title"],
             "expected": want,
             "policy": a["decision"],
@@ -49,7 +56,9 @@ def main():
         }
         start = time.monotonic()
         try:
-            answer = review(a, state["profile"], digest)
+            if available() != digest:
+                raise ValueError("모델 연결 변경")
+            answer = review(a, state["profile"], digest, instant=instant)
             item.update(model=answer, model_match=answer["action"] == want)
             print(
                 f"  제안 {answer['action']} / 정책 {a['decision']} / 기대 {want}",
@@ -65,6 +74,8 @@ def main():
     first = state["items"][0]
     source = f"공고명: {first['title']}\n주최: {first['org']}\n지원 자격: 대학 재학생\n마감: {first['end']}\n제출물: 참가 신청서, 프로젝트 기획서 1쪽"
     try:
+        if available() != digest:
+            raise ValueError("모델 연결 변경")
         draft = extract(source, diagnostics=True)
         form = output["form"] = report(source, draft, first)
         print(
@@ -112,6 +123,8 @@ def main():
     print(
         f"모델 완료 {stats['completed']}/6 · 모델 제안 일치 {stats['model_matches']}/6 · 독립 정책 일치 {stats['policy_matches']}/6"
     )
+    output["complete"] = stats["completed"] == 6 and "checks" in output["form"]
+    print("설명 사실 일치 여부는 평가 결과 화면에서 입력 근거와 대조하세요.")
     write()
     print("결과 파일", path)
     return int(stats["completed"] != 6 or "error" in output["form"])

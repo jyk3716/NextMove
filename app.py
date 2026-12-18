@@ -61,6 +61,7 @@ class Handler(BaseHTTPRequestHandler):
         if path not in (
             "/index.html",
             "/app.js",
+            "/reports.js",
             "/style.css",
             "/font.woff2",
             "/icons.svg",
@@ -102,6 +103,17 @@ class Handler(BaseHTTPRequestHandler):
             space = req["space"]
             data = req.get("data", {})
             db = self.server.db
+            if op == "reports":
+                from evaluation import latest
+                from clock_test import conditions
+
+                return self.send(
+                    200,
+                    dict(
+                        files=latest(),
+                        preview=[row for row, *_ in conditions("minutes")],
+                    ),
+                )
             if op == "status":
                 return self.send(200, dict(online=bool(agent.available())))
             if op == "ics":
@@ -222,7 +234,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.4.1 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.4.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     if not args.no_browser:

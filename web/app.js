@@ -80,6 +80,7 @@ const nav = {
   saved: ["bookmark", "저장한 기회"],
   calendar: ["calendar-days", "내 일정"],
   history: ["history", "활동 기록"],
+  reports: ["target", "평가 결과"],
 };
 const tabs = { all: "전체", good: "추천", check: "확인 필요", rest: "기타" };
 const images = ["orbit", "braces", "blocks", "zap", "database", "network"];
@@ -298,7 +299,11 @@ function render() {
     '<div class="title"><h1>' +
     nav[page][1] +
     "</h1><p>" +
-    (space === "demo" ? "체험용 가상 공고 · " : "내 공고 · ") +
+    (page === "reports"
+      ? "가상 공고 실험 · "
+      : space === "demo"
+        ? "체험용 가상 공고 · "
+        : "내 공고 · ") +
     state.now.slice(0, 4) +
     "년 " +
     shortDate(state.now, false) +
@@ -312,13 +317,16 @@ function render() {
         e(query) +
         '"><kbd>/</kbd></label>'
       : "") +
-    btn("add", "공고 추가", "plus", "primary") +
+    (page === "reports"
+      ? btn("reloadReports", "새로고침", "refresh-cw", "outline")
+      : btn("add", "공고 추가", "plus", "primary")) +
     '</div></header><div id="stage"></div></main>';
   stage();
   if ($(".stack")) $(".stack").scrollTop = currentScroll;
 }
 function stage() {
   const area = $("#stage");
+  if (page === "reports") return showReports(area);
   if (page === "calendar" || page === "history") {
     area.innerHTML = other();
     return;
@@ -957,6 +965,7 @@ async function action(b) {
   let op = b.dataset.act,
     id = b.dataset.id,
     a = get(id);
+  if (op === "reloadReports") return showReports($("#stage"), true);
   if (op === "menu") {
     document.body.classList.toggle("menuopen");
     return;

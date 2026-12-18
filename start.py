@@ -1,11 +1,11 @@
 """Local installation. No API credentials are needed or requested here."""
 
-import sys
+import hashlib
 import os
 import subprocess
-from pathlib import Path
-import hashlib
+import sys
 import venv
+from pathlib import Path
 
 root = Path(__file__).resolve().parent
 os.chdir(root)
@@ -16,8 +16,20 @@ pin = hashlib.sha256((root / "engine/requirements-lock.txt").read_bytes()).hexdi
 
 
 def setup():
-    entry = root / ("verify_qwen.py" if sys.argv[1:] == ["--verify"] else "app.py")
-    for dirname in ("NextMove-040", "NextMove-034", "NextMove-032", "NextMove-033"):
+    commands = {
+        "--verify": ["verify_qwen.py"],
+        "--clock": ["clock_test.py", "--run"],
+        "--seconds": ["clock_test.py", "--run", "--seconds"],
+    }
+    task = commands[sys.argv[1]] if len(sys.argv) > 1 else ["app.py"]
+    entry = [str(root / task[0]), *task[1:]]
+    for dirname in (
+        "NextMove-041",
+        "NextMove-040",
+        "NextMove-034",
+        "NextMove-032",
+        "NextMove-033",
+    ):
         prior = root.parent / dirname / ".runtime"
         exe = prior / "Scripts" / "python.exe"
         if (
@@ -35,7 +47,7 @@ def setup():
             ).returncode:
                 continue
             print("NextMove | " + dirname + " Python 환경 재사용", flush=True)
-            return subprocess.call([str(exe), "-X", "utf8", str(entry)])
+            return subprocess.call([str(exe), "-X", "utf8", *entry])
     if not python.is_file():
         print("NextMove | 1/3   Python 환경을 만드는 중입니다.", flush=True)
         venv.create(env_dir, with_pip=True)
@@ -73,7 +85,7 @@ def setup():
             [str(python), "-c", "import deepagents, langchain_google_genai, socksio"]
         )
         marker.write_text(pin)
-    return subprocess.call([str(python), "-X", "utf8", str(entry)])
+    return subprocess.call([str(python), "-X", "utf8", *entry])
 
 
 if __name__ == "__main__":

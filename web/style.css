@@ -1316,3 +1316,191 @@ legend {
   padding: 10px 12px;
   border-radius: 9px;
 }
+/* Synthetic evaluation reports */
+.reports,
+.rStats {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.reports select {
+  height: 42px;
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid #dce0e9;
+  background: white;
+  padding: 0 12px;
+  font-weight: 580;
+}
+.rBar > select#reportSelect {
+  flex: 1;
+  min-width: 230px;
+}
+.rStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rStats section,
+.rBlock {
+  padding: 21px 23px;
+}
+.rStats section:first-child {
+  background: linear-gradient(115deg, #eceaff, #e3eaff);
+  border-color: #e2e0ff;
+}
+.rStats strong {
+  display: block;
+  font-size: 29px;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.rStats section:first-child strong,
+.rVerified {
+  color: #463fc0;
+}
+.rStats small:first-child {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.reports p {
+  margin-top: 7px;
+  font-size: 14px;
+}
+.rBlock h2 {
+  font-size: 19px;
+}
+.rScroll {
+  overflow: auto;
+  margin-top: 16px;
+}
+.rScroll table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rScroll td,
+.rScroll th {
+  white-space: nowrap;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.rScroll th {
+  background: var(--surface);
+  color: #575f76;
+  font-weight: 600;
+}
+.rScroll td:first-child {
+  font-weight: 590;
+}
+.rTag {
+  display: inline-block;
+  font-size: 13px;
+  padding: 3px 9px;
+  color: #4843b7;
+  background: var(--tint);
+  border-radius: 7px;
+  font-weight: 620;
+}
+.rTag.yes {
+  color: #116c52;
+  background: #e1f6ef;
+}
+.rTag.no {
+  color: #a93b2f;
+  background: #fff0e9;
+}
+.rFact {
+  padding: 16px 0;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.rFact select {
+  height: 34px;
+  font-size: 14px;
+}
+.reports summary {
+  font-size: 14px;
+  color: var(--accent);
+  margin-top: 10px;
+}
+.reports pre {
+  padding: 16px;
+  background: var(--surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+}
+@media (max-width: 1120px) {
+  .rStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 780px) {
+  .reports,
+  .rStats {
+    gap: 10px;
+  }
+  .rStats section,
+  .rBlock {
+    padding: 14px;
+  }
+  .rStats strong {
+    font-size: 23px;
+  }
+  .rBar > select#reportSelect {
+    font-size: 13px;
+    width: 100%;
+  }
+  .rScroll td,
+  .rScroll th {
+    font-size: 13px;
+    padding: 9px 7px;
+  }
+  .rBar {
+    gap: 8px;
+  }
+}
+@media (max-width: 640px) {
+  .rScroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .rScroll tr,
+  .rScroll tbody,
+  .rScroll table {
+    display: block;
+  }
+  .rScroll tr {
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .rScroll td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    white-space: normal;
+    gap: 10px;
+    border: 0;
+    padding: 3px 0;
+    text-align: right;
+  }
+  .rScroll td::before {
+    content: attr(data-label);
+    color: var(--soft);
+    font-size: 12px;
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+}

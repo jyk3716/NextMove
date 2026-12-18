@@ -40,10 +40,10 @@ def migrate(source, target):
     return len(doc["items"])
 
 
-def main():
+def main(previous="NextMove-040"):
     try:
         count = migrate(
-            ROOT.parent / "NextMove-040" / "data" / "nextmove.db",
+            ROOT.parent / previous / "data" / "nextmove.db",
             ROOT / "data" / "nextmove.db",
         )
         print("이전 개인 공간을 복사했어요. 공고", count, "건 · 앱을 다시 열어 주세요.")

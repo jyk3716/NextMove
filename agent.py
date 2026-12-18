@@ -42,15 +42,10 @@ def available():
         conn.close()
 
 
-def review(a, p, digest):
-    from deepagents import create_deep_agent
-    from langchain_core.tools import tool
-    from langchain.agents.middleware import wrap_model_call
-    from nextmove.local_model import LocalChat
-
-    submitted = []
+def review_input(a, p, instant, *, precision="minutes"):
+    """Only the text sent to the model is shortened. Keep the real deadline comparison."""
     raw, facts, _ = build(a)
-    event = dict(a["event"], at=clock().isoformat())
+    event = dict(a["event"], at=instant.isoformat())
     p = policy_profile(p, a["rules"])
     dossier = local_context(raw, "", facts, p, a["previous"], event)
     dossier["제출물 명칭"] = a["docs"]
@@ -60,6 +55,19 @@ def review(a, p, digest):
     dossier["지원 요건 대조"] = a["checks"]
     if a["previous"]:
         dossier["이력"]["마감 변경"] = a["previous"]["deadline"] != a["end"]
+    ensure(precision in ("minutes", "seconds"), "시각 단위를 확인하세요.")
+    dossier["현재 시각"] = instant.isoformat(timespec=precision)
+    return dossier
+
+
+def review(a, p, digest, *, instant=None, precision="minutes"):
+    from deepagents import create_deep_agent
+    from langchain_core.tools import tool
+    from langchain.agents.middleware import wrap_model_call
+    from nextmove.local_model import LocalChat
+
+    submitted = []
+    dossier = review_input(a, p, instant or clock(), precision=precision)
 
     @tool(return_direct=True)
     def submit_assessment(
@@ -101,8 +109,7 @@ def review(a, p, digest):
 
     agent = create_deep_agent(
         model=LocalChat(digest=digest),
-        system_prompt=LOCAL_PROMPT
-        + "\n설명에 변경 사항을 쓸 때 이력의 마감 변경과 프로필 변경을 각각 확인한다. 거짓인 변경은 언급하지 않는다. 미확인 항목은 공고에서 확인할 조건과 개인 이력을 구별한다.",
+        system_prompt=LOCAL_PROMPT,
         tools=[submit_assessment],
         middleware=[restrict],
     )

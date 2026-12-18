@@ -1,0 +1,464 @@
+"use strict";
+// Only local synthetic evaluation files. Opening this page never calls Ollama.
+let reportCache = [],
+  reportIndex = 0,
+  reportSeq = 0;
+const reportLabels = (d) =>
+  d.mode === "offline_plan"
+    ? "입력 점검"
+    : d.mode === "fixed_deadline"
+      ? d.precision === "seconds"
+        ? "초 단위 실험"
+        : "분 단위 실험"
+      : "서비스 평가";
+const countTrue = (obj) =>
+  Object.values(obj || {}).filter((x) => x === true).length;
+const resultTag = (value, correct) =>
+  '<span class="rTag ' +
+  (value == null ? "" : correct ? "yes" : "no") +
+  '">' +
+  e(value ?? "미완료") +
+  "</span>";
+const metric = (name, value, hint) =>
+  '<section class="panel"><small>' +
+  e(name) +
+  "</small><strong>" +
+  e(value) +
+  "</strong><small>" +
+  e(hint) +
+  "</small></section>";
+const rTime = (iso) => String(iso).split("+")[0].replace("T", " ");
+const reportTitle = (d) =>
+  reportLabels(d) +
+  "  ·  " +
+  (d.started ? rTime(d.started) : "실행 전 미리보기") +
+  "  ·  v" +
+  d.version;
+const rTable = (head, rows) =>
+  '<div class="rScroll"><table><thead><tr>' +
+  head.map((h) => "<th>" + e(h) + "</th>").join("") +
+  "</tr></thead><tbody>" +
+  rows
+    .map(
+      (cells) =>
+        "<tr>" +
+        cells
+          .map((x, i) => '<td data-label="' + e(head[i]) + '">' + x + "</td>")
+          .join("") +
+        "</tr>",
+    )
+    .join("") +
+  "</tbody></table></div>";
+
+function clockView(d) {
+  const plan = d.mode === "offline_plan",
+    list = d.conditions,
+    rows = d.rows;
+  const groups = list.map((c) => ({
+    ...c,
+    runs: rows
+      .filter((r) => r.clock === c.clock && r.title === c.title)
+      .sort((a, b) => a.repeat - b.repeat),
+  }));
+  const full = (g) =>
+    g.runs.length === 2 && g.runs.every((x) => x.model_action);
+  const stable = (g) =>
+    full(g) && g.runs[0].model_action === g.runs[1].model_action;
+  const complete = groups.filter(full).length;
+  const titles = [...new Set(list.map((x) => x.title))];
+  const matched = list.filter((x) => x.policy === x.expected).length;
+  let top =
+    '<div class="rStats">' +
+    metric("고정 공고", titles.length + "건", "두 실험에서 마감 동일") +
+    metric(
+      "비교 시각",
+      new Set(list.map((x) => x.clock)).size + "개",
+      "한국 시간 · 모두 마감 전",
+    ) +
+    metric(
+      "정책 일치",
+      matched + " / " + list.length,
+      "공고와 시각 조합 기준",
+    ) +
+    (plan
+      ? metric("모델 호출", "0회", "입력과 정책만 점검")
+      : metric(
+          "반복 행동 일치",
+          complete ? groups.filter(stable).length + " / " + complete : "—",
+          "두 번 모두 응답한 조건 기준",
+        )) +
+    "</div>";
+  if (!plan)
+    top +=
+      "<p>모델 응답 " +
+      rows.filter((x) => x.model_action).length +
+      " / " +
+      e(d.planned) +
+      "건 · 기대 행동 일치 " +
+      rows.filter((x) => x.model_action === x.expected).length +
+      "건 · 미완료 또는 반복 불일치가 있으면 해당 공고의 시각 간 판정을 보류해요.</p>";
+  const blocks = titles
+    .map((title) => {
+      let gs = groups
+        .filter((x) => x.title === title)
+        .sort((a, b) => a.clock.localeCompare(b.clock));
+      const pair = d.summary?.changed_within_minute?.[title];
+      const verdict = plan
+        ? "모델 미실행"
+        : !gs.every(stable)
+          ? "시각 간 판정 보류"
+          : new Set(gs.map((g) => g.runs[0].model_action)).size === 1
+            ? "모든 시각에서 같은 행동"
+            : "시각에 따라 다른 행동 관찰";
+      return (
+        '<section class="panel rBlock"><div class="rBar"><h2>' +
+        e(title) +
+        '</h2><span class="rTag">' +
+        verdict +
+        "</span></div><p>마감 " +
+        e(gs[0].deadline) +
+        " · 기대 행동 " +
+        e(gs[0].expected) +
+        (!plan && d.precision === "seconds"
+          ? "</p><p>00:04:33 ↔ 00:04:55　<b>" +
+            (pair === true
+              ? "행동 다름"
+              : pair === false
+                ? "행동 동일"
+                : "판정 보류") +
+            "</b>"
+          : "") +
+        "</p>" +
+        rTable(
+          plan
+            ? ["현재 시각 (KST)", "정책 판단", "시각 제외 입력 해시"]
+            : ["현재 시각 (KST)", "정책 판단", "1회차", "2회차", "반복 비교"],
+          gs.map((g) => {
+            const cells = [
+              e(rTime(g.clock)),
+              resultTag(g.policy, g.policy === g.expected),
+            ];
+            if (plan)
+              return [
+                ...cells,
+                "<code>" + e(g.fixed_hash.slice(0, 14)) + "</code>",
+              ];
+            return [
+              ...cells,
+              ...[1, 2].map((i) => {
+                const r = g.runs.find((x) => x.repeat === i);
+                return resultTag(
+                  r?.model_action,
+                  r?.model_action === g.expected,
+                );
+              }),
+              full(g) ? (stable(g) ? "일치" : "불일치") : "미완료",
+            ];
+          }),
+        ) +
+        (plan
+          ? ""
+          : "<details><summary>회차별 설명과 요청 해시</summary>" +
+            gs
+              .flatMap((g) =>
+                g.runs.map(
+                  (r) =>
+                    "<p>" +
+                    e(rTime(g.clock)) +
+                    " · " +
+                    e(r.repeat) +
+                    "회차 · " +
+                    e(r.rationale || r.error) +
+                    "</p><small>전체 " +
+                    e(r.request_hash?.slice(0, 14)) +
+                    " · 시각 제외 " +
+                    e(r.request_fixed_hash?.slice(0, 14)) +
+                    "</small>",
+                ),
+              )
+              .join("") +
+            "</details>") +
+        "</section>"
+      );
+    })
+    .join("");
+  return (
+    top +
+    blocks +
+    '<section class="panel rBlock"><h2>고정 마감 실험 실행 방법</h2><p>앱 폴더에서 원하는 명령 파일을 연 뒤 이 화면에서 새로고침하세요. 실행 결과는 runs_local에 저장돼요.</p>' +
+    "<p><b>VERIFY_CLOCK.cmd</b>　앱과 같은 분 단위로 세 시각을 두 번씩 비교해요. 최대 12회 호출합니다.</p><p><b>VERIFY_SECONDS.cmd</b>　00:04:33과 00:04:55를 따로 비교해요. 네 시각을 두 번씩, 최대 16회 호출합니다.</p>" +
+    "<p><b>VERIFY_QWEN.cmd</b>　행동 6건과 원문 1건을 평가해요. 설명은 직접 입력 근거와 대조할 수 있어요.</p></section>"
+  );
+}
+
+function ratingBlock(d) {
+  const rated = d.reviews
+    .map((r) => r.fact_rating)
+    .filter((x) => ["일치", "불일치"].includes(x));
+  return metric(
+    "설명 사실 일치",
+    rated.length
+      ? rated.filter((x) => x === "일치").length + " / " + rated.length
+      : "미채점",
+    "직접 판정 " + rated.length + "건 · 판단 보류 제외",
+  );
+}
+function serviceView(d) {
+  const rows = d.reviews,
+    form = d.form || {},
+    info = form.draft?.deadline_info;
+  const fields = {
+    title: "공고명",
+    org: "기관",
+    deadline: "마감",
+    eligibility: "지원 자격",
+    docs: "제출물",
+    topic: "주제",
+  };
+  const score = (x) => (x ? countTrue(x) + " / 6" : "—");
+  const total = d.summary?.planned ?? 6;
+  const modelFields =
+    form.model_checks ?? (d.version === "0.4.0" ? form.checks : null);
+  return (
+    '<div class="rStats">' +
+    metric(
+      "모델 행동 일치",
+      rows.filter((r) => r.model?.action === r.expected).length + " / " + total,
+      "모델 응답 " + rows.filter((r) => r.model).length + "건",
+    ) +
+    metric(
+      "정책 행동 일치",
+      rows.filter((r) => r.policy === r.expected).length + " / " + total,
+      "기대 행동과 대조",
+    ) +
+    ratingBlock(d) +
+    metric(
+      "최종 추출 일치",
+      score(form.checks),
+      "모델 검증 후 " + score(modelFields) + " · 원문 1건",
+    ) +
+    "</div>" +
+    '<section class="panel rBlock"><h2>행동 판단</h2>' +
+    rTable(
+      ["가상 공고", "기대 행동", "모델 제안", "정책 판단"],
+      rows.map((r) => [
+        e(r.title),
+        e(r.expected),
+        resultTag(r.model?.action, r.model?.action === r.expected),
+        resultTag(r.policy, r.policy === r.expected),
+      ]),
+    ) +
+    "</section>" +
+    '<section class="panel rBlock"><div class="rBar"><h2>설명 사실 검토</h2>' +
+    btn("exportFacts", "검토본 저장", "download", "outline small") +
+    "</div><p>모델이 쓴 사실을 입력 근거와 대조하세요. 근거가 부족하면 판단 보류를 선택하세요. 검토본을 저장하면 원본과 별도로 내려받을 수 있어요.</p>" +
+    rows
+      .map(
+        (r, i) =>
+          '<div class="rFact"><div class="rBar"><b>' +
+          e(r.title) +
+          '</b><select aria-label="' +
+          e(r.title) +
+          ' 설명 채점" data-rate="' +
+          i +
+          '" ' +
+          (r.model?.rationale ? "" : "disabled") +
+          ">" +
+          ["미채점", "일치", "불일치", "판단 보류"]
+            .map(
+              (v) =>
+                "<option " +
+                (v === r.fact_rating ? "selected" : "") +
+                ">" +
+                v +
+                "</option>",
+            )
+            .join("") +
+          "</select></div>" +
+          "<p>모델 설명　" +
+          e(r.model?.rationale || "미완료") +
+          '</p><p class="rVerified">정책 근거　' +
+          e(r.verified_message ?? r.model?.verified_message ?? r.reason) +
+          "</p>" +
+          (r.evidence
+            ? "<details><summary>판단 시점의 입력 근거</summary><pre>" +
+              e(JSON.stringify(r.evidence, null, 2)) +
+              "</pre></details>"
+            : "<small>이전 버전에는 입력 전체가 저장되지 않았어요.</small>") +
+          "</div>",
+      )
+      .join("") +
+    "</section>" +
+    '<section class="panel rBlock"><h2>원문 추출</h2>' +
+    (form.checks
+      ? rTable(
+          ["항목", "모델 인용 검증 후", "서비스 최종"],
+          Object.entries(fields).map(([key, label]) => [
+            label,
+            ...[modelFields, form.checks].map((c) =>
+              c?.[key] == null
+                ? "—"
+                : resultTag(c[key] ? "일치" : "불일치", c[key]),
+            ),
+          ]),
+        ) +
+        "<p>모델 마감 인용　" +
+        e(form.model_raw?.deadline_quote ?? "기록 없음") +
+        "</p><p>반영 근거　" +
+        e(info?.quote || form.draft?.deadline_quote || "없음") +
+        "</p><p>최종 마감　" +
+        e(info?.value || "미기록") +
+        " · " +
+        e(info?.method || "방식 미기록") +
+        " · " +
+        e(info?.model_status || "상태 미기록") +
+        "</p><details><summary>평가 원문</summary><pre>" +
+        e(form.source) +
+        "</pre></details>"
+      : "추출 평가 미완료") +
+    "</section>"
+  );
+}
+
+function drawReports(area) {
+  const current = reportCache[reportIndex],
+    d = current.data;
+  const content = Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
+  area.innerHTML =
+    '<div class="reports"><div class="rBar"><select aria-label="평가 기록" id="reportSelect">' +
+    reportCache
+      .map(
+        ({ data }, i) =>
+          '<option value="' +
+          i +
+          '" ' +
+          (i === reportIndex ? "selected" : "") +
+          ">" +
+          e(reportTitle(data)) +
+          "</option>",
+      )
+      .join("") +
+    "</select>" +
+    '<input type="file" hidden id="reportFile" accept=".json,application/json">' +
+    btn("readReport", "JSON 열기", "file-text", "outline") +
+    "</div>" +
+    "<small>" +
+    e(current.name) +
+    (d.digest ? " · " + e(d.model) + " · " + e(d.digest.slice(0, 12)) : "") +
+    (d.complete === false ? " · 미완료 기록" : "") +
+    "</small>" +
+    content +
+    "<small>선별한 가상 사례의 결과예요. 전체 정확도나 인과관계를 나타내지 않아요. 이 화면은 모델을 호출하지 않아요.</small></div>";
+}
+async function showReports(area, refresh = false) {
+  const seq = ++reportSeq;
+  if (!reportCache.length || refresh) {
+    try {
+      const { files, preview } = await api("reports");
+      if (seq !== reportSeq || page !== "reports") return;
+      const old = reportCache.filter((x) => x.manual);
+      reportCache = files.map(
+        (x) =>
+          old.find(
+            (o) =>
+              o.name === x.name &&
+              o.data.started === x.data.started &&
+              o.data.complete === x.data.complete &&
+              o.data.reviews?.length === x.data.reviews?.length &&
+              o.data.rows?.length === x.data.rows?.length,
+          ) || x,
+      );
+      reportCache.push(...old.filter((o) => !reportCache.includes(o)));
+      reportCache.push({
+        name: "입력 구조를 미리 확인하세요. 마감과 자격은 고정하고 현재 시각만 바꿨어요.",
+        data: {
+          version: "0.4.2",
+          mode: "offline_plan",
+          conditions: preview,
+          rows: [],
+        },
+      });
+      reportIndex = 0;
+    } catch (err) {
+      fail(err);
+      return;
+    }
+  }
+  try {
+    drawReports(area);
+  } catch {
+    area.textContent =
+      "결과 파일을 읽지 못했어요. runs_local의 내용을 확인하세요.";
+  }
+}
+document.addEventListener("change", async (ev) => {
+  const node = ev.target;
+  if (node.id === "reportSelect") {
+    reportIndex = Number(node.value);
+    showReports($("#stage"));
+    return;
+  }
+  if (node.dataset.rate !== undefined) {
+    const item = reportCache[reportIndex];
+    item.manual = true;
+    item.data.reviews[Number(node.dataset.rate)].fact_rating = node.value;
+    $(".rStats section:nth-child(3)").outerHTML = ratingBlock(item.data);
+  }
+  if (node.id === "reportFile" && node.files.length) {
+    const file = node.files[0];
+    node.value = "";
+    try {
+      if (file.size > 500000) throw Error();
+      const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+      if (!["0.4.0", "0.4.1", "0.4.2"].includes(d.version)) throw Error();
+      if (
+        Array.isArray(d.reviews) &&
+        d.reviews.length <= 6 &&
+        d.reviews.every(
+          (r) => typeof r.title === "string" && typeof r.expected === "string",
+        )
+      )
+        serviceView(d);
+      else if (
+        ["fixed_deadline", "offline_plan"].includes(d.mode) &&
+        Array.isArray(d.conditions) &&
+        [6, 8].includes(d.conditions.length) &&
+        Array.isArray(d.rows) &&
+        d.rows.length <= 16
+      )
+        clockView(d);
+      else throw Error();
+      if (page !== "reports" || (d.digest && typeof d.digest !== "string"))
+        throw Error();
+      reportCache.unshift({ name: file.name, data: d, manual: true });
+      reportIndex = 0;
+      drawReports($("#stage"));
+    } catch {
+      toast("NextMove의 SERVICE, CLOCK 또는 PLAN 결과 JSON을 선택하세요.");
+    }
+  }
+});
+document.addEventListener("click", (ev) => {
+  const op = ev.target.closest("[data-act]")?.dataset.act;
+  if (op === "readReport") $("#reportFile").click();
+  if (op === "exportFacts") {
+    const d = reportCache[reportIndex].data;
+    const rated = d.reviews.filter((r) =>
+      ["일치", "불일치"].includes(r.fact_rating),
+    );
+    const out = {
+      ...d,
+      manual_facts: {
+        rated: rated.length,
+        matched: rated.filter((r) => r.fact_rating === "일치").length,
+      },
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }),
+    );
+    a.download = "REVIEW_" + String(d.started).replace(/[^0-9]/g, "") + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+});
