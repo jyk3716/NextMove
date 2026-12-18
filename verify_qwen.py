@@ -5,6 +5,7 @@ import time
 import sys
 from board import ROOT, clock, starter
 from agent import available, review, extract
+from form_checks import report
 
 
 def main():
@@ -19,7 +20,7 @@ def main():
     results.mkdir(exist_ok=True)
     path = results / ("SERVICE_" + now.strftime("%Y%m%d_%H%M%S") + ".json")
     output = {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "model": "qwen3:4b",
         "digest": digest,
         "started": now.isoformat(),
@@ -33,7 +34,7 @@ def main():
         )
 
     print(
-        "NextMove 0.4.0 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
+        "NextMove 0.4.1 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
         flush=True,
     )
     for n, (a, want) in enumerate(zip(state["items"], expected), 1):
@@ -64,21 +65,35 @@ def main():
     first = state["items"][0]
     source = f"공고명: {first['title']}\n주최: {first['org']}\n지원 자격: 대학 재학생\n마감: {first['end']}\n제출물: 참가 신청서, 프로젝트 기획서 1쪽"
     try:
-        draft = extract(source)
-        output["form"] = {
-            "source": source,
-            "draft": draft,
-            "checks": {
-                "title": draft["title"] == first["title"],
-                "org": draft["org"] == first["org"],
-                "deadline": first["end"][:-4] in draft["deadline_quote"],
-                "eligibility": "재학생" in draft["eligibility_quote"]
-                and draft["rules"] == ["undergraduate"],
-                "docs": sorted(draft["docs"]) == sorted(first["docs"][:2]),
-                "topic": "ai_agent" in draft["topics"],
-            },
-        }
-        print("  추출 항목 일치", sum(output["form"]["checks"].values()), "/ 6")
+        draft = extract(source, diagnostics=True)
+        form = output["form"] = report(source, draft, first)
+        print(
+            "  모델 인용 검증 후",
+            sum(form["model_checks"].values()),
+            "/ 6 · 서비스 최종",
+            sum(form["checks"].values()),
+            "/ 6",
+        )
+        for k, label in zip(
+            form["checks"], ["제목", "기관", "마감", "자격", "제출물", "주제"]
+        ):
+            print(
+                "   ",
+                label,
+                "모델",
+                "PASS" if form["model_checks"][k] else "FAIL",
+                "→ 최종",
+                "PASS" if form["checks"][k] else "FAIL",
+            )
+        meta = draft["deadline_info"]
+        print(
+            "  마감 인용",
+            meta["model_status"],
+            "· 반영 방식",
+            meta["method"],
+            "· 최종",
+            meta["value"] or "수동 확인",
+        )
     except Exception as exc:
         output["form"] = {"error": type(exc).__name__}
         print("  양식 추출 미완료", type(exc).__name__)
@@ -90,6 +105,10 @@ def main():
         "policy_matches": sum(x["policy_match"] for x in rows),
     }
     stats = output["summary"]
+    if "checks" in output["form"]:
+        stats["model_form_matches"] = sum(output["form"]["model_checks"].values())
+        stats["final_form_matches"] = sum(output["form"]["checks"].values())
+        stats["form_fields"] = len(output["form"]["checks"])
     print(
         f"모델 완료 {stats['completed']}/6 · 모델 제안 일치 {stats['model_matches']}/6 · 독립 정책 일치 {stats['policy_matches']}/6"
     )

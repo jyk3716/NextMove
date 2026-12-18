@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
 import agent
+from deadlines import resolve
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -24,7 +25,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header(
             "Cache-Control",
             "no-store"
-            if "json" in typ or "html" in typ or download
+            if "json" in typ
+            or "html" in typ
+            or "javascript" in typ
+            or "css" in typ
+            or download
             else "private, max-age=3600",
         )
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -104,10 +109,12 @@ class Handler(BaseHTTPRequestHandler):
                 a = find(s, data["id"])
                 ensure(a["stamp"] == data["stamp"], "최신 일정을 다시 선택하세요.")
                 return self.send(200, ics(a), "text/calendar; charset=utf-8", True)
-            if op == "extract":
+            if op in ("extract", "deadline"):
                 from board import txt
 
                 source = txt(data["source"], 20000, True, True)
+                if op == "deadline":
+                    return self.send(200, resolve(source))
                 ensure(
                     len(source) <= 2400,
                     "AI 초안은 2,400자까지 가능해요. 핵심 부분을 붙여 넣거나 키워드로 채우세요.",
@@ -215,7 +222,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.4.0 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.4.1 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     if not args.no_browser:

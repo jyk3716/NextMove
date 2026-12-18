@@ -1309,3 +1309,10 @@ legend {
   line-height: 1.65;
   color: var(--soft);
 }
+
+#parsed.manual {
+  color: #8d4d06;
+  background: #fff7e8;
+  padding: 10px 12px;
+  border-radius: 9px;
+}

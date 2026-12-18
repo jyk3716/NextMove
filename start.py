@@ -17,7 +17,7 @@ pin = hashlib.sha256((root / "engine/requirements-lock.txt").read_bytes()).hexdi
 
 def setup():
     entry = root / ("verify_qwen.py" if sys.argv[1:] == ["--verify"] else "app.py")
-    for dirname in ("NextMove-034", "NextMove-032", "NextMove-033"):
+    for dirname in ("NextMove-040", "NextMove-034", "NextMove-032", "NextMove-033"):
         prior = root.parent / dirname / ".runtime"
         exe = prior / "Scripts" / "python.exe"
         if (

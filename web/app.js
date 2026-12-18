@@ -772,7 +772,7 @@ function editor(a) {
       '</textarea></label><div class="formrow">' +
       btn("parse", "키워드로 채우기", "wand-sparkles", "soft small") +
       (online ? btn("extract", "Qwen3로 채우기", "bot", "outline small") : "") +
-      '</div><small id="parsed">' +
+      '</div><small id="parsed" role="status">' +
       (online ? "AI 초안은 원문 2,400자까지 로컬 Ollama로 보내요. " : "") +
       '자동 추출 후 직접 수정할 수 있어요.</small><label>공고명<input name="title" required maxlength="100" placeholder="예시 · AI 에이전트 해커톤" value="' +
       e(a?.title) +
@@ -805,31 +805,35 @@ function editor(a) {
     true,
   );
 }
-async function draftForm(b) {
+async function draftForm(b, ai) {
   const form = $("#form"),
     f = form.elements,
     source = f.source.value.trim();
   if (!source) throw Error("공고 원문을 붙여 넣어 주세요.");
-  if (source.length > 2400)
+  if (ai && source.length > 2400)
     throw Error(
       "AI 초안은 2,400자까지 가능해요. 핵심 부분을 붙여 넣거나 키워드로 채우세요.",
     );
   const before = JSON.stringify([...new FormData(form)]);
-  b.disabled = true;
-  b.textContent = "Qwen3 분석 중…";
+  const toggles = [
+    ...form.querySelectorAll('[data-act="parse"],[data-act="extract"]'),
+  ];
+  toggles.forEach((el) => (el.disabled = true));
+  const prev = b.innerHTML;
+  b.textContent = ai ? "Qwen3 분석 중…" : "마감 확인 중…";
   $("#formError").textContent = "";
   try {
-    const draft = await api("extract", { source });
+    const result = await api(ai ? "extract" : "deadline", { source });
     if (!modal.open || form !== $("#form")) return;
     if (before !== JSON.stringify([...new FormData(form)]))
-      throw Error("입력값이 바뀌어 AI 초안을 적용하지 않았어요.");
-    parse(draft);
+      throw Error("입력값이 바뀌어 초안을 적용하지 않았어요.");
+    parse(ai ? result : null, ai ? result.deadline_info : result);
   } finally {
-    b.disabled = false;
-    b.textContent = "Qwen3로 채우기";
+    toggles.forEach((el) => (el.disabled = false));
+    b.innerHTML = prev;
   }
 }
-function parse(draft = null) {
+function parse(draft, deadline) {
   let f = $("#form").elements,
     s = f.source.value.trim();
   if (!s)
@@ -846,36 +850,18 @@ function parse(draft = null) {
   f.org.value =
     capture(/(?:주최(?: 기관)?|주관|기관)\s*[:：]\s*([^\n]+)/) || f.org.value;
   f.url.value = capture(/(https?:\/\/[^\s<>]+)/) || f.url.value;
-  const dateText = draft ? draft.deadline_quote : s;
-  const dates = [
-    ...dateText.matchAll(
-      /(20\d\d)\s*[.년\/-]\s*(\d{1,2})\s*[.월\/-]\s*(\d{1,2})[일. ]*(?:\([가-힣]\))?\s*(오전|오후)?\s*(\d{1,2})\s*(?::\s*(\d{2})|시(?:\s*(\d{1,2})분)?)/g,
-    ),
-  ];
-  const pad = (x) => String(x).padStart(2, "0");
-  const valid = dates.filter(
-    (m) =>
-      draft ||
-      /(마감|접수|모집|신청)/.test(s.slice(Math.max(0, m.index - 35), m.index)),
+  f.deadline.value = deadline.value;
+  const detail = [
+    deadline.message,
+    deadline.warning,
+    deadline.quote ? "마감 근거　" + deadline.quote : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  $("#parsed").classList.toggle(
+    "manual",
+    !deadline.value || !!deadline.warning,
   );
-  const dt = valid.length === 1 ? valid[0] : null;
-  const hour = dt
-    ? dt[4]
-      ? (Number(dt[5]) % 12) + (dt[4] === "오후" ? 12 : 0)
-      : Number(dt[5])
-    : 0;
-  f.deadline.value =
-    dt && (!dt[4] || (+dt[5] >= 1 && +dt[5] <= 12))
-      ? dt[1] +
-        "-" +
-        pad(dt[2]) +
-        "-" +
-        pad(dt[3]) +
-        "T" +
-        pad(hour) +
-        ":" +
-        pad(dt[6] || dt[7] || "00")
-      : "";
   const isCard = /내일배움카드/.test(s) && !/카드 미사용/.test(s);
   f.kind.value = /(KDT|K-Digital Training)[^\n]{0,14}심화\s*과정/i.test(s)
     ? "advanced_kdt"
@@ -930,16 +916,14 @@ function parse(draft = null) {
     $("#parsed").textContent =
       "Qwen3 초안 · 분류와 누락을 확인하세요." +
       (draft.kind === "unknown" ? " 과정 유형도 직접 확인하세요." : "") +
-      "\n마감 근거　" +
-      (draft.deadline_quote || "미확인") +
+      "\n" +
+      detail +
       "\n자격 근거　" +
       (draft.eligibility_quote || "미확인");
     return;
   }
   $("#parsed").textContent =
-    "키워드로 채웠어요. " +
-    (f.deadline.value ? "" : "마감은 직접 입력하세요. ") +
-    "누락된 조건을 확인하세요.";
+    "키워드로 채웠어요. 누락된 조건을 확인하세요.\n" + detail;
 }
 function help() {
   pending = null;
@@ -1033,8 +1017,8 @@ async function action(b) {
     );
   if (op === "profile") return conditions();
   if (op === "add" || op === "edit") return editor(op === "edit" ? a : null);
-  if (op === "parse") return parse();
-  if (op === "extract") return draftForm(b);
+  if (op === "parse") return draftForm(b, false);
+  if (op === "extract") return draftForm(b, true);
   if (op === "help") return help();
   if (op === "connect") {
     await checkOnline();
