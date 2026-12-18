@@ -1507,3 +1507,9 @@ legend {
     font-weight: 500;
   }
 }
+
+.answerRow { display: grid; gap: 7px; margin: 17px 0; overflow-wrap: anywhere; }
+.answerRow small, #sourceHits small { font-weight: 400; color: #536175; line-height: 1.6; }
+.answerRow select { min-width: 0; max-width: 100%; }
+#sourceHits:not(:empty) { margin: 12px 0; padding: 14px; border-radius: 10px; background: #f6f5ff; color: #474675; font-size: 14px; overflow-wrap: anywhere; }
+.formbody details pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }

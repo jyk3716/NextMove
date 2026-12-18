@@ -8,7 +8,7 @@ import threading
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
-from service import agent, review_guard, structured_review
+from service import agent, clarify, evidence_search, review_guard, structured_review
 from service.deadlines import resolve
 from service.extraction import classify, selection_reason
 
@@ -161,6 +161,58 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, draft)
                 finally:
                     agent.busy.release()
+            if op in ("questions", "evidence"):
+                state = db.action(space)
+                item = find(state, data["id"])
+                if (
+                    state["rev"] != req.get("rev")
+                    or item["stamp"] != data["stamp"]
+                    or expired(item, clock())
+                    or item["applied"]
+                ):
+                    raise Conflict("조건이 바뀌었어요. 공고를 다시 확인하세요.")
+                questions = clarify.questions(item)
+                ensure(questions, "공고별로 확인할 조건이 없어요.")
+                if op == "questions":
+                    return self.send(200, {"questions": questions})
+                source = item["source"]
+                ensure(
+                    item["decision"] == "DEFER"
+                    and bool(set(item["rules"]) & set(clarify.GENERIC))
+                    and source
+                    and len(source) <= evidence_search.LIMIT,
+                    "보류 중인 공고 원문 1~2,400자가 필요해요.",
+                )
+                ensure(agent.busy.acquire(False), "다른 분석이 진행 중이에요.")
+                try:
+                    ensure(agent.available(), "로컬 Qwen3 연결을 확인하세요.")
+                    try:
+                        result = evidence_search.search(source)
+                    except (
+                        ValueError,
+                        TypeError,
+                        KeyError,
+                        AttributeError,
+                        RuntimeError,
+                        OSError,
+                    ) as exc:
+                        raise Bad(
+                            "근거를 찾지 못했어요. 원문으로 직접 확인할 수 있어요."
+                        ) from exc
+                finally:
+                    agent.busy.release()
+                if db.action(space)["rev"] != state["rev"] or expired(item, clock()):
+                    raise Conflict("분석 중 조건이 변경되어 결과를 폐기했어요.")
+                return self.send(
+                    200,
+                    {
+                        "candidates": [
+                            {"label": clarify.TOPICS[k][0], "quote": v}
+                            for k, v in result["hits"].items()
+                        ],
+                        "rejected": len(result["rejected"]),
+                    },
+                )
             if op == "review":
                 s = db.action(space)
                 a = find(s, data["id"])
@@ -208,6 +260,7 @@ class Handler(BaseHTTPRequestHandler):
                     "state",
                     "reset",
                     "save",
+                    "clarify",
                     "profile",
                     "check",
                     "star",
@@ -253,7 +306,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.4.7 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.4.9 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     if not args.no_browser:

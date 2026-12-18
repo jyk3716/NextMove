@@ -179,7 +179,7 @@ async function change(op, data = {}, msg = "") {
   let s = await api(op, data);
   if (target !== space) return;
   if (state.space !== s.space || s.rev >= state.rev) state = s;
-  if (op === "save") {
+  if (op === "save" || op === "clarify") {
     page = "board";
     tab = "all";
     query = "";
@@ -465,7 +465,7 @@ function detail(a) {
               : "circle-minus",
           16,
         ) +
-        e(k === "study_options" ? allowedStudy(a).map(x => studyLabels[x]).join(" 또는 ") : rules[k] || personalLabels[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
+        e(k === "study_options" ? allowedStudy(a).map(x => studyLabels[x]).join(" 또는 ") : ({other_unknown:"추가 지원 조건",prior_training_unknown:"기수강자 재참여"})[k] || rules[k] || personalLabels[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
         '<b class="' +
         (v === "충족" ? "ok" : "no") +
         '">' +
@@ -521,7 +521,10 @@ function detail(a) {
     e(a.message) +
     '</p><div class="evidence">' +
     reason +
-    (neededAnswers(a).length ? btn("confirmCommon", "지원 요건 확인", "", "soft small") : "") +
+    (neededAnswers(a).length ? btn("confirmCommon", "공통 요건 확인", "", "soft small") : "") +
+    (profileMissing(a) ? btn("profile","내 조건 확인","","soft small") : "") +
+    (canClarify(a) ? btn("questions", a.answers ? "공고별 답변 수정" : "공고별 조건 확인","","soft small") : "") +
+    (Object.keys(a.checks).some(k=>k.endsWith("_missing")) ? btn("edit","수강 제한 확인","","soft small") : "") +
     (good.length
       ? '<div class="condition">' +
         ic("target", 16) +
@@ -739,11 +742,61 @@ function opts(data, val) {
     .join("");
 }
 const commonQuestions = { adult: "성인 여부", citizen: "대한민국 국민 여부" };
+function canClarify(a) {
+  if (a.applied || a.reason === "CLOSED") return false;
+  if (a.answers || ["department","nomination","age_range","unpublished","attendance"].some(k=>a[k])) return true;
+  return a.decision === "DEFER" && a.rules.some(k=>["other_unknown","prior_training_unknown"].includes(k));
+}
+function profileMissing(a) {
+  const profileKeys = ["card_holder","regular_completed","regular_unused","advanced_unused",
+    "study_options","school_only","graduation_range","undergraduate","graduated"];
+  return a.decision === "DEFER" && profileKeys.some(k=>a.checks[k] === "미확인");
+}
+async function askNotice(a) {
+  const target = space, rev = state.rev;
+  const {questions} = await api("questions",{id:a.id,stamp:a.stamp});
+  if (space !== target || get()?.stamp !== a.stamp || modal.open || state.rev !== rev) return;
+  edit = a;
+  pending = "clarify";
+  const ai = a.decision === "DEFER" && a.rules.some(k=>["other_unknown","prior_training_unknown"].includes(k));
+  const canSearch = ai && a.source && [...a.source].length <= 2400;
+  const choices = {unknown:"아직 모름", yes:"예, 충족해요", no:"아니요, 필수 조건을 충족하지 못해요"};
+  openDialog("공고별 조건 확인",
+    '<p class="note"><b>'+e(a.title)+'</b><br>이 공고에만 답을 저장해요. 미확인 조건이 남으면 계속 보류하고, 필수 요건이 맞지 않으면 추천에서 제외해요.</p>' +
+    (a.source ? '<details><summary>등록한 원문 보기</summary><pre>'+e(a.source)+'</pre></details>' :
+      '<p class="note">저장된 원문이 없어요. 모집처에서 확인한 내용만 답해 주세요.</p>') +
+    (a.url ? '<p><a target="_blank" rel="noopener noreferrer" href="'+e(a.url)+'">모집처 원문 열기 ↗</a></p>' : "") +
+    (canSearch ? btn("evidence","AI로 원문 근거 찾기","sparkles","soft small") +
+      '<small>공고 원문만 로컬 Qwen3에 한 번 보내요. 답은 직접 선택하세요.</small><div id="sourceHits" role="status"></div>' :
+      ai && a.source ? '<small>2,400자가 넘는 원문은 직접 확인해 주세요.</small>' : "") +
+    questions.map(q=>'<label class="answerRow">'+e(q.label)+
+      (q.quote ? '<small>원문 발췌 · '+e(q.quote)+'</small>' : "") +
+      '<select name="'+e(q.key)+'">'+opts(choices,q.value)+'</select></label>').join("") +
+    (a.source?.includes("선착순") ? '<p class="note">선착순 공고예요. 모집처에서 남은 자리를 확인하세요.</p>' : "") +
+    (a.approval === "approved" ? '<p class="note">답변이 바뀌면 앱 일정이 취소될 수 있어요.</p>' : ""),
+    "저장하고 다시 판단");
+}
+async function searchEvidence(button) {
+  const box = $("#sourceHits");
+  if (!box || pending !== "clarify" || button.disabled) return;
+  button.disabled = true;
+  box.textContent = "원문에서 관련 문장을 찾고 있어요…";
+  try {
+    const result = await api("evidence",{id:edit.id,stamp:edit.stamp});
+    if (!box.isConnected) return;
+    box.innerHTML = result.candidates.length ?
+      "<b>확인할 원문 후보</b>" + result.candidates.map(c=>"<p>"+e(c.label)+" · "+e(c.quote)+"</p>").join("") +
+      "<small>예외나 우대 조건은 문맥을 확인하세요. 추가 조건은 마지막 답변에 반영하세요.</small>" :
+      "원문과 대조할 수 있는 후보가 없어요. 직접 확인해 주세요.";
+  } catch (err) {
+    if (box.isConnected) box.textContent = err.message;
+    button.disabled = false;
+  }
+}
 function neededAnswers(a) {
   if (a.decision !== "DEFER" || a.applied || !a.topics.some(t => state.profile.goals.includes(t))) return [];
   const missing = Object.keys(a.checks).filter(k => a.checks[k] === "미확인");
-  if (missing.some(k => !["adult_only", "citizen_only"].includes(k))) return [];
-  return missing.map(k => k.replace("_only", ""));
+  return missing.filter(k=>["adult_only","citizen_only"].includes(k)).map(k => k.replace("_only", ""));
 }
 function commonFields(keys) {
   return keys.map(k =>
@@ -882,7 +935,8 @@ function editor(a) {
       '<label>제출물·준비할 일 <small>한 줄에 하나씩, 최대 12개</small><textarea name="docs" required rows="2" placeholder="참가 신청서&#10;프로젝트 기획서">' +
       e(a?.docs.join("\n")) +
       '</textarea></label><label class="todo"><input type="checkbox" required>원문과 마감, 지원 조건을 확인했습니다.</label>' +
-      (a?.approval === "approved"
+      (a?.answers ? '<p class="note">공고 내용을 수정하면 추가 자격·재참여 답변을 다시 확인해요.</p>' : "") +
+    (a?.approval === "approved"
         ? '<p class="note">공고를 변경하면 승인된 앱 일정을 취소합니다.</p>'
         : "") +
       '<label class="todo"><input type="checkbox" name="auto" ' +
@@ -1002,7 +1056,7 @@ function help() {
   pending = null;
   openDialog(
     "사용 가이드",
-    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 구조화 검토는 사유와 불충족·미확인·관심 주제 목록을 각각 확인하는 실험 기능이에요. 두 버튼은 각각 한 번씩 로컬 검토를 요청해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
+    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요. 보류된 공고에서 공고별 조건 확인을 열면 원문을 보고 답할 수 있어요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 구조화 검토는 사유와 불충족·미확인·관심 주제 목록을 각각 확인하는 실험 기능이에요. 두 버튼은 각각 한 번씩 로컬 검토를 요청해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
       btn("connect", "연결 확인", "refresh-cw", "outline") +
       "<h3>4. 일정과 데이터</h3><p>승인하면 앱에 마감 일정을 저장해요. .ics 파일을 외부 캘린더에서 가져올 수 있어요. 외부 일정은 자동 갱신되지 않아요. 기록은 앱 폴더의 data/nextmove.db에 보관돼요.</p>" +
       (space === "demo"
@@ -1089,6 +1143,8 @@ async function action(b) {
       { id: a.id },
       a.saved ? "저장을 취소했어요." : "저장한 기회에 추가했어요.",
     );
+  if (op === "questions" && a) return askNotice(a);
+  if (op === "evidence") return searchEvidence(b);
   if (op === "profile") return conditions();
   if (op === "confirmCommon" && a && neededAnswers(a).length) return confirmCommon(a);
   if (op === "add" || op === "edit") return editor(op === "edit" ? a : null);
@@ -1266,6 +1322,8 @@ modal.addEventListener("submit", async (ev) => {
         .filter(Boolean);
       await change("save", v, "공고를 저장했어요.");
       if (v.auto && get() && get().reason !== "CLOSED") review(get());
+    } else if (pending === "clarify") {
+      await change("clarify", {id:edit.id,stamp:edit.stamp,answers:v}, "공고별 답변을 확인했어요.");
     } else if (pending === "common") {
       await change("profile", {...state.profile, ...v}, "지원 요건을 확인했어요.");
     } else if (pending === "profile") {
