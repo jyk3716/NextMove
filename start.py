@@ -17,6 +17,7 @@ pin = hashlib.sha256((root / "engine/requirements-lock.txt").read_bytes()).hexdi
 
 def setup():
     commands = {
+        "--recruitment": ["evaluate_044.py", "--qwen"],
         "--verify": ["verify_qwen.py"],
         "--clock": ["clock_test.py", "--run"],
         "--seconds": ["clock_test.py", "--run", "--seconds"],
