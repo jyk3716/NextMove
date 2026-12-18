@@ -187,8 +187,8 @@ function clockView(d) {
     top +
     blocks +
     '<section class="panel rBlock"><h2>고정 마감 실험 실행 방법</h2><p>앱 폴더에서 원하는 명령 파일을 연 뒤 이 화면에서 새로고침하세요. 실행 결과는 runs_local에 저장돼요.</p>' +
-    "<p><b>VERIFY_CLOCK.cmd</b>　앱과 같은 분 단위로 세 시각을 두 번씩 비교해요. 최대 12회 호출합니다.</p><p><b>VERIFY_SECONDS.cmd</b>　00:04:33과 00:04:55를 따로 비교해요. 네 시각을 두 번씩, 최대 16회 호출합니다.</p>" +
-    "<p><b>VERIFY_QWEN.cmd</b>　행동 6건과 원문 1건을 평가해요. 설명은 직접 입력 근거와 대조할 수 있어요.</p></section>"
+    "<p><b>scripts/checks/VERIFY_CLOCK.cmd</b>　앱과 같은 분 단위로 세 시각을 두 번씩 비교해요. 최대 12회 호출합니다.</p><p><b>scripts/checks/VERIFY_SECONDS.cmd</b>　00:04:33과 00:04:55를 따로 비교해요. 네 시각을 두 번씩, 최대 16회 호출합니다.</p>" +
+    "<p><b>scripts/checks/VERIFY_QWEN.cmd</b>　행동 6건과 원문 1건을 평가해요. 설명은 직접 입력 근거와 대조할 수 있어요.</p></section>"
   );
 }
 

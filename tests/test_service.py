@@ -8,9 +8,9 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
-import app
-import agent
-from board import Board, Bad, Conflict, find, ics, KST
+from service import app
+from service import agent
+from service.board import Board, Bad, Conflict, find, ics, KST
 
 NOW = datetime(2026, 12, 18, 17, tzinfo=KST)
 
@@ -169,7 +169,7 @@ class Case(unittest.TestCase):
         self.edit(title="한글;," + "가" * 80)
         with self.assertRaises(Bad):
             ics(self.a)
-        with patch("board.clock", return_value=NOW):
+        with patch("service.board.clock", return_value=NOW):
             cal = ics(self.act("approve"))
         self.assertIn(b"DTSTART:20261221T090000Z", cal)
         self.assertTrue(all(len(line) <= 75 for line in cal.split(b"\r\n")))

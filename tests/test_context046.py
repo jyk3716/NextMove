@@ -66,6 +66,11 @@ class ContextExperiment(unittest.TestCase):
     def read(self):
         return json.loads(next(self.folder.glob("*.json")).read_bytes())
 
+    def test_relocated_engine_still_rejects_changed_source(self):
+        with patch.object(exp.base, "SOURCE_FILES", exp.base.SOURCE_FILES[1:]):
+            with self.assertRaisesRegex(ValueError, "소스"):
+                exp.inputs()
+
     def test_offline_and_order(self):
         plan, path = exp.run(folder=self.folder)
         self.assertTrue(path.name.startswith("CTX_PLAN_"))

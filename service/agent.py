@@ -1,6 +1,6 @@
 """Use v0.3.4's Ollama adapter, prompt and evidence. One bounded Deep Agents proposal."""
 
-from board import (
+from service.board import (
     build,
     clock,
     ensure,
@@ -13,8 +13,8 @@ from typing import Literal
 import json
 import http.client
 import threading
-from deadlines import resolve
-from extraction import classify
+from service.deadlines import resolve
+from service.extraction import classify
 
 LOCAL_PROMPT = (
     BASE_PROMPT
@@ -139,7 +139,7 @@ def review(a, p, digest, *, instant=None, precision="minutes"):
 
 def extract(source, *, diagnostics=False):
     """Draft a form from untrusted notice text. No tools, effects or profile access."""
-    from board import COURSES, TOPICS, LABELS, txt
+    from service.board import COURSES, TOPICS, LABELS, txt
     from nextmove.local_model import request
 
     source = txt(source, 2400, True, True)
@@ -215,7 +215,7 @@ topics는 관련 기술만 선택한다. JSON만 응답한다.
 
 
 def finalize(source, draft, *, diagnostics=False):
-    from board import COURSES, TOPICS, LABELS
+    from service.board import COURSES, TOPICS, LABELS
 
     def quote(v, limit):
         return (

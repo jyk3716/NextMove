@@ -7,10 +7,10 @@ import webbrowser
 import threading
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
-import agent
-from deadlines import resolve
-from extraction import classify, selection_reason
+from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
+from service import agent
+from service.deadlines import resolve
+from service.extraction import classify, selection_reason
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -105,8 +105,8 @@ class Handler(BaseHTTPRequestHandler):
             data = req.get("data", {})
             db = self.server.db
             if op == "reports":
-                from evaluation import latest
-                from clock_test import conditions
+                from service.evaluation import latest
+                from scripts.checks.clock_test import conditions
 
                 return self.send(
                     200,
@@ -123,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
                 ensure(a["stamp"] == data["stamp"], "최신 일정을 다시 선택하세요.")
                 return self.send(200, ics(a), "text/calendar; charset=utf-8", True)
             if op in ("extract", "deadline", "selective"):
-                from board import txt
+                from service.board import txt
 
                 source = txt(data["source"], 20000, True, True)
                 if op != "extract":

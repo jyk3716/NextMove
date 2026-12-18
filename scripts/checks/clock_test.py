@@ -6,9 +6,9 @@ from copy import deepcopy
 from datetime import datetime
 from unittest.mock import patch
 
-import agent
-from board import clock, ensure, evaluate, starter
-from evaluation import output_path, save, signature
+from service import agent
+from service.board import clock, ensure, evaluate, starter
+from service.evaluation import output_path, save, signature
 
 ANCHOR = "2026-12-19T00:04:33+09:00"
 CLOCKS = (

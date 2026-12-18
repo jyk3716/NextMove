@@ -1,5 +1,5 @@
 import unittest
-from deadlines import resolve
+from service.deadlines import resolve
 
 
 class DateRegression(unittest.TestCase):

@@ -9,15 +9,14 @@ from pathlib import Path
 from time import perf_counter_ns
 from unittest.mock import patch
 
-import agent
-import board
-from deadlines import resolve
-from eligibility import OFFER
-from evaluation import save, signature
-from extraction import academic, classify, selection_reason
-from inference_timing import elapsed_ms, stage_summary, timed_request
+from service import agent, board
+from service.deadlines import resolve
+from service.eligibility import OFFER
+from service.evaluation import save, signature
+from service.extraction import academic, classify, selection_reason
+from scripts.inference_timing import elapsed_ms, stage_summary, timed_request
 
-ROOT = Path(__file__).resolve().parent
+ROOT = board.ROOT
 EVAL = ROOT / "evaluation"
 DATA = EVAL / "datasets/v1.0.0"
 MANIFEST = "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa"
@@ -42,18 +41,18 @@ def answered(key, fields):
 
 FIELDS = ("kind", "topics", "rules")
 SOURCE_FILES = (
-    "agent.py",
-    "board.py",
-    "eligibility.py",
-    "extraction.py",
-    "deadlines.py",
+    "service/agent.py",
+    "service/board.py",
+    "service/eligibility.py",
+    "service/extraction.py",
+    "service/deadlines.py",
     "engine/nextmove/policy.py",
     "engine/nextmove/feedback.py",
     "engine/nextmove/evidence.py",
     "engine/nextmove/local_model.py",
-    "evaluate_045.py",
-    "inference_timing.py",
-    "evaluation.py",
+    "scripts/evaluate_045.py",
+    "scripts/inference_timing.py",
+    "service/evaluation.py",
 )
 
 

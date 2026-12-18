@@ -4,7 +4,7 @@ import hashlib
 import json
 import secrets
 
-from board import ROOT, clock
+from service.board import ROOT, clock
 
 
 def signature(obj):

@@ -3,9 +3,9 @@
 from datetime import datetime
 import json
 import sys
-from agent import finalize
-from board import ROOT, starter
-from form_checks import checks
+from service.agent import finalize
+from service.board import ROOT, starter
+from scripts.checks.form_checks import checks
 
 
 def replay(data):
@@ -37,7 +37,7 @@ def main():
     files = sorted((ROOT.parent / "NextMove-040" / "runs_local").glob("SERVICE_*.json"))
     if not files and len(sys.argv) < 2:
         print(
-            "NextMove-040/runs_local에서 결과를 찾지 못했어요. 기존 JSON 파일을 CHECK_040.cmd 위로 끌어 놓으세요."
+            "NextMove-040/runs_local에서 결과를 찾지 못했어요. 기존 JSON 파일을 scripts/checks/CHECK_040.cmd 위로 끌어 놓으세요."
         )
         return 1
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else files[-1]

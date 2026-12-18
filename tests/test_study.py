@@ -1,9 +1,9 @@
 import unittest
 from datetime import datetime
 
-import board
-from eligibility import study_match
-from extraction import classify
+from service import board
+from service.eligibility import study_match
+from service.extraction import classify
 
 
 class StudyTests(unittest.TestCase):

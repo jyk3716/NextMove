@@ -12,12 +12,14 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-import evaluate_045 as base
-from evaluation import save, signature
-from inference_timing import elapsed_ms, timed_request
+from scripts import evaluate_045 as base
+from service.evaluation import save, signature
+from scripts.inference_timing import elapsed_ms, timed_request
 
 VERSION = "0.4.6"
-ENGINE = "857f6fb25f03866716fc99be931bf9a65f841ead362a433f311cb83bcd5d5f89"
+REFERENCE_ENGINE = "857f6fb25f03866716fc99be931bf9a65f841ead362a433f311cb83bcd5d5f89"
+# Same E14 requests, with package paths included in the source digest.
+ENGINE = "0f99cfbe34b5ea965a9da1f5389997560bd0ac35c03b97473d95979e023c5bc3"
 # Request hashes only, from the verified E14 run. No personal or raw model data.
 REVIEW_HASH = {
     "R03": "1e87cd9511c28fa3d040fbbdf3f5ef9b51a394c16f42de8b4dcf27f307ee16c9",
@@ -63,7 +65,7 @@ def schedule(order):
 def inputs():
     data, recorded = base.fixtures()
     if signature({n: base.sha(ROOT / n) for n in base.SOURCE_FILES}) != ENGINE:
-        raise ValueError("E14 기준 소스가 변경됐어요. v0.4.5 실측과 비교할 수 없어요.")
+        raise ValueError("E15 실험용 서비스 소스가 변경됐어요. 비교를 중단합니다.")
     profile = {
         **base.board.profile({**data["profile"], **base.EXTRA_PROFILE}),
         "version": 1,
@@ -347,6 +349,7 @@ def run(*, live=False, order="ABCD", folder=base.EVAL / "results"):
         "runner_sha256": base.sha(Path(__file__)),
         "engine_version": "0.4.5",
         "engine_sha256": ENGINE,
+        "reference_engine_sha256": REFERENCE_ENGINE,
         "dataset_id": "recruitment-kr",
         "dataset_version": "1.0.0",
         "dataset_sha256": base.MANIFEST,

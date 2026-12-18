@@ -1,11 +1,11 @@
 import unittest
 from unittest.mock import patch
 
-from inference_timing import stage_summary, timed_request
+from scripts.inference_timing import stage_summary, timed_request
 
 
 class Timing(unittest.TestCase):
-    @patch("inference_timing.perf_counter_ns", side_effect=[1, 50000001])
+    @patch("scripts.inference_timing.perf_counter_ns", side_effect=[1, 50000001])
     def test_units_and_missing(self, clock):
         m = {}
         timed_request(

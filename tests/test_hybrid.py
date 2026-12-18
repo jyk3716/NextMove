@@ -1,8 +1,8 @@
 import unittest
 
-import agent
-import board
-from extraction import classify, conflicts, selection_reason
+from service import agent
+from service import board
+from service.extraction import classify, conflicts, selection_reason
 
 
 class HybridTests(unittest.TestCase):

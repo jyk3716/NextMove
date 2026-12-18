@@ -3,7 +3,7 @@
 import json
 from contextlib import closing
 import sqlite3
-from board import ROOT, Board, Bad, ensure
+from service.board import ROOT, Board, Bad, ensure
 
 
 def migrate(source, target):

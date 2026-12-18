@@ -2,7 +2,7 @@ import io, json, unittest, tempfile
 from pathlib import Path
 from unittest.mock import patch
 from contextlib import redirect_stdout
-import evaluate_045 as runner
+from scripts import evaluate_045 as runner
 from nextmove import local_model
 
 

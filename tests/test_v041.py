@@ -4,13 +4,13 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 from datetime import datetime
-from agent import extract, finalize
-from board import Board, Bad, starter, KST
-from check_dates import public_cases
-from check_previous import replay
-from deadlines import resolve
-from form_checks import report
-from import_040 import migrate
+from service.agent import extract, finalize
+from service.board import Board, Bad, starter, KST
+from scripts.checks.check_dates import public_cases
+from scripts.checks.check_previous import replay
+from service.deadlines import resolve
+from scripts.checks.form_checks import report
+from scripts.migrations.import_040 import migrate
 
 NOW = datetime(2026, 12, 18, 23, 53, 47, tzinfo=KST)
 SOURCE = "공고명: AI 에이전트 빌더 해커톤\n주최: 빌더스 랩\n지원 자격: 대학 재학생\n마감: 2026-12-21 18:00 KST\n제출물: 참가 신청서, 프로젝트 기획서 1쪽"

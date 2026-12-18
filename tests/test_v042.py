@@ -9,11 +9,11 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-import agent
-import clock_test as trial
-import evaluation
-import verify_qwen
-from board import Bad, starter
+from service import agent
+from scripts.checks import clock_test as trial
+from service import evaluation
+from scripts.checks import verify_qwen
+from service.board import Bad, starter
 from nextmove import local_model
 
 NOW = datetime.fromisoformat(trial.ANCHOR)
@@ -82,7 +82,7 @@ class ClockTests(TestCase):
         self.assertEqual(answer["action"], "SILENT")
 
     @patch("sqlite3.connect", side_effect=AssertionError)
-    @patch("agent.available", side_effect=AssertionError)
+    @patch("service.agent.available", side_effect=AssertionError)
     def test_preflight_offline(self, *args):
         for precision, n in [("minutes", 3), ("seconds", 4)]:
             out = trial.experiment(self.path, precision)
@@ -96,7 +96,7 @@ class ClockTests(TestCase):
                 self.assertEqual(len({r["fixed_hash"] for r in group}), 1)
                 self.assertEqual(len({r["input_hash"] for r in group}), n)
 
-    @patch("agent.available", return_value="mock")
+    @patch("service.agent.available", return_value="mock")
     @patch("sqlite3.connect", side_effect=AssertionError)
     def test_full_request_invariants(self, *args):
         for unit, n in [("minutes", 12), ("seconds", 16)]:
@@ -134,7 +134,7 @@ class ClockTests(TestCase):
         rows[1].pop("model_action")
         self.assertIsNone(result())
 
-    @patch("agent.available", side_effect=["test", "test", "changed"])
+    @patch("service.agent.available", side_effect=["test", "test", "changed"])
     @patch("nextmove.local_model.request", side_effect=stub)
     def test_digest_change_stops_and_retains_partial(self, request, digest):
         with self.assertRaises(Bad):
@@ -162,7 +162,7 @@ class ClockTests(TestCase):
             p.with_name("private.json").write_bytes(p.read_bytes())
             self.assertEqual([x["name"] for x in evaluation.latest()], [p.name])
 
-    @patch("verify_qwen.available", return_value="mock")
+    @patch("scripts.checks.verify_qwen.available", return_value="mock")
     @patch("nextmove.local_model.request", side_effect=stub)
     def test_service_retains_evidence_on_extraction_failure(self, request, available):
         with patch.object(verify_qwen, "output_path", return_value=self.path):

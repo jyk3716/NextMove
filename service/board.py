@@ -1,7 +1,7 @@
 """NextMove local service. SQLite transactions protect versioned decisions and approvals."""
 
-import eligibility
-from extraction import conflicts
+from service import eligibility
+from service.extraction import conflicts
 import copy
 import json
 import os
@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from contextlib import closing
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "engine"))
 for key in (
     "LANGSMITH_TRACING",

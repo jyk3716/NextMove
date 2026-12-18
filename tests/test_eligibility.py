@@ -1,8 +1,8 @@
 import unittest
 from datetime import datetime
-import agent
-import board
-from eligibility import compare, OFFER, PROFILE
+from service import agent
+from service import board
+from service.eligibility import compare, OFFER, PROFILE
 
 NOW = datetime.fromisoformat("2026-12-19T10:00:00+09:00")
 

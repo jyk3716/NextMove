@@ -1,9 +1,9 @@
 import unittest
 from datetime import datetime
 
-import agent
-import board
-from extraction import classify
+from service import agent
+from service import board
+from service.extraction import classify
 
 
 class PersonalTest(unittest.TestCase):

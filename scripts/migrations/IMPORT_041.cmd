@@ -1,6 +1,6 @@
 @echo off
 setlocal
-pushd "%~dp0" || exit /b 1
+pushd "%~dp0..\.." || exit /b 1
 set "PYTHONUTF8=1"
 set "PYTHONNOUSERSITE=1"
 set "PYTHONPATH="
@@ -16,7 +16,7 @@ if not defined PYEXE (
     echo Please install Python 3.12 from python.org with the launcher and try again.
     goto finish
 )
-%PYEXE% -S -X utf8 check_dates.py
+%PYEXE% -S -X utf8 -m scripts.migrations.import_041
 :finish
 popd
 pause

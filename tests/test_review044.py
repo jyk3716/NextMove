@@ -1,6 +1,6 @@
 from datetime import datetime
 import unittest
-import board, agent
+from service import board, agent
 
 
 class ReviewTest(unittest.TestCase):

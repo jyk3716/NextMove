@@ -2,12 +2,12 @@
 
 import json
 from pathlib import Path
-from deadlines import resolve
+from service.deadlines import resolve
 
 
 def public_cases():
     return json.loads(
-        (Path(__file__).parent / "tests" / "public_dates.json").read_text(
+        (Path(__file__).resolve().parents[2] / "tests" / "public_dates.json").read_text(
             encoding="utf-8"
         )
     )

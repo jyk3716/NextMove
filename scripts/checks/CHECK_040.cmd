@@ -1,6 +1,6 @@
 @echo off
 setlocal
-pushd "%~dp0" || exit /b 1
+pushd "%~dp0..\.." || exit /b 1
 set "PYTHONUTF8=1"
 set "PYTHONNOUSERSITE=1"
 set "PYTHONPATH="
@@ -16,7 +16,7 @@ if not defined PYEXE (
     echo Please install Python 3.12 from python.org with the launcher and try again.
     goto finish
 )
-%PYEXE% -I -X utf8 start.py --recruitment045
+%PYEXE% -S -X utf8 -m scripts.checks.check_previous %*
 :finish
 popd
 pause

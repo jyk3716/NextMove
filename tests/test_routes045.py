@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-import evaluate_045 as runner
+from scripts import evaluate_045 as runner
 
 
 class Routes(unittest.TestCase):

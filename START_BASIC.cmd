@@ -16,7 +16,7 @@ if not defined PYEXE (
     echo Please install Python 3.12 from python.org with the launcher and try again.
     goto finish
 )
-%PYEXE% -S -X utf8 app.py
+%PYEXE% -S -X utf8 -m service.app
 :finish
 popd
 pause

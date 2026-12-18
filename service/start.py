@@ -7,8 +7,7 @@ import sys
 import venv
 from pathlib import Path
 
-root = Path(__file__).resolve().parent
-os.chdir(root)
+root = Path(__file__).resolve().parents[1]
 env_dir = root / ".runtime"
 python = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 marker = env_dir / ".ready"
@@ -16,17 +15,16 @@ pin = hashlib.sha256((root / "engine/requirements-lock.txt").read_bytes()).hexdi
 
 
 def setup():
+    os.chdir(root)
     commands = {
-        "--context046": ["evaluation/experiments/context_046.py", "--run"],
-        "--recruitment": ["evaluate_044.py", "--qwen"],
-        "--recruitment045": ["evaluate_045.py", "--qwen"],
-        "--selective045": ["evaluate_045.py", "--selective"],
-        "--verify": ["verify_qwen.py"],
-        "--clock": ["clock_test.py", "--run"],
-        "--seconds": ["clock_test.py", "--run", "--seconds"],
+        "--context046": [str(root / "evaluation/experiments/context_046.py"), "--run"],
+        "--recruitment045": ["-m", "scripts.evaluate_045", "--qwen"],
+        "--selective045": ["-m", "scripts.evaluate_045", "--selective"],
+        "--verify": ["-m", "scripts.checks.verify_qwen"],
+        "--clock": ["-m", "scripts.checks.clock_test", "--run"],
+        "--seconds": ["-m", "scripts.checks.clock_test", "--run", "--seconds"],
     }
-    task = commands[sys.argv[1]] if len(sys.argv) > 1 else ["app.py"]
-    entry = [str(root / task[0]), *task[1:]]
+    entry = commands[sys.argv[1]] if len(sys.argv) > 1 else ["-m", "service.app"]
     for dirname in (
         "NextMove-041",
         "NextMove-040",

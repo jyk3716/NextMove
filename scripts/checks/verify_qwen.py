@@ -3,10 +3,10 @@
 import sys
 import time
 
-from agent import LOCAL_PROMPT, available, extract, review, review_input
-from board import clock, starter
-from evaluation import output_path, save, signature
-from form_checks import report
+from service.agent import LOCAL_PROMPT, available, extract, review, review_input
+from service.board import clock, starter
+from service.evaluation import output_path, save, signature
+from scripts.checks.form_checks import report
 
 
 def main():
