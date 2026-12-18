@@ -52,6 +52,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 - **입력** — 사용자가 붙여 넣은 공고에서 마감과 자격 근거를 추출합니다. 원문과 대조해 마감이 불명확하면 직접 입력을 요청합니다.
 - **자격** — 재학·휴학·기졸업 상태와 졸업예정 여부를 따로 대조합니다. 소속 대학과 졸업월은 선택 사항입니다. 성인·국민 여부는 필요한 공고에서 한 번만 확인합니다. 자격이 맞지 않는 경우와 정보가 더 필요한 경우를 구분합니다.
+- **보류 해소** — 공고 상세에서 **공고별 조건 확인**을 열어 원문과 질문을 대조합니다. 선택 기능인 **AI로 원문 근거 찾기**는 로컬 Qwen3로 관련 구절을 찾습니다. 답변은 직접 선택하고 정책이 다시 판단합니다. [공고별 답변 사용법](docs/SERVICE.md#notice-answers)
 - **판단** — 사용자가 확인한 필드로 정책을 판정합니다. AI 검토를 선택하면 Deep Agents가 근거를 검토하고 `submit_assessment`로 행동과 준비 목록을 제안합니다. 모델이 답하지 못해도 정책 판단은 유지됩니다.
 - **실행** — 사용자가 승인하면 앱 일정을 만들고 `.ics` 파일을 제공합니다. 마감이나 자격이 바뀌면 이전 추천과 승인 상태를 재검토합니다.
 
@@ -72,6 +73,12 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 | 작품·연령·일정에 대한 가상 답변도 추가한 경우 | 14/14 일치. 추가 답변의 효과를 보는 진단 결과 |
 
 행동 비교에는 기준 마감과 준비 항목을 제공했습니다. 동일한 조건에서 키워드·전체 혼합·선택 혼합 방식의 최종 행동은 같았습니다. [선택 추출과 전체 추출 비교](docs/EVALUATION.md#verify-045) · [이전 실측과 시간 분석](docs/EVALUATION.md#live-044)
+
+### 보류 사유와 원문 근거 확인하기
+
+[보류 공고 5건 검사](docs/EVALUATION.md#clarify-049)에서 규칙으로 사전에 정한 8개 범주를 모두 찾았습니다. 가상 답변 15건에서 보류·제외·추천과 승인 대기가 예상대로 동작했습니다. 질문을 설계할 때 본 표본입니다. Qwen3의 추가 효과는 아직 측정하지 않았습니다.
+
+[scripts/CHECK_049.cmd](scripts/CHECK_049.cmd)는 모델 없이 검사합니다. [scripts/VERIFY_049.cmd](scripts/VERIFY_049.cmd)는 로컬 모델을 최대 5회 호출합니다. **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `EVIDENCE_CHECK_*.json`과 `EVIDENCE_날짜_시각_식별자.json`을 각각 열 수 있습니다.
 
 ### AI 제안과 판단 근거 확인하기
 
@@ -120,7 +127,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 웹 서비스와 구조화 검토 | v0.4.8 실험 기록 | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
+| 웹 서비스와 공고별 조건 확인 | v0.4.9 개발 중 | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
+| 구조화 검토 | [v0.4.8 실험 기록](https://github.com/jyk3716/NextMove/tree/b6142a7f146359fc8fbc904f131f6eb7e75b8ad6) | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
 | 서술형 근거 검사 | [v0.4.7 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.7) | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
 | 20건 전체 회귀와 3건 통제 실험 | [v0.4.6 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.6) | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
