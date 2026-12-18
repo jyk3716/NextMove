@@ -75,14 +75,18 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 ### AI 제안과 판단 근거 확인하기
 
-모델의 행동이 정책과 다르거나 설명에서 충돌이 발견되면 기존 준비 목록을 유지합니다. 대조할 수 있는 표현이 없는 경우도 마찬가지입니다. [기존 전체 결과 재생](docs/EVALUATION.md#guard-047)에서 v0.4.6의 오추천 3건과 행동은 맞았지만 근거가 잘못된 3건을 구분했습니다. 설명은 일부 표현만 자동 검사합니다.
+모델의 행동이 정책과 다르거나 설명에서 충돌이 발견되면 기존 준비 목록을 유지합니다. 대조할 수 있는 표현이 없는 경우도 마찬가지입니다. [기존 전체 결과 재생](docs/EVALUATION.md#guard-047)에서 v0.4.6의 오추천 3건과 행동은 맞았지만 근거가 잘못된 3건을 구분했습니다. 설명은 일부 표현만 자동 검사합니다. [정상 판단 감사](docs/EVALUATION.md#audit-047)에서 행동과 명시한 근거가 맞은 8건은 모두 통과했습니다.
+
+공고 상세에서 실험 기능 **구조화 검토**를 선택하면 사유와 불충족·미확인·관심 주제 목록을 각각 대조합니다. 기본 AI 검토는 서술형입니다. [두 방식 비교](docs/EVALUATION.md#structured-048)는 로컬 실측 대기 중입니다.
 
 | 목적 | Windows | 신규 모델 호출 |
 | --- | --- | ---: |
+| 정상 차단 재생과 검토 순서 확인 | [CHECK_048.cmd](scripts/CHECK_048.cmd) | 0회 |
+| 같은 공고 14건의 서술형·구조화 비교 | [VERIFY_048.cmd](scripts/VERIFY_048.cmd) | 검토 최대 28회 |
 | 기존 독립 제안 재생과 실험 계획 확인 | [CHECK_047.cmd](scripts/CHECK_047.cmd) | 0회 |
 | 6건의 문맥별 반복 실측 | [VERIFY_047.cmd](scripts/VERIFY_047.cmd) | 검토 최대 24회 |
 
-웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `GUARD_CHECK_*.json` 또는 `GUARD_날짜_시각_식별자.json`을 선택합니다. [6건 반복 실측](docs/EVALUATION.md#guard-047-results)에서 두 문맥 길이의 행동과 설명이 12쌍 중 11쌍에서 일치했습니다. 동일한 설정에서도 한 공고의 판단이 바뀌었습니다. 기존 오류를 보고 고른 표본입니다.
+웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `STRUCT_*.json`이나 `GUARD_*.json`을 선택합니다. 이름에 `CHECK`가 들어간 파일은 재생과 계획입니다. [6건 반복 실측](docs/EVALUATION.md#guard-047-results)에서 두 문맥 길이의 행동과 설명이 12쌍 중 11쌍에서 일치했습니다. 동일한 설정에서도 한 공고의 판단이 바뀌었습니다. 기존 오류를 보고 고른 표본입니다.
 
 ### 공고 20건 전체 회귀 검사
 
@@ -116,7 +120,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 웹 서비스와 근거 검사 | v0.4.7 개발 중 | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
+| 웹 서비스와 구조화 검토 | v0.4.8 개발 중 | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
+| 서술형 근거 검사 | v0.4.7 검증 중 | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
 | 20건 전체 회귀와 3건 통제 실험 | [v0.4.6 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.6) | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
