@@ -87,8 +87,46 @@ gh release list --repo jyk3716/NextMove --limit 10
 
 ## 5. 태그·릴리스·공개
 
+### 어떤 버전을 발행할까?
+
+| 대상 | 태그 | GitHub Release |
+| --- | --- | --- |
+| 안정화 전 제품 실험·검증판 | `vX.Y.Z` | 같은 태그에 **Pre-release**로 발행한다. |
+| 안정화 기준을 확정한 서비스·평가 도구 | `vX.Y.Z` | 같은 태그에 **정식 Release**로 발행한다. |
+| 독립 데이터셋·개별 비교 실험 | `dataset/vX.Y.Z`, `experiment/<이름>` | 별도 태그로 관리하고 관련 제품 릴리스에서 연결한다. |
+
+제품 버전은 실험판도 태그와 릴리스를 한 쌍으로 관리한다. 정식 전환 근거는 실험 일지와 평가 결과에 남긴다. 과거 버전의 발행일이 더 늦어도 **Latest는 가장 최근에 채택한 정식 버전**에 유지한다. 과거 정식판을 추가할 때는 `Set as the latest release`를 해제한다. CLI에서는 `--latest=false`를 지정한다. 실험판은 `--prerelease`를 사용한다.
+
+### 발행 전후 점검
+
 1. 배포할 `main`의 SHA를 고정한다. 테스트·회귀 결과와 미해결 위험을 검토한다. README의 실행 절차를 깨끗한 환경에서 확인하고 CHANGELOG의 배포 범위를 확정한다.
 2. 전체 Git 이력과 배포 압축 내부까지 검사한다. 개인 DB·ICS·개인 경로·인증 정보·환경 설정·로컬 모델·가상환경·캐시·원시 개인 로그를 제외한다. 공개 가능한 가상 데이터, 재배포 권한과 라이선스도 확인한다. `.gitignore`는 기존 이력을 지우지 않는다.
-3. 로컬 및 원격 태그와 GitHub Releases의 중복을 확인한다. 확정 SHA에 `git tag -a vX.Y.Z <SHA> -m "NextMove vX.Y.Z"`로 주석 태그를 만들고 `git push origin refs/tags/vX.Y.Z`로 해당 태그만 푸시한다. `git rev-parse 'vX.Y.Z^{}'`와 `git ls-remote --tags origin 'refs/tags/vX.Y.Z*'`의 역참조 커밋을 대조한다. 기존 태그는 이동하지 않는다.
-4. 같은 태그로 GitHub Release를 작성한다. CHANGELOG 해당 항목을 연결하고 실행법, 평가 조합과 한계를 명시한다. 별도 실행 ZIP이 필요하면 검토한 파일만 묶어 Release에 첨부한다. `Get-FileHash -Algorithm SHA256 <파일>`로 계산한 값과 다시 내려받은 파일을 대조한다.
+3. 로컬 및 원격 태그와 GitHub Releases의 중복을 확인한다. 새 태그가 필요할 때만 확정 SHA에 `git tag -a vX.Y.Z <SHA> -m "NextMove vX.Y.Z"`로 주석 태그를 만들고 `git push origin refs/tags/vX.Y.Z`로 해당 태그만 푸시한다. `git rev-parse 'vX.Y.Z^{}'`와 `git ls-remote --tags origin 'refs/tags/vX.Y.Z*'`의 역참조 커밋을 대조한다. 기존 태그는 이동하지 않는다.
+4. 기존 태그가 있으면 역참조 SHA가 일치할 때 그 태그를 그대로 선택한다. 동일한 태그에 이미 발행한 릴리스가 있으면 중복 생성하지 않는다. 아래 양식으로 작성하고 발행 후 대상 커밋·Pre-release 여부·Latest·비교 링크를 확인한다. 별도 실행 ZIP이 필요하면 검토한 파일만 묶어 Release에 첨부한다. `Get-FileHash -Algorithm SHA256 <파일>`로 계산한 값과 다시 내려받은 파일을 대조한다.
 5. 개발 중에는 Private에서 릴리스를 관리한다. 제출 전 이력·태그·릴리스 첨부물과 공개 범위를 다시 점검한다. Public 전환은 소유자가 명시적으로 결정할 때만 진행한다.
+
+### 릴리스 노트 양식
+
+제목은 `NextMove vX.Y.Z · 핵심 변경`으로 쓴다. 복원한 작업본이면 첫 줄에 복원 사실과 게시 시점이 원 개발 시점과 다르다는 점을 명시한다. 버전별 이력의 기준은 [CHANGELOG](../CHANGELOG.md)에 두고 README는 현재 사용법 중심으로 유지한다.
+
+```markdown
+## 개발 배경
+이전 단계에서 관찰한 문제와 이번 검증 질문
+
+## 주요 변경 사항
+구현한 동작과 설계 의도
+
+## 검증 결과
+표본·조건·분모와 결과. 실측·재생·모의, 최초 제안·정책·승인을 구분
+
+## 알려진 한계
+실패 사례와 미해결 문제, 검증하지 못한 범위
+
+## 실행 방법
+해당 태그의 준비 조건, 실행 명령, 결과 확인 방법과 외부 호출 여부
+
+## 관련 기록
+실험 일지 번호와 링크, 변경 이력, 직전 버전 비교 링크
+```
+
+비교는 `https://github.com/jyk3716/NextMove/compare/<이전 태그>...<현재 태그>`를 사용한다. 최초 태그에는 이전 태그가 없음을 밝히고 최초 커밋과 선행 기록을 연결한다.
