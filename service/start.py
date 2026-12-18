@@ -19,6 +19,7 @@ def setup():
     commands = {
         "--context046": [str(root / "evaluation/experiments/context_046.py"), "--run"],
         "--recruitment046": ["-m", "scripts.evaluate_046", "--qwen"],
+        "--guard047": ["-m", "scripts.evaluate_047", "--run"],
         "--selective046": ["-m", "scripts.evaluate_046", "--selective"],
         "--verify": ["-m", "scripts.checks.verify_qwen"],
         "--clock": ["-m", "scripts.checks.clock_test", "--run"],
