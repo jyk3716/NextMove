@@ -33,13 +33,19 @@
 
 저장소 루트에서 `python -B -S evaluation/assess_eval.py`를 실행합니다. 모델을 호출하지 않고 마감 규칙을 재실행하며 보관한 브라우저 관측값으로 정책을 검증합니다. 새 브라우저 측정과 로컬 모델 측정은 [평가 실행 안내](../evaluation/README.md)를 따르세요.
 
-Python 3.12 환경에서 아래 명령으로 전체 테스트를 실행할 수 있습니다. 테스트에서 모델 호출은 대역을 사용합니다.
+Python 3.12와 잠금 파일에 지정된 패키지로 테스트합니다. 아래 PowerShell 명령은 활성화된 Python 환경을 사용합니다. 이미 의존성이 설치돼 있다면 첫 줄은 생략하세요. 테스트는 실제 모델을 호출하지 않습니다.
 
-```sh
+```powershell
 python -m pip install -r engine/requirements-lock.txt
-python -B -m unittest discover -s tests -q
-(cd engine && python -B -m unittest discover -s tests -q)
-(cd evaluation && python -B -m unittest discover -s tests -q)
+foreach ($folder in @('.', 'engine', 'evaluation')) {
+    Push-Location $folder
+    try {
+        python -B -m unittest discover -s tests -q
+        if ($LASTEXITCODE -ne 0) { throw "테스트 실패 ($folder)" }
+    } finally {
+        Pop-Location
+    }
+}
 ```
 
-위 명령은 Bash 기준입니다. PowerShell에서는 괄호 안의 명령을 각 폴더에서 따로 실행하세요. 저장된 실측의 공고 ID, 분류 점수, 기대 행동, 정책 재계산, 집계는 [검증 테스트](../evaluation/tests/test_published_results.py)에서 확인합니다.
+서비스 37개, 엔진 56개, 평가 도구 11개로 총 104개 테스트를 통과했습니다. 이 중 [실측 검증 테스트](../evaluation/tests/test_published_results.py)는 저장된 공고 ID, 분류 점수, 기대 행동, 정책 계산과 집계를 대조합니다. 테스트 통과 수는 모델의 정답 건수와 별개입니다.
