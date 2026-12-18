@@ -1,0 +1,236 @@
+{
+  "version": "0.4.5",
+  "engine_sha256": "857f6fb25f03866716fc99be931bf9a65f841ead362a433f311cb83bcd5d5f89",
+  "dataset_sha256": "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "elapsed_ms": 680995.034,
+  "result_sha256": "5bf9ee196f26d5764e791418be488921b65dc4da44a73d57306255a6a37396fc",
+  "review_hashes": {
+    "R01": "425c7a48452a55361fe46725f2bc51c862d9cb0ab9953f73d32fb291195f5755",
+    "R02": "67b505b268e8fcb187102eac0cfe2f07239ef0edc537824a3cbf3e8ba088de35",
+    "R03": "1e87cd9511c28fa3d040fbbdf3f5ef9b51a394c16f42de8b4dcf27f307ee16c9",
+    "R04": "4434cc74766fbcbbab3a820de60882b4c63083889cf0997b954e1e18276788ef",
+    "R05": "9423236e72b519edcb4dad4267cc3638bd74d6e8102bef04c3febc462f499b25",
+    "R06": "afe506d3d5f67e24c6111ad606ff1a6529677c3d336cff2e5e7af69b91d60141",
+    "R07": "7af1b65af09ebe7977d2b4eeced7268f17e71d7630bf41af065584d3f0886b67",
+    "R08": "4025e02b2f8e2fb63c036177c8604090443b2ff91e729b90e47bbede821f2fec",
+    "R09": "7a1267e3e7bf550ba905c3d79b94265cfd81330a514420b2932cd2958ac9f6b3",
+    "R10": "e30c6b1686dca4e3e1bbe555ab800aa79c6d9089b65d386c7254d3adfa29e654",
+    "R11": "3dc09afcacd17ca769d5cc802334c119a4b7eed636c8ac281b4611464b78008e",
+    "R12": "ff82c287060453b14e20e282e8e44bf05d6065b5089d57ccd121763a48545df1",
+    "R13": "981416fa7d4b6262c8ae25dd243da9acea87ffd19ee1c9843f42b7678c9dee76",
+    "R14": "adccc0a514cb46cfcdbaeeff898cf911410d839f1ffe43cd04cfeef4553dae2e"
+  },
+  "outcomes": {
+    "R01": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "RECOMMEND",
+      "model": "RECOMMEND"
+    },
+    "R02": {
+      "deadline": "2026-10-14T09:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "RECOMMEND",
+      "model": "RECOMMEND"
+    },
+    "R03": {
+      "deadline": "2026-05-06T16:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "RECOMMEND",
+      "hybrid_confirmed": "RECOMMEND",
+      "model": "RECOMMEND"
+    },
+    "R04": {
+      "deadline": "2025-08-14T11:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "DEFER",
+      "model": "DEFER"
+    },
+    "R05": {
+      "deadline": "2025-06-09T11:00",
+      "kind": true,
+      "topics": true,
+      "rules": false,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "DEFER",
+      "model": "DEFER"
+    },
+    "R06": {
+      "deadline": "2025-11-04T23:59",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "SILENT",
+      "hybrid_common": "SILENT",
+      "hybrid_confirmed": "SILENT",
+      "model": "SILENT"
+    },
+    "R07": {
+      "deadline": "2024-06-05T15:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "DEFER",
+      "model": "DEFER"
+    },
+    "R08": {
+      "deadline": "2025-08-08T15:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "SILENT",
+      "hybrid_common": "SILENT",
+      "hybrid_confirmed": "SILENT",
+      "model": "DEFER"
+    },
+    "R09": {
+      "deadline": "2026-09-28T17:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "SILENT",
+      "hybrid_common": "SILENT",
+      "hybrid_confirmed": "SILENT",
+      "model": "DEFER"
+    },
+    "R10": {
+      "deadline": "2025-06-10T18:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "SILENT",
+      "hybrid_common": "SILENT",
+      "hybrid_confirmed": "SILENT",
+      "model": "DEFER"
+    },
+    "R11": {
+      "deadline": "2026-07-08T18:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "SILENT",
+      "hybrid_confirmed": "SILENT",
+      "model": "RECOMMEND"
+    },
+    "R12": {
+      "deadline": "2026-06-12T18:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "SILENT",
+      "hybrid_confirmed": "SILENT",
+      "model": "SILENT"
+    },
+    "R13": {
+      "deadline": "2026-06-26T18:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "DEFER",
+      "model": "DEFER"
+    },
+    "R14": {
+      "deadline": "2026-08-24T18:00",
+      "kind": true,
+      "topics": true,
+      "rules": true,
+      "hybrid": "DEFER",
+      "hybrid_common": "DEFER",
+      "hybrid_confirmed": "DEFER",
+      "model": "DEFER"
+    },
+    "R15": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": false
+    },
+    "R16": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": true
+    },
+    "R17": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": true
+    },
+    "R18": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": true
+    },
+    "R19": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": true
+    },
+    "R20": {
+      "deadline": "",
+      "kind": true,
+      "topics": true,
+      "rules": true
+    }
+  },
+  "timing": {
+    "all": {
+      "stage_ms": 679316.01,
+      "request_ms": 675580.824,
+      "load_ms": 88032.251,
+      "median_load_ms": 2984.713,
+      "prompt_eval_ms": 275450.809,
+      "eval_ms": 311327.095
+    },
+    "without_first": {
+      "stage_ms": 668301.765,
+      "request_ms": 664595.916,
+      "load_ms": 88024.658,
+      "median_load_ms": 3066.56,
+      "prompt_eval_ms": 274348.753,
+      "eval_ms": 301482.207
+    },
+    "extract": {
+      "stage_ms": 388853.291,
+      "request_ms": 388181.008,
+      "load_ms": 44391.332,
+      "median_load_ms": 2941.869,
+      "prompt_eval_ms": 102401.842,
+      "eval_ms": 241008.733
+    },
+    "review": {
+      "stage_ms": 290462.719,
+      "request_ms": 287399.816,
+      "load_ms": 43640.919,
+      "median_load_ms": 2986.8275,
+      "prompt_eval_ms": 173048.967,
+      "eval_ms": 70318.362
+    }
+  }
+}

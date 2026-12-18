@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from scripts import evaluate_046 as base
-from service.evaluation import save, signature
 from scripts.inference_timing import elapsed_ms, timed_request
+from service.evaluation import save, signature
 
 VERSION = "0.4.6"
 REFERENCE_ENGINE = "857f6fb25f03866716fc99be931bf9a65f841ead362a433f311cb83bcd5d5f89"
 # Service B. E15 reproduces legacy contexts only on its own transport.
-ENGINE = "53aa3c4e8716ad0750321655cef8f8b2a142542c7cb92e794374cbab02b3b57f"
+ENGINE = "eec4d399cfd79247adc6375e47e1e1dac5e2b0a1eea0016fa5dcdf3bffe0cd7e"
 # Request hashes only, from the verified E14 run. No personal or raw model data.
 REVIEW_HASH = {
     "R03": "1e87cd9511c28fa3d040fbbdf3f5ef9b51a394c16f42de8b4dcf27f307ee16c9",
@@ -138,7 +138,10 @@ def prepare(cases, digest):
             if stub.call_count != 1:
                 raise ValueError("예상과 다른 요청 횟수")
             endpoint, body = stub.call_args.args
-            if endpoint != "/api/chat" or baseline_hash(body, stage) != case[stage + "_hash"]:
+            if (
+                endpoint != "/api/chat"
+                or baseline_hash(body, stage) != case[stage + "_hash"]
+            ):
                 raise ValueError(
                     f"{k} {stage} 요청이 E14와 달라요. 설치 환경과 지시문을 확인하세요."
                 )

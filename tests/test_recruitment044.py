@@ -34,7 +34,7 @@ class Regression(unittest.TestCase):
             if not row["end"]:
                 self.assertNotIn("hybrid", row)
 
-    @patch.object(runner.agent, "available", return_value="test")
+    @patch.object(runner.agent, "available", return_value=runner.fixtures()[1]["digest"])
     def test_transport(self, _):
         def stub(path, body):
             self.assertEqual(path, "/api/chat")
@@ -64,7 +64,7 @@ class Regression(unittest.TestCase):
         self.assertTrue(all("review_hash" in r for r in out["rows"] if r["end"]))
         self.assertTrue(path.is_file())
 
-    @patch.object(runner.agent, "available", side_effect=["a", "a", "b"])
+    @patch.object(runner.agent, "available", side_effect=[runner.fixtures()[1]["digest"]] * 2 + ["b"])
     def test_stop_on_drift(self, _):
         sample = runner.fixtures()[1]["rows"][0]["extract"]["diagnostics"]["raw"]
         with patch.object(

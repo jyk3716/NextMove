@@ -9,15 +9,17 @@ from pathlib import Path
 from time import perf_counter_ns
 from unittest.mock import patch
 
+from scripts.comparison_046 import comparison
+from scripts.inference_timing import elapsed_ms, stage_summary, timed_request
 from service import agent, board
 from service.deadlines import resolve
 from service.eligibility import OFFER
 from service.evaluation import save, signature
 from service.extraction import academic, classify, selection_reason
-from scripts.inference_timing import elapsed_ms, stage_summary, timed_request
 
 ROOT = board.ROOT
 EVAL = ROOT / "evaluation"
+BASELINE = "5b818f747018b49fc86f27b5a03aead4ee98952b610af2436fb7bc4672520dbd"
 DATA = EVAL / "datasets/v1.0.0"
 MANIFEST = "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa"
 SAVED = "469e24b7380986dd1b9a3228150a32e11255fc2864a583c9b661804e3f04c6cf"
@@ -51,6 +53,7 @@ SOURCE_FILES = (
     "engine/nextmove/evidence.py",
     "engine/nextmove/local_model.py",
     "scripts/evaluate_046.py",
+    "scripts/comparison_046.py",
     "scripts/inference_timing.py",
     "service/evaluation.py",
 )
@@ -168,15 +171,42 @@ def summarize(rows):
     }
 
 
+def verify_request(body, stage, expected):
+    # Verify the actual service body, never override its context during E16.
+    options = body["options"]
+    if options["num_ctx"] != 6144:
+        raise RuntimeError("B 조건 문맥 길이 변경")
+    original = (
+        body
+        if stage == "extract"
+        else {**body, "options": {**options, "num_ctx": 4096}}
+    )
+    if signature(original) != expected:
+        raise RuntimeError("E14 기준 요청과 불일치")
+
+
 def run(live=False, folder=EVAL / "results", *, selective=False):
     if selective and not live:
         raise ValueError("선택 실측은 live=True로 실행하세요.")
     started_ns = perf_counter_ns()
     now = board.clock()
     data, prior = fixtures()
+    reference = checked(EVAL / "experiments/e14_baseline.json", BASELINE)
+    if (
+        reference["dataset_sha256"] != MANIFEST
+        or prior["digest"] != reference["digest"]
+    ):
+        raise ValueError("E14 기준 자료 불일치")
+    # E14 and the frozen reference share all 20 extraction requests.
+    hashes = {
+        "extract": {r["id"]: r["extract_hash"] for r in prior["rows"]},
+        "review": reference["review_hashes"],
+    }
     digest = agent.available() if live else prior["digest"]
     if not digest:
         raise RuntimeError("로컬 qwen3:4b 연결을 확인하세요. 생성 요청 0회")
+    if digest != reference["digest"]:
+        raise RuntimeError("E14 모델 해시 불일치 · 생성 요청 0회")
     folder.mkdir(exist_ok=True, parents=True)
     path = folder / f"EVAL_{now:%Y%m%d_%H%M%S}_{secrets.token_hex(4)}.json"
     rows = []
@@ -189,6 +219,12 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
     common = profile(**EXTRA_PROFILE, **COMMON)
     run = {
         "version": "0.4.6",
+        "experiment": "E16" if not selective else "selective",
+        "condition": "B" if not selective else None,
+        "num_ctx": {"extract": 6144, "review": None if selective else 6144},
+        "order": "interleaved" if not selective else "extract_only",
+        "baseline_sha256": BASELINE,
+        "baseline_result_sha256": reference["result_sha256"],
         "engine_version": "0.4.6",
         "dataset_version": "1.0.0",
         "engine_sha256": signature({n: sha(ROOT / n) for n in SOURCE_FILES}),
@@ -229,10 +265,21 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
                 or body["model"] != "qwen3:4b"
             ):
                 raise RuntimeError("추가 호출 차단")
+            verify_request(body, stage, hashes[stage][row["id"]])
             row[key] = signature(body)
+            metrics["num_ctx"] = body["options"]["num_ctx"]
+            metrics["baseline_hash"] = hashes[stage][row["id"]]
             run["calls"] += 1
             checkpoint()
-            return timed_request(send, endpoint, body, metrics)
+            result = timed_request(send, endpoint, body, metrics)
+            metrics["done_reason"] = result.get("done_reason")
+            if (
+                result.get("model") != run["model"]
+                or not result.get("done")
+                or result.get("done_reason") == "length"
+            ):
+                raise RuntimeError("응답 누락·잘림 또는 모델 불일치")
+            return result
 
         try:
             if agent.available() != digest:
@@ -336,6 +383,12 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
         )
 
     print("NextMove v0.4.6 · 모집 공고 회귀 검사 ·", run["mode"], path, flush=True)
+    if not selective:
+        print(
+            "B · 공고별 추출 → 독립 검토 · num_ctx 6144 · 개인 DB 미사용",
+            "최대 34회" if live else "재생 · 모델 호출 0회",
+            flush=True,
+        )
     try:
         for o, old in zip(data["notices"], prior["rows"], strict=True):
             process(o, old)
@@ -343,11 +396,19 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
         planned = stats["selected"] if selective else 34 if live else 0
         if run["calls"] != planned or (live and agent.available() != digest):
             raise RuntimeError("모델 해시 또는 호출 수 불일치")
+        if live and not selective:
+            stats["vs_e14"] = comparison(rows, reference)
         run.update(complete=True, summary=stats)
     finally:
         run.update(
             finished=board.clock().isoformat(), elapsed_ms=elapsed_ms(started_ns)
         )
+        if run["complete"] and live and not selective:
+            stats["vs_e14"]["elapsed_ms"] = {
+                "before": reference["elapsed_ms"],
+                "current": run["elapsed_ms"],
+                "delta": round(run["elapsed_ms"] - reference["elapsed_ms"], 3),
+            }
         checkpoint()
     print(
         "호출",
@@ -386,6 +447,24 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
             record["request_ms"]["mean"],
             "ms",
         )
+    if "vs_e14" in stats:
+        delta = stats["vs_e14"]
+        for group, timing in delta["timing"].items():
+            wait = timing["request_ms"]
+            print(
+                group,
+                "요청 합계(ms) · v0.4.5",
+                wait["before"],
+                "→",
+                wait["current"],
+                "· 차이",
+                wait["delta"],
+            )
+        print("마감·분류 정오·행동 변화", len(delta["changes"]), "개")
+        for change in delta["changes"]:
+            print(
+                change["id"], change["field"], change["before"], "→", change["current"]
+            )
     print("결과", path)
     return run, path
 

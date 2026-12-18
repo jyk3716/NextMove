@@ -41,7 +41,7 @@ class Routes(unittest.TestCase):
             self.assertEqual(info["dates"], {"matches": 13, "wrong": 0, "safe": 6})
         self.assertNotIn("age_range", runner.answered("R02", {}))
 
-    @patch.object(runner.agent, "available", return_value="test")
+    @patch.object(runner.agent, "available", return_value=runner.fixtures()[1]["digest"])
     def test_selective_live(self, _):
         from nextmove import local_model
 
@@ -73,7 +73,7 @@ class Routes(unittest.TestCase):
             self.assertNotIn("review_hash", row)
         self.assertGreater(run["elapsed_ms"], 0)
 
-    @patch.object(runner.agent, "available", return_value="test")
+    @patch.object(runner.agent, "available", return_value=runner.fixtures()[1]["digest"])
     def test_timeout(self, _):
         from nextmove import local_model
 
