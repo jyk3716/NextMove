@@ -6,7 +6,7 @@ from board import (
     ensure,
     policy_profile,
 )
-from nextmove.evidence import local_context, LOCAL_PROMPT
+from nextmove.evidence import local_context, LOCAL_PROMPT as BASE_PROMPT
 from nextmove.feedback import checklist_for
 from importlib.util import find_spec
 from typing import Literal
@@ -16,6 +16,14 @@ import threading
 from deadlines import resolve
 from extraction import classify
 
+LOCAL_PROMPT = (
+    BASE_PROMPT
+    + """
+마감 전이라는 사실만으로는 지원 자격과 관심 분야가 충족되지 않는다.
+신규 공고는 확정된 불충족이 한 건이라도 있으면 SILENT다. 미확인보다 우선한다.
+불충족이 없고 미확인 수가 1 이상이면 DEFER다. 두 수가 모두 0이어도 관심사와 겹치는 주제가 빈 배열이면 SILENT다.
+미확인과 주제 불일치를 무시하고 추천하지 않는다. 설명에는 판단에 직접 쓰인 조건만 적는다."""
+)
 busy = threading.Lock()
 
 
@@ -54,6 +62,8 @@ def review_input(a, p, instant, *, precision="minutes"):
         k for k, v in a["checks"].items() if v == "미확인"
     ]
     dossier["확정된 불충족 항목"] = [k for k, v in a["checks"].items() if v == "불충족"]
+    dossier["확정 불충족 수"] = len(dossier["확정된 불충족 항목"])
+    dossier["미확인 수"] = len(dossier["정보 부족으로 미확인인 항목"])
     dossier["지원 요건 대조"] = a["checks"]
     if a["previous"]:
         dossier["이력"]["마감 변경"] = a["previous"]["deadline"] != a["end"]

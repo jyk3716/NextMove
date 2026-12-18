@@ -52,7 +52,7 @@ def latest():
     for path in files.values():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and data.get("version") == "0.4.2":
+            if isinstance(data, dict) and data.get("version") in ("0.4.2", "0.4.4"):
                 reports.append({"name": path.name, "data": data})
         except (OSError, ValueError):
             continue

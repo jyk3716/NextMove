@@ -120,14 +120,14 @@ def experiment(path, precision="minutes", live=False):
         )
     rows = []
     out = {
-        "version": "0.4.2",
+        "version": "0.4.4",
         "mode": "fixed_deadline" if live else "offline_plan",
         "started": clock().isoformat(),
         "precision": precision,
         "model": "qwen3:4b" if live else None,
         "digest": digest,
         "anchor": ANCHOR,
-        "prompt": "040",
+        "prompt": "044",
         "prompt_hash": signature(agent.LOCAL_PROMPT),
         "repeats": REPEATS if live else 0,
         "planned": len(plan) * REPEATS if live else 0,

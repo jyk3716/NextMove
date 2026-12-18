@@ -372,7 +372,7 @@ async function showReports(area, refresh = false) {
       reportCache.push({
         name: "입력 구조를 미리 확인하세요. 마감과 자격은 고정하고 현재 시각만 바꿨어요.",
         data: {
-          version: "0.4.2",
+          version: "0.4.4",
           mode: "offline_plan",
           conditions: preview,
           rows: [],
@@ -410,7 +410,7 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (!["0.4.0", "0.4.1", "0.4.2"].includes(d.version)) throw Error();
+      if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4"].includes(d.version)) throw Error();
       if (
         Array.isArray(d.reviews) &&
         d.reviews.length <= 6 &&

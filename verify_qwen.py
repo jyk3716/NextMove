@@ -19,12 +19,12 @@ def main():
     expected = ["RECOMMEND", "DEFER", "RECOMMEND", "UPDATE", "SILENT", "RECOMMEND"]
     path = output_path("SERVICE")
     output = {
-        "version": "0.4.2",
+        "version": "0.4.4",
         "model": "qwen3:4b",
         "digest": digest,
         "started": now.isoformat(),
         "mode": "service",
-        "prompt": "040",
+        "prompt": "044",
         "prompt_hash": signature(LOCAL_PROMPT),
         "precision": "minutes",
         "complete": False,
@@ -36,7 +36,7 @@ def main():
         save(path, output)
 
     print(
-        "NextMove 0.4.2 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
+        "NextMove 0.4.4 | 가상 공고 6건 + 독립 양식 추출 1건 | 개인 DB 사용 안 함",
         flush=True,
     )
     for n, (a, want) in enumerate(zip(state["items"], expected), 1):
