@@ -509,6 +509,7 @@ function detail(a) {
     e(a.message) +
     '</p><div class="evidence">' +
     reason +
+    (neededAnswers(a).length ? btn("confirmCommon", "지원 요건 확인", "", "soft small") : "") +
     (good.length
       ? '<div class="condition">' +
         ic("target", 16) +
@@ -722,6 +723,25 @@ function opts(data, val) {
     )
     .join("");
 }
+const commonQuestions = { adult: "성인 여부", citizen: "대한민국 국민 여부" };
+function neededAnswers(a) {
+  if (a.decision !== "DEFER" || a.applied || !a.topics.some(t => state.profile.goals.includes(t))) return [];
+  const missing = Object.keys(a.checks).filter(k => a.checks[k] === "미확인");
+  if (missing.some(k => !["adult_only", "citizen_only"].includes(k))) return [];
+  return missing.map(k => k.replace("_only", ""));
+}
+function commonFields(keys) {
+  return keys.map(k =>
+    '<label>' + commonQuestions[k] + '<select name="' + k + '">' +
+    opts({"":"미확인",yes:"예",no:"아니요"},state.profile[k] || "") + '</select></label>'
+  ).join("");
+}
+function confirmCommon(a) {
+  pending = "common";
+  openDialog("지원 요건 확인",
+    '<p class="note">' + e(a.title) + '에 필요한 항목이에요. 이 공간에 답을 저장해 같은 조건에 다시 사용해요. 내 조건 설정에서 변경하거나 지울 수 있어요.</p>' +
+    commonFields(neededAnswers(a)), "저장하고 다시 판단");
+}
 function conditions() {
   let p = state.profile;
   pending = "profile";
@@ -773,17 +793,13 @@ function conditions() {
         .join("") +
       '<label>소속 대학 · 선택<input name="school" maxlength="60" placeholder="대학교 정식 명칭" value="' + e(p.school || "") + '"></label>' +
       '<label>졸업(예정)월 · 선택<input name="graduation_month" type="month" placeholder="YYYY-MM" value="' + e(p.graduation_month || "") + '"></label>' +
-      ["adult", "citizen"].map(k =>
-        '<label>' + (k === "adult" ? "성인 여부" : "대한민국 국민 여부") +
-        ' · 선택<select name="' + k + '">' +
-        opts({"":"미확인",yes:"예",no:"아니요"},p[k] || "") + '</select></label>'
-      ).join("") +
+      commonFields(Object.keys(commonQuestions).filter(k => p[k] === "yes" || p[k] === "no")) +
       '</div><label>KDT 심화 과정<select name="advanced">' +
       opts(
         { include_if_eligible: "참여 가능하면 추천", exclude: "추천에서 제외" },
         p.preferences.advanced_kdt,
       ) +
-      '</select></label><p class="note">판단 조건을 변경하면 미지원 공고를 다시 판정하고 해당 공고의 앱 일정을 취소해요. 외부에 저장한 일정은 직접 수정해야 해요.</p>',
+      '</select></label><p class="note">판단 조건을 변경하면 관련 미지원 공고를 다시 판정하고 해당 공고의 앱 일정을 취소해요. 외부에 저장한 일정은 직접 수정해야 해요.</p>',
     "설정 저장",
   );
   const f = $("#form").elements;
@@ -1059,6 +1075,7 @@ async function action(b) {
       a.saved ? "저장을 취소했어요." : "저장한 기회에 추가했어요.",
     );
   if (op === "profile") return conditions();
+  if (op === "confirmCommon" && a && neededAnswers(a).length) return confirmCommon(a);
   if (op === "add" || op === "edit") return editor(op === "edit" ? a : null);
   if (op === "selective") return draftForm(b, false, true);
   if (op === "parse") return draftForm(b, false);
@@ -1234,6 +1251,8 @@ modal.addEventListener("submit", async (ev) => {
         .filter(Boolean);
       await change("save", v, "공고를 저장했어요.");
       if (v.auto && get() && get().reason !== "CLOSED") review(get());
+    } else if (pending === "common") {
+      await change("profile", {...state.profile, ...v}, "지원 요건을 확인했어요.");
     } else if (pending === "profile") {
       let data = {
         name: v.name,
@@ -1241,8 +1260,8 @@ modal.addEventListener("submit", async (ev) => {
         education: v.education,
         expected_graduation: v.expected_graduation || "",
         school: v.school,
-        adult: v.adult,
-        citizen: v.citizen,
+        adult: v.adult ?? state.profile.adult ?? "",
+        citizen: v.citizen ?? state.profile.citizen ?? "",
         graduation_month: v.graduation_month,
         goals: f.getAll("goals"),
         preferences: { advanced_kdt: v.advanced },

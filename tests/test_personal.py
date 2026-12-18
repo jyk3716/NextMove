@@ -70,6 +70,23 @@ class PersonalTest(unittest.TestCase):
         self.assertEqual(fields["age_range"], "unknown")
         self.assertIn("other_unknown", classify("성인 중 소득 기준 충족자")["rules"])
 
+    def test_no_defaults_or_unrelated_cancellations(self):
+        unrelated = self.save("웹 개발 누구나 지원 가능")
+        unrelated["approval"] = "approved"
+        before = dict(unrelated)
+        adult = self.save("성인 웹 개발", title="성인 한정")
+        citizen = self.save("대한민국 국민 대상 백엔드 공모전", title="국민 한정")
+        self.assertEqual((adult["decision"], citizen["decision"]), ("DEFER", "DEFER"))
+        self.update(adult="no", citizen="no")
+        self.assertEqual((adult["decision"], citizen["decision"]), ("SILENT", "SILENT"))
+        self.update(citizen="yes")
+        self.assertEqual(citizen["decision"], "RECOMMEND")
+        again = self.save("국민 대상 백엔드 실습", title="다음 공고")
+        self.assertEqual(again["decision"], "RECOMMEND")
+        self.update(citizen="")
+        self.assertEqual(again["decision"], "DEFER")
+        self.assertEqual(unrelated, before)
+
     def test_exceptions(self):
         for src in [
             "국민내일배움카드 보유자",

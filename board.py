@@ -424,11 +424,20 @@ def mutate(s, op, data, now, space):
         updated = profile(data)
         if all(updated[k] == p.get(k, "") for k in updated):
             return
-        affects = any(updated[k] != p.get(k, "") for k in updated if k != "name")
+        changed = {k for k in updated if k != "name" and updated[k] != p.get(k, "")}
+        affects = bool(changed)
         s["profile"] = {**updated, "version": p["version"] + int(affects)}
         if affects:
             for item in s["items"]:
                 if not expired(item, now) and not item["applied"]:
+                    # Recording a fact about one notice must not cancel an
+                    # approved schedule for another one with no such condition.
+                    if changed <= set(eligibility.PROFILE_CHECKS.values()) | {
+                        "expected_graduation"
+                    } and eligibility.compare(p, item) == eligibility.compare(
+                        updated, item
+                    ):
+                        continue
                     previous = copy.deepcopy(item)
                     if (
                         updated["school"] != p.get("school", "")
