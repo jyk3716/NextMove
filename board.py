@@ -1,6 +1,7 @@
 """NextMove local service. SQLite transactions protect versioned decisions and approvals."""
 
 import eligibility
+from extraction import conflicts
 import copy
 import json
 import os
@@ -157,18 +158,8 @@ def validate(d):
     a["kind"] = selection([d["kind"]], COURSES)[0]
     a["topics"] = selection(d["topics"], TOPICS)
     a["rules"] = selection(d["rules"], RULES)
-    kinds = set(a["rules"])
     ensure(
-        not any(
-            x <= kinds
-            for x in (
-                {"regular_completed", "regular_unused"},
-                {"undergraduate", "graduated"},
-                {"prior_training_unknown", "no_training_restriction"},
-                {"regular_unused", "no_training_restriction"},
-                {"advanced_unused", "no_training_restriction"},
-            )
-        ),
+        not conflicts(a["rules"]),
         "서로 모순되는 자격 조건을 해제하세요.",
     )
     ensure(

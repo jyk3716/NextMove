@@ -884,40 +884,15 @@ function parse(draft, deadline) {
     "manual",
     !deadline.value || !!deadline.warning,
   );
-  const isCard = /내일배움카드/.test(s) && !/카드 미사용/.test(s);
-  f.kind.value = /(KDT|K-Digital Training)[^\n]{0,14}심화\s*과정/i.test(s)
-    ? "advanced_kdt"
-    : /(일반 KDT|일반 K-Digital|KDT 일반)/i.test(s)
-      ? "regular_kdt"
-      : isCard
-        ? "card_other"
-        : "non_kdt";
-  const hints = {
-    ai_agent: /에이전트|\bagent\b|langchain/i,
-    nlp: /자연어|NLP|LLM/i,
-    backend: /백엔드|backend|spring/i,
-    web_development: /웹|프론트엔드|react/i,
-  };
-  const req = {
-    undergraduate: /재학생|재학 중/,
-    graduated: /기졸업자만/,
-    regular_completed: /일반 KDT 수료자/,
-    regular_unused: /일반 KDT (수강 이력이 없|미수강)/,
-    advanced_unused: /심화( 과정)? (수강 이력이 없|미수강)/,
-    card_holder: /카드 보유자/,
-    prior_training_unknown: /참여 가능 여부는 명시하지 않음/,
-    no_training_restriction: /수강 제한 없음|참가 자격 제한 없음/,
-  };
-  for (let [name, dict, unknown] of [
-    ["topics", hints, "other"],
-    ["rules", req, "other_unknown"],
-  ]) {
-    let found = Object.keys(dict).filter((k) => dict[k].test(s));
-    if (!found.length) found = [unknown];
+  const suggested = draft || deadline.fields;
+  for (const key of ["kind", "schools", "grad_from", "grad_to", "department", "nomination"])
+    f[key].value = suggested[key];
+  for (const name of ["topics", "rules"])
     $$("[name=" + name + "]").forEach(
-      (el) => (el.checked = found.includes(el.value)),
+      (el) => (el.checked = suggested[name].includes(el.value)),
     );
-  }
+  const warnings = suggested.notices.join(" ");
+  if (warnings) $("#parsed").classList.add("manual");
   f.docs.value = (
     capture(/(?:제출물|제출 서류|준비물)\s*[:：]\s*([^\n]+)/) || ""
   )
@@ -927,17 +902,12 @@ function parse(draft, deadline) {
   $("#formError").textContent = "";
   $("#form input[required][type=checkbox]").checked = false;
   if (draft) {
-    f.title.value = draft.title;
-    f.org.value = draft.org;
-    f.kind.value = draft.kind === "unknown" ? "non_kdt" : draft.kind;
-    for (const name of ["topics", "rules"])
-      $$("[name=" + name + "]").forEach(
-        (el) => (el.checked = draft[name].includes(el.value)),
-      );
-    f.docs.value = draft.docs.join("\n");
+    if (draft.title) f.title.value = draft.title;
+    if (draft.org) f.org.value = draft.org;
+    if (draft.docs.length) f.docs.value = draft.docs.join("\n");
     $("#parsed").textContent =
       "Qwen3 초안 · 분류와 누락을 확인하세요." +
-      (draft.kind === "unknown" ? " 과정 유형도 직접 확인하세요." : "") +
+      warnings +
       "\n" +
       detail +
       "\n자격 근거　" +
@@ -945,7 +915,7 @@ function parse(draft, deadline) {
     return;
   }
   $("#parsed").textContent =
-    "키워드로 채웠어요. 누락된 조건을 확인하세요.\n" + detail;
+    "키워드로 채웠어요. 누락된 조건을 확인하세요.\n" + warnings + detail;
 }
 function help() {
   pending = null;

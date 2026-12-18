@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
 import agent
 from deadlines import resolve
+from extraction import classify
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -126,7 +127,9 @@ class Handler(BaseHTTPRequestHandler):
 
                 source = txt(data["source"], 20000, True, True)
                 if op == "deadline":
-                    return self.send(200, resolve(source))
+                    return self.send(
+                        200, dict(resolve(source), fields=classify(source))
+                    )
                 ensure(
                     len(source) <= 2400,
                     "AI 초안은 2,400자까지 가능해요. 핵심 부분을 붙여 넣거나 키워드로 채우세요.",

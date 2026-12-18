@@ -14,6 +14,7 @@ import json
 import http.client
 import threading
 from deadlines import resolve
+from extraction import classify
 
 busy = threading.Lock()
 
@@ -252,6 +253,7 @@ def finalize(source, draft, *, diagnostics=False):
     result = resolve(source, draft["deadline_quote"], model=True)
     if diagnostics:
         out["diagnostics"] = {"raw": draft, "validated": dict(out)}
+    out.update(classify(source, out))
     out["deadline_info"] = result
     out["deadline_quote"] = result["quote"]
     return out
