@@ -82,7 +82,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 | 기존 독립 제안 재생과 실험 계획 확인 | [CHECK_047.cmd](scripts/CHECK_047.cmd) | 0회 |
 | 6건의 문맥별 반복 실측 | [VERIFY_047.cmd](scripts/VERIFY_047.cmd) | 검토 최대 24회 |
 
-웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `GUARD_CHECK_*.json` 또는 `GUARD_날짜_시각_식별자.json`을 선택합니다. 반복 실측은 아직 진행하지 않았습니다.
+웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `GUARD_CHECK_*.json` 또는 `GUARD_날짜_시각_식별자.json`을 선택합니다. [6건 반복 실측](docs/EVALUATION.md#guard-047-results)에서 두 문맥 길이의 행동과 설명이 12쌍 중 11쌍에서 일치했습니다. 동일한 설정에서도 한 공고의 판단이 바뀌었습니다. 기존 오류를 보고 고른 표본입니다.
 
 ### 공고 20건 전체 회귀 검사
 
