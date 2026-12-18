@@ -83,10 +83,17 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results/EVAL_*.json` 중 완료된 결과를 선택하세요. 동결된 기준 엔진의 결과는 [별도 평가 안내](evaluation/README.md)를 따르세요.
 
+### 추출과 검토를 번갈아 호출하면 얼마나 느려질까요?
+
+[호출 순서·문맥 길이 실험](docs/EVALUATION.md#context-046)은 대표 공고 3건을 네 조건에서 비교합니다. Windows에서는 `evaluation/experiments` 폴더의 [CHECK_046.cmd](evaluation/experiments/CHECK_046.cmd)로 계획을 확인한 뒤 [VERIFY_046.cmd](evaluation/experiments/VERIFY_046.cmd)로 실행합니다. 계획은 모델 호출 0회, 실측은 한 번에 최대 24회입니다.
+
+결과는 `evaluation/results`의 `CTX_PLAN_*.json`과 `CTX_날짜_시각_식별자.json`으로 구분합니다. 실측 결과는 터미널과 JSON에서 확인하세요. 모의 실행과 오프라인 검증을 마쳤으며 실제 장비에서의 네 조건별 시간은 아직 측정하지 않았습니다.
+
 ## 버전과 재현성
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
+| 호출 순서·문맥 길이 실험 | v0.4.6 개발 중 | [실험기](evaluation/experiments/context_046.py) |
 | 웹 서비스와 회귀 검사 | v0.4.5 Pre-release | [서비스 코드](board.py) · [실행기](evaluate_045.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |

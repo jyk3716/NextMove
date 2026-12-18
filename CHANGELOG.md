@@ -2,6 +2,14 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
+## v0.4.6 · 미배포
+
+### 실험
+
+- [E15](docs/EVALUATION.md#context-046)에서 대표 공고 3건의 호출 순서와 `num_ctx`를 4조건으로 비교합니다. `evaluation/experiments`의 `CHECK_046.cmd`로 계획을 확인하고 `VERIFY_046.cmd`로 최대 24회 실측합니다.
+- 기준 요청과 모델 해시를 확인하고, 각 조건의 대기 시간·로딩·입력·생성·토큰 수와 응답 및 행동 변화를 기록합니다. 실패한 실험은 부분 기록을 남기고 비교에서 제외합니다.
+- 실험은 v0.4.5 서비스의 요청 구성을 사용합니다. 서비스 기본값과 동결된 엔진·데이터셋을 유지합니다.
+
 ## v0.4.5 · Pre-release
 
 ### 기능
