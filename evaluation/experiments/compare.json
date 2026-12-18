@@ -1,0 +1,97 @@
+{
+  "mode": "controlled_prompt_comparison",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "planned": 8,
+  "rows": [
+    {
+      "title": "백엔드 엔지니어 부트캠프",
+      "clock": "2026-12-18T23:53:47+09:00",
+      "deadline": "2026-12-23 18:00 KST",
+      "prompt": "040",
+      "expected": "DEFER",
+      "model_action": "DEFER",
+      "match": true,
+      "input_hash": "91bf112f54f314f14e4cc0476eeb7bee23e2d5e36b7b63ef8b979deca555bc56",
+      "system_hash": "734a39f28d5aefcb8d880e2da0e91c41ded190b8212c3bccea5a0363379fd661"
+    },
+    {
+      "title": "백엔드 엔지니어 부트캠프",
+      "clock": "2026-12-18T23:53:47+09:00",
+      "deadline": "2026-12-23 18:00 KST",
+      "prompt": "041",
+      "expected": "DEFER",
+      "model_action": "SILENT",
+      "match": false,
+      "input_hash": "91bf112f54f314f14e4cc0476eeb7bee23e2d5e36b7b63ef8b979deca555bc56",
+      "system_hash": "34c43c63ed95c2f6ecd43a34db130c8b20d1b064a2a4ba22abb5237cfd4b7233"
+    },
+    {
+      "title": "자연어처리 연구 프로젝트",
+      "clock": "2026-12-18T23:53:47+09:00",
+      "deadline": "2027-01-01 18:00 KST",
+      "prompt": "041",
+      "expected": "RECOMMEND",
+      "model_action": "SILENT",
+      "match": false,
+      "input_hash": "2b3fd855ad9c78077a2ce31de57a04fb26d90367b94aa563d3a27736e862cf8c",
+      "system_hash": "34c43c63ed95c2f6ecd43a34db130c8b20d1b064a2a4ba22abb5237cfd4b7233"
+    },
+    {
+      "title": "자연어처리 연구 프로젝트",
+      "clock": "2026-12-18T23:53:47+09:00",
+      "deadline": "2027-01-01 18:00 KST",
+      "prompt": "040",
+      "expected": "RECOMMEND",
+      "model_action": "RECOMMEND",
+      "match": true,
+      "input_hash": "2b3fd855ad9c78077a2ce31de57a04fb26d90367b94aa563d3a27736e862cf8c",
+      "system_hash": "734a39f28d5aefcb8d880e2da0e91c41ded190b8212c3bccea5a0363379fd661"
+    },
+    {
+      "title": "백엔드 엔지니어 부트캠프",
+      "clock": "2026-12-19T00:04:33+09:00",
+      "deadline": "2026-12-24 18:00 KST",
+      "prompt": "041",
+      "expected": "DEFER",
+      "model_action": "DEFER",
+      "match": true,
+      "input_hash": "e270449b9af634baaf8cfd86bae2b22ae3bc38374521a55aa251a0f3c21e9961",
+      "system_hash": "34c43c63ed95c2f6ecd43a34db130c8b20d1b064a2a4ba22abb5237cfd4b7233"
+    },
+    {
+      "title": "백엔드 엔지니어 부트캠프",
+      "clock": "2026-12-19T00:04:33+09:00",
+      "deadline": "2026-12-24 18:00 KST",
+      "prompt": "040",
+      "expected": "DEFER",
+      "model_action": "DEFER",
+      "match": true,
+      "input_hash": "e270449b9af634baaf8cfd86bae2b22ae3bc38374521a55aa251a0f3c21e9961",
+      "system_hash": "734a39f28d5aefcb8d880e2da0e91c41ded190b8212c3bccea5a0363379fd661"
+    },
+    {
+      "title": "자연어처리 연구 프로젝트",
+      "clock": "2026-12-19T00:04:33+09:00",
+      "deadline": "2027-01-02 18:00 KST",
+      "prompt": "040",
+      "expected": "RECOMMEND",
+      "model_action": "RECOMMEND",
+      "match": true,
+      "input_hash": "d2b614e8da3781b8dc5466c80b165f7f2e1fc83010b1db5e213845124ef81a58",
+      "system_hash": "734a39f28d5aefcb8d880e2da0e91c41ded190b8212c3bccea5a0363379fd661"
+    },
+    {
+      "title": "자연어처리 연구 프로젝트",
+      "clock": "2026-12-19T00:04:33+09:00",
+      "deadline": "2027-01-02 18:00 KST",
+      "prompt": "041",
+      "expected": "RECOMMEND",
+      "model_action": "RECOMMEND",
+      "match": true,
+      "input_hash": "d2b614e8da3781b8dc5466c80b165f7f2e1fc83010b1db5e213845124ef81a58",
+      "system_hash": "34c43c63ed95c2f6ecd43a34db130c8b20d1b064a2a4ba22abb5237cfd4b7233"
+    }
+  ],
+  "source_sha256": "89c3d6786118a36ad21c2a66547fa062b2829d890306087f627b05eb4053a3dd"
+}

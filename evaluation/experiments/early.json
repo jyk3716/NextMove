@@ -1,0 +1,67 @@
+{
+  "NextMove-031": {
+    "version": "0.3.1",
+    "mode": "gemini_live",
+    "model": "gemini-3.6-flash",
+    "model_total": 9,
+    "model_evaluated": 0,
+    "model_matches": 0,
+    "control_passes": 3,
+    "total_model_calls": 9,
+    "source_sha256": "effdefad1c9c7e1026aab1f19ebe9deae591e163beb0dda341981024800b80d2"
+  },
+  "NextMove-032": {
+    "version": "0.3.2",
+    "mode": "ollama_live",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "model_total": 9,
+    "model_evaluated": 8,
+    "model_matches": 2,
+    "control_passes": 3,
+    "total_model_calls": 10,
+    "source_sha256": "780dfa4cfe98a6d59191e700ff2f91e2419e95749e887a8038208fbe4df50841"
+  },
+  "NextMove-033": {
+    "version": "0.3.3",
+    "mode": "ollama_live",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "model_total": 9,
+    "model_evaluated": 9,
+    "model_matches": 8,
+    "control_passes": 3,
+    "total_model_calls": 9,
+    "policy_fixes": 1,
+    "judgment_flow_passes": 9,
+    "source_sha256": "a2a0e1ba255366028bdcb8f2120bff274c6380d6e856790eec0455a75526c677"
+  },
+  "NextMove-034": {
+    "version": "0.3.4",
+    "mode": "ollama_live",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "model_total": 9,
+    "model_evaluated": 9,
+    "model_matches": 8,
+    "control_passes": 3,
+    "total_model_calls": 9,
+    "policy_fixes": 1,
+    "judgment_flow_passes": 9,
+    "source_sha256": "856ff63056b4197298601b87c50d88bfda9f52d687cf5c108ce4b745cb74ccd1"
+  },
+  "NextMove-035": {
+    "version": "0.3.5",
+    "mode": "ollama_live",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "model_total": 9,
+    "model_evaluated": 9,
+    "model_matches": 7,
+    "control_passes": 3,
+    "total_model_calls": 9,
+    "policy_fixes": 2,
+    "judgment_flow_passes": 9,
+    "source_sha256": "0dbc1b56257172b5dbd328073a13abd7cfff8e7f7d27080c85ea5bc103d733e7"
+  }
+}
