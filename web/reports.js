@@ -343,6 +343,39 @@ function timingView(d) {
     '</p>' + (rows.length ? rTable(["단계","호출","단계 전체","요청 대기","로딩","입력 처리","생성"],rows) : "") + '</section>';
 }
 
+function regressionView(d) {
+  if (d.version !== "0.4.6" || d.mode !== "local_qwen") return "";
+  if (d.experiment !== "E16" || d.condition !== "B" || d.order !== "interleaved" ||
+      d.num_ctx.extract !== 6144 || d.num_ctx.review !== 6144 ||
+      !d.rows.every((r,i) => r.timing.extract.num_ctx === 6144 &&
+        (i < 14 ? r.end && r.timing.review.num_ctx === 6144 : !r.end && !r.timing.review)))
+    throw Error();
+  const { timing, elapsed_ms, changes } = d.summary.vs_e14;
+  const seconds = (ms) => Number.isFinite(ms) ? (ms / 1000).toFixed(3) + "초" : "—";
+  const row = (label, data) => [label, seconds(data.before), seconds(data.current), seconds(data.delta)];
+  const labels = new Map([
+    ["deadline","마감"], ["kind","유형"], ["topics","분야"], ["rules","자격"],
+    ["hybrid","혼합 정책"], ["hybrid_common","공통 조건 반영"], ["hybrid_confirmed","개별 답변 반영"],
+    ["model","독립 제안"],
+  ]);
+  const value = (v) => typeof v === "boolean" ? (v ? "일치" : "불일치") : e(v || "직접 확인");
+  return '<section class="panel rBlock"><h2>v0.4.5 대비 전체 회귀</h2>' +
+    '<p>공고별 추출 후 검토 · 문맥 길이 6144 · 음수는 단축된 시간입니다. 각 구간은 서로 겹칩니다.</p>' +
+    rTable(["구간","v0.4.5","v0.4.6","차이"], [
+      row("전체 경과",elapsed_ms), row("전체 요청",timing.all.request_ms),
+      row("첫 요청 제외",timing.without_first.request_ms),
+      row("추출 요청",timing.extract.request_ms), row("검토 요청",timing.review.request_ms),
+      row("로딩",timing.all.load_ms), row("입력 처리",timing.all.prompt_eval_ms),
+      row("생성",timing.all.eval_ms),
+    ]) +
+    (changes.length ? '<h3>공고별 변화</h3>' +
+      rTable(["공고","항목","v0.4.5","v0.4.6","기대값 대조"], changes.map(c => [
+        e(c.id), e(labels.get(c.field) || c.field), value(c.before), value(c.current),
+        c.is_correct ? "오류 해소" : c.was_correct ? "새 오류" : "오류 지속",
+      ])) : "<p>마감과 분류 일치 여부, 혼합 정책과 독립 제안에 변화가 없습니다.</p>") +
+    "</section>";
+}
+
 function recruitmentView(d) {
   const full = d.mode === "local_qwen", selected = d.mode === "selective_qwen";
   const modern = ["0.4.5", "0.4.6"].includes(d.version);
@@ -380,7 +413,7 @@ function recruitmentView(d) {
     metric("불명확한 마감 보류",hits(d.rows,r=>!r.end && !r.date.value)+"/6","신청 시각을 직접 확인") +
     metric(full ? "전체 실측" : selected ? "선택 실측" : "저장 응답 재생", d.calls+"회",
       full ? "추출 20회 · 별도 검토 14회" : selected ? "선별한 공고만 추출" : "신규 모델 호출 없음") +
-    '</div>' + (modern ? timingView(d) : "") +
+    '</div>' + regressionView(d) + (modern ? timingView(d) : "") +
     '<section class="panel rBlock"><h2>입력별 행동 비교</h2><p>자동 분류는 기본적으로 소속과 졸업월을 포함합니다. 행동 비교에는 기준 마감과 준비 항목을 제공합니다.' +
     (modern ? " 공통 조건은 성인·국민 여부입니다. 개별 답변은 가상 참여자의 미출품·나이·일정 확인입니다. 자동 판단과 구분해 주세요." : "") + '</p>' +
     rTable(["판단 경로","일치","입력 무효","오추천","추천 누락"], paths.map(([k,title])=>{
