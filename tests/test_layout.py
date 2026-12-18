@@ -29,6 +29,7 @@ class Layout(unittest.TestCase):
             "--recruitment046": ["-m", "scripts.evaluate_046", "--qwen"],
             "--guard047": ["-m", "scripts.evaluate_047", "--run"],
             "--structured048": ["-m", "scripts.evaluate_048", "--run"],
+            "--evidence049": ["-m", "scripts.evaluate_049", "--run"],
             "--clock": ["-m", "scripts.checks.clock_test", "--run"],
             "--seconds": ["-m", "scripts.checks.clock_test", "--run", "--seconds"],
             "--verify": ["-m", "scripts.checks.verify_qwen"],
