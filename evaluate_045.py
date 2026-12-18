@@ -1,21 +1,21 @@
 """v0.4.5 regression on the existing public fixtures. No personal DB or writes to fixtures."""
 
 import argparse
-from datetime import datetime
 import hashlib
 import json
 import secrets
+from datetime import datetime
 from pathlib import Path
+from time import perf_counter_ns
 from unittest.mock import patch
 
 import agent
 import board
-from eligibility import OFFER
-from extraction import classify, academic, selection_reason
 from deadlines import resolve
-from inference_timing import elapsed_ms, timed_request, stage_summary
-from time import perf_counter_ns
+from eligibility import OFFER
 from evaluation import save, signature
+from extraction import academic, classify, selection_reason
+from inference_timing import elapsed_ms, stage_summary, timed_request
 
 ROOT = Path(__file__).resolve().parent
 EVAL = ROOT / "evaluation"
@@ -92,7 +92,7 @@ def assess(o, a, fields, p):
         )
     )
     item.update(id="sample", applied=False, done=[], art=0, saved=False)
-    board.evaluate(dict(profile=p, logs=[]), item, datetime.fromisoformat(a["at"]))
+    board.evaluate({"profile": p, "logs": []}, item, datetime.fromisoformat(a["at"]))
     return item
 
 
@@ -105,17 +105,17 @@ def summarize(rows):
     ambiguous = [r for r in rows if not r["end"]]
 
     def action(k):
-        return dict(
-            matches=sum(r.get(k) == r["expected"] for r in known),
-            invalid=sum(r.get(k) == "INVALID" for r in known),
-            false_positive=sum(
+        return {
+            "matches": sum(r.get(k) == r["expected"] for r in known),
+            "invalid": sum(r.get(k) == "INVALID" for r in known),
+            "false_positive": sum(
                 r.get(k) == "RECOMMEND" and r["expected"] != "RECOMMEND" for r in known
             ),
-            missed=sum(
+            "missed": sum(
                 r.get(k) != "RECOMMEND" and r["expected"] == "RECOMMEND" for r in known
             ),
-            total=len(known),
-        )
+            "total": len(known),
+        }
 
     paths = (
         "manual",
@@ -143,30 +143,30 @@ def summarize(rows):
             ),
         }
 
-    return dict(
-        deadlines=dates("date")["matches"],
-        wrong_date=dates("date")["wrong"],
-        safe=dates("date")["safe"],
-        fields={k: sum(r["fields_ok"][k] for r in rows) for k in FIELDS},
-        by_path={
-            key: dict(
-                fields={
+    return {
+        "deadlines": dates("date")["matches"],
+        "wrong_date": dates("date")["wrong"],
+        "safe": dates("date")["safe"],
+        "fields": {k: sum(r["fields_ok"][k] for r in rows) for k in FIELDS},
+        "by_path": {
+            key: {
+                "fields": {
                     field: sum(r["path_scores"][key][field] for r in rows)
                     for field in FIELDS
                 },
-                dates=dates(key + "_date"),
-                joint=sum(
+                "dates": dates(key + "_date"),
+                "joint": sum(
                     r[key + "_date"]["value"] == r["end"] and r[key] == r["expected"]
                     for r in known
                 ),
-            )
+            }
             for key in ("keyword", "hybrid", "selective")
             if key in keys
         },
-        actions={k: action(k) for k in keys},
-        timing=stage_summary(rows),
-        selected=sum(bool(r["route"]) for r in rows),
-    )
+        "actions": {k: action(k) for k in keys},
+        "timing": stage_summary(rows),
+        "selected": sum(bool(r["route"]) for r in rows),
+    }
 
 
 def run(live=False, folder=EVAL / "results", *, selective=False):
@@ -188,28 +188,28 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
     base = profile()
     full = profile(**EXTRA_PROFILE)
     common = profile(**EXTRA_PROFILE, **COMMON)
-    run = dict(
-        version="0.4.5",
-        engine_version="0.4.5",
-        dataset_version="1.0.0",
-        engine_sha256=signature({n: sha(ROOT / n) for n in SOURCE_FILES}),
-        dataset_id="recruitment-kr",
-        dataset_sha256=MANIFEST,
-        model="qwen3:4b",
-        digest=digest,
-        reference_sha256=SAVED,
-        mode="selective_qwen" if selective else "local_qwen" if live else "replay",
-        started=now.isoformat(),
-        extra_profile=EXTRA_PROFILE,
-        optional_profile=COMMON,
-        simulated_answers=ANSWERS,
-        review_prompt_hash=signature(agent.LOCAL_PROMPT)
+    run = {
+        "version": "0.4.5",
+        "engine_version": "0.4.5",
+        "dataset_version": "1.0.0",
+        "engine_sha256": signature({n: sha(ROOT / n) for n in SOURCE_FILES}),
+        "dataset_id": "recruitment-kr",
+        "dataset_sha256": MANIFEST,
+        "model": "qwen3:4b",
+        "digest": digest,
+        "reference_sha256": SAVED,
+        "mode": "selective_qwen" if selective else "local_qwen" if live else "replay",
+        "started": now.isoformat(),
+        "extra_profile": EXTRA_PROFILE,
+        "optional_profile": COMMON,
+        "simulated_answers": ANSWERS,
+        "review_prompt_hash": signature(agent.LOCAL_PROMPT)
         if live and not selective
         else None,
-        complete=False,
-        calls=0,
-        rows=rows,
-    )
+        "complete": False,
+        "calls": 0,
+        "rows": rows,
+    }
 
     def checkpoint():
         save(path, run)
@@ -261,7 +261,7 @@ def run(live=False, folder=EVAL / "results", *, selective=False):
         src = source(o)
         keyword = classify(src)
         route = selection_reason(src, keyword)
-        r = dict(id=k, title=o["title"], route=route, keyword_date=resolve(src))
+        r = {"id": k, "title": o["title"], "route": route, "keyword_date": resolve(src)}
         rows.append(r)
         print(k, o["title"], flush=True)
         variants = {"keyword": keyword}

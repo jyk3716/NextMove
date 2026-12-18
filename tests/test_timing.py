@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
-from inference_timing import timed_request, stage_summary
+
+from inference_timing import stage_summary, timed_request
 
 
 class Timing(unittest.TestCase):
@@ -8,7 +9,11 @@ class Timing(unittest.TestCase):
     def test_units_and_missing(self, clock):
         m = {}
         timed_request(
-            lambda *a: dict(eval_count=10, eval_duration=40000000, load_duration=0),
+            lambda *a: {
+                "eval_count": 10,
+                "eval_duration": 40000000,
+                "load_duration": 0,
+            },
             "/api/chat",
             {},
             m,

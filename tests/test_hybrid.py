@@ -1,21 +1,23 @@
 import unittest
-import agent, board
+
+import agent
+import board
 from extraction import classify, conflicts, selection_reason
 
 
 class HybridTests(unittest.TestCase):
     def test_enum_dump(self):
         src = "인공지능 실습. 신청하려면 별도 확인 필요"
-        draft = dict(
-            kind="non_kdt",
-            topics=["ai_agent"],
-            rules=list(board.LABELS),
-            docs=[],
-            title="",
-            org="",
-            deadline_quote="",
-            eligibility_quote=src,
-        )
+        draft = {
+            "kind": "non_kdt",
+            "topics": ["ai_agent"],
+            "rules": list(board.LABELS),
+            "docs": [],
+            "title": "",
+            "org": "",
+            "deadline_quote": "",
+            "eligibility_quote": src,
+        }
         out = agent.finalize(src, draft, diagnostics=True)
         self.assertEqual(out["rules"], ["other_unknown"])
         self.assertIn("모순", str(out["notices"]))
@@ -24,9 +26,12 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(out["topic_suggestions"], ["ai_agent"])
 
     def test_unverified_topic_is_not_a_match(self):
-        draft = dict(
-            kind="non_kdt", topics=["ai_agent", "nlp"], rules=[], eligibility_quote=""
-        )
+        draft = {
+            "kind": "non_kdt",
+            "topics": ["ai_agent", "nlp"],
+            "rules": [],
+            "eligibility_quote": "",
+        }
         for source, active, suggestions in [
             ("생성형 AI 아이디어", ["other"], ["ai_agent", "nlp"]),
             ("AI 에이전트", ["ai_agent"], ["nlp"]),
@@ -46,12 +51,12 @@ class HybridTests(unittest.TestCase):
             self.assertEqual(bool(selection_reason(src, classify(src))), use)
 
     def test_wrong_quote(self):
-        d = dict(
-            kind="non_kdt",
-            topics=["other"],
-            rules=["card_holder"],
-            eligibility_quote="웹 서비스",
-        )
+        d = {
+            "kind": "non_kdt",
+            "topics": ["other"],
+            "rules": ["card_holder"],
+            "eligibility_quote": "웹 서비스",
+        }
         x = classify("웹 서비스", d)
         self.assertEqual(x["rules"], ["other_unknown"])
         self.assertTrue(x["notices"])

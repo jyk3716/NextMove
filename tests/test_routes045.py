@@ -1,13 +1,12 @@
 import io
 import json
-from contextlib import redirect_stdout
-from pathlib import Path
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 import evaluate_045 as runner
-from nextmove import local_model
 
 
 class Routes(unittest.TestCase):
@@ -29,15 +28,23 @@ class Routes(unittest.TestCase):
             self.assertEqual(scores[key + "_common"]["matches"], 12)
             self.assertEqual(
                 scores[key + "_confirmed"],
-                dict(matches=14, invalid=0, missed=0, false_positive=0, total=14),
+                {
+                    "matches": 14,
+                    "invalid": 0,
+                    "missed": 0,
+                    "false_positive": 0,
+                    "total": 14,
+                },
             )
             info = run["summary"]["by_path"][key]
             self.assertEqual(info["fields"]["topics"], 20)
-            self.assertEqual(info["dates"], dict(matches=13, wrong=0, safe=6))
+            self.assertEqual(info["dates"], {"matches": 13, "wrong": 0, "safe": 6})
         self.assertNotIn("age_range", runner.answered("R02", {}))
 
     @patch.object(runner.agent, "available", return_value="test")
     def test_selective_live(self, _):
+        from nextmove import local_model
+
         data, old = runner.fixtures()
         lookup = {
             runner.source(o): r["extract"]["diagnostics"]["raw"]
@@ -47,12 +54,12 @@ class Routes(unittest.TestCase):
         def stub(endpoint, body):
             self.assertEqual(endpoint, "/api/chat")
             raw = lookup[body["messages"][-1]["content"]]
-            return dict(
-                done=True,
-                model="qwen3:4b",
-                message=dict(content=json.dumps(raw)),
-                total_duration=75000000,
-            )
+            return {
+                "done": True,
+                "model": "qwen3:4b",
+                "message": {"content": json.dumps(raw)},
+                "total_duration": 75000000,
+            }
 
         with patch.object(local_model, "request", side_effect=stub) as send:
             run, path = runner.run(True, self.path, selective=True)
@@ -68,9 +75,13 @@ class Routes(unittest.TestCase):
 
     @patch.object(runner.agent, "available", return_value="test")
     def test_timeout(self, _):
-        with patch.object(local_model, "request", side_effect=TimeoutError):
-            with self.assertRaises(TimeoutError):
-                runner.run(True, self.path)
+        from nextmove import local_model
+
+        with (
+            patch.object(local_model, "request", side_effect=TimeoutError),
+            self.assertRaises(TimeoutError),
+        ):
+            runner.run(True, self.path)
         run = json.loads(next(self.path.glob("*.json")).read_bytes())
         self.assertFalse(run["complete"])
         self.assertIn("finished", run)

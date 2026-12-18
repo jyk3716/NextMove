@@ -44,7 +44,13 @@ def conflicts(values):
 
 
 def academic(source):
-    out = dict(schools="", grad_from="", grad_to="", department="", nomination="")
+    out = {
+        "schools": "",
+        "grad_from": "",
+        "grad_to": "",
+        "department": "",
+        "nomination": "",
+    }
     periods = set(GRAD.findall(source))
     if len(periods) == 1:
         y, m, z, n = periods.pop()
@@ -102,7 +108,11 @@ def personal(source):
 
 
 def evidence_rules(text):
-    found = {k for k, pattern in REQUIREMENTS.items() if re.search(pattern, text, re.I)}
+    found = {
+        k
+        for k, pattern in REQUIREMENTS.items()
+        if re.search(pattern, text, re.IGNORECASE)
+    }
     if re.search(ALTERNATIVES, text) or re.search(
         r"재학생(?:도)?\s*(?:제외|불가|우대)", text
     ):
@@ -128,13 +138,15 @@ def classify(source, draft=None):
     explicit = personal(source)
     free = bool(re.search(CARD_FREE, source))
     kind = "non_kdt"
-    if re.search(r"(?:KDT|K-Digital Training)[^\n]{0,14}심화\s*과정", source, re.I):
+    if re.search(
+        r"(?:KDT|K-Digital Training)[^\n]{0,14}심화\s*과정", source, re.IGNORECASE
+    ):
         kind = "advanced_kdt"
-    elif re.search(r"일반\s*(?:KDT|K-Digital)|KDT\s*일반", source, re.I):
+    elif re.search(r"일반\s*(?:KDT|K-Digital)|KDT\s*일반", source, re.IGNORECASE):
         kind = "regular_kdt"
     elif not free and "내일배움카드" in source:
         kind = "card_other"
-    topics = [k for k, pat in TOPICS.items() if re.search(pat, source, re.I)]
+    topics = [k for k, pat in TOPICS.items() if re.search(pat, source, re.IGNORECASE)]
     rules = evidence_rules(source)
     # A normal notice with identified personal conditions has no implied KDT
     # restriction. Preserve independent unknowns and every training safeguard.
@@ -143,7 +155,9 @@ def classify(source, draft=None):
     covered = (
         any(explicit.values())
         and kind == "non_kdt"
-        and not re.search(r"KDT|K-Digital|내일배움|국비|수강 제한", source, re.I)
+        and not re.search(
+            r"KDT|K-Digital|내일배움|국비|수강 제한", source, re.IGNORECASE
+        )
         and not rules
     )
     if covered:
@@ -171,7 +185,7 @@ def classify(source, draft=None):
         flags.append("원문의 지원 조건이 서로 모순돼요. 직접 선택하세요.")
         rules = {"other_unknown"}
     if not rules or (
-        kind == "non_kdt" and re.search(r"\bKDT\b", source, re.I) and not free
+        kind == "non_kdt" and re.search(r"\bKDT\b", source, re.IGNORECASE) and not free
     ):
         rules.add("other_unknown")
     return dict(

@@ -47,9 +47,9 @@ def stage_summary(rows):
         ):
             values = [s[key] for s in samples if s.get(key) is not None]
             if values:
-                stats[stage][key] = dict(
-                    count=len(values),
-                    mean=round(sum(values) / len(values), 3),
-                    median=round(median(values), 3),
-                )
+                stats[stage][key] = {
+                    "count": len(values),
+                    "mean": round(sum(values) / len(values), 3),
+                    "median": round(median(values), 3),
+                }
     return stats
