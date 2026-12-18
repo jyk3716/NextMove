@@ -64,6 +64,12 @@ class PersonalTest(unittest.TestCase):
         with self.assertRaises(board.Bad):
             self.update(citizen="required")
 
+    def test_no_implicit_citizenship(self):
+        fields = classify("20~30세 한국 청년")
+        self.assertEqual(fields["citizen_only"], "")
+        self.assertEqual(fields["age_range"], "unknown")
+        self.assertIn("other_unknown", classify("성인 중 소득 기준 충족자")["rules"])
+
     def test_exceptions(self):
         for src in [
             "국민내일배움카드 보유자",

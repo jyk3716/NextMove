@@ -8,7 +8,7 @@ ANSWERS = ("age_range", "unpublished", "attendance")
 LABELS = {
     "adult_only": "성인 요건",
     "citizen_only": "대한민국 국민 요건",
-    "age_range": "공고의 연령 범위",
+    "age_range": "공고의 연령·청년 요건",
     "unpublished": "미출품 요건",
     "attendance": "필수 일정 참여",
     "school_only": "소속 대학",

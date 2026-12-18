@@ -79,7 +79,7 @@ def academic(source):
 # A detected requirement does not imply the person meets it.
 PERSONAL = {
     "adult_only": r"(?<![가-힣])성인(?!식|증)|(?<!미)성년자",
-    "citizen_only": r"(?<![가-힣])(?:대한민국\s*|한국\s*)?국민(?!내일|은행|연금|건강|카드|대|총)|대한민국\s*국적|한국\s*청년",
+    "citizen_only": r"(?<![가-힣])(?:대한민국\s*|한국\s*)?국민(?!내일|은행|연금|건강|카드|대|총)|대한민국\s*국적",
     "age_range": r"(?<!\d)\d{1,2}\s*세?\s*(?:[~∼–-]|이상\s*)\s*\d{1,2}\s*세|(?<!\d)\d{1,2}\s*세\s*(?:이상|이하|미만)",
     "unpublished": r"미출품|출품한 적이 없",
     "attendance": r"(?:행사|교육|일정|세션).{0,24}?(?:참여|참가|출석)(?:가|이)?\s*(?:가능해야|필수|해야)",
@@ -115,7 +115,7 @@ def evidence_rules(text):
         else:
             found.add("other_unknown")
     if re.search(
-        r"전일|평일|경력|근무|증빙|참여학과|선착순|이상|미만|졸업예정|[0-9]세|거주|소재지|지역 제한|재직|미취업|수상 이력|자격증|우대|무관|제외|불가|외국인|미성년|연령 제한 없|지원 제한|장애인|선발 조건|자격 제한|수료 필수",
+        r"전일|평일|경력|근무|증빙|참여학과|선착순|이상|미만|졸업예정|[0-9]세|거주|소재지|지역 제한|재직|미취업|수상 이력|자격증|우대|무관|제외|불가|외국인|미성년|연령 제한 없|지원 제한|장애인|선발 조건|자격 제한|수료 필수|전공자|대학생|고등학생|휴학생|경험 필수|필수 자격|소득|등록 필수|재학 중인 자|출신자",
         re.sub(PERSONAL["age_range"], "", text),
     ):
         found.add("other_unknown")
@@ -138,7 +138,7 @@ def classify(source, draft=None):
     rules = evidence_rules(source)
     # A normal notice with identified personal conditions has no implied KDT
     # restriction. Preserve independent unknowns and every training safeguard.
-    if "한국 청년" in source and not explicit["age_range"]:
+    if re.search(r"한국\s*청년", source) and not explicit["age_range"]:
         rules.add("other_unknown")
     covered = (
         any(explicit.values())
@@ -149,8 +149,10 @@ def classify(source, draft=None):
     if covered:
         rules.add("no_training_restriction")
     flags = []
-    if "한국 청년" in source:
-        flags.append("한국 청년의 국적·연령 범위를 원문에서 확인하세요.")
+    if re.search(r"한국\s*청년", source):
+        flags.append(
+            "한국 청년의 세부 범위를 연령·청년 요건에서 확인하세요. 국적 제한은 원문에 명시된 경우만 선택하세요."
+        )
     suggestions = []
     if draft:
         proposed = set(draft["rules"]) - {"other_unknown"}

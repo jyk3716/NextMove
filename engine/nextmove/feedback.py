@@ -44,7 +44,7 @@ def verified_message(r):
         conflicts = {
             "adult_only": "성인 조건을 충족하지 않아요.",
             "citizen_only": "대한민국 국민 조건을 충족하지 않아요.",
-            "age_range": "공고의 연령 범위에 해당하지 않아요.",
+            "age_range": "연령·청년 요건을 충족하지 않아요.",
             "unpublished": "미출품 요건을 충족하지 않아요.",
             "attendance": "필수 일정에 참여할 수 없어요.",
             "school_only": "소속 대학이 공고의 대상 대학에 포함되지 않아요.",
@@ -68,7 +68,7 @@ def verified_message(r):
         labels = {
             "adult_only": "성인 여부",
             "citizen_only": "대한민국 국민 여부",
-            "age_range": "공고의 연령 범위",
+            "age_range": "공고의 연령·청년 요건",
             "unpublished": "미출품 여부",
             "attendance": "필수 일정 참여 가능 여부",
             "school_only": "소속 대학",
