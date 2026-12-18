@@ -2,7 +2,7 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## v0.4.5 · 미배포
+## v0.4.5 · Pre-release
 
 ### 기능
 

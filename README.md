@@ -87,7 +87,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 웹 서비스와 회귀 검사 | v0.4.5 개발 중 | [서비스 코드](board.py) · [실행기](evaluate_045.py) |
+| 웹 서비스와 회귀 검사 | v0.4.5 Pre-release | [서비스 코드](board.py) · [실행기](evaluate_045.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
 | 모집 공고 데이터셋 | recruitment-kr v1.0.0 | [표본과 파일 명세](evaluation/datasets/v1.0.0/manifest.json) |
