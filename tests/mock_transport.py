@@ -35,7 +35,6 @@ def args(index):
         program_type=a["program_type"],
         requirements=[r["kind"] for r in a["rules"]],
         topics=a["topics"],
-        deadline=a["deadline"],
         checklist=a["checklist"],
         proposed_action=label,
         rationale="모의 테스트용 근거",
@@ -50,5 +49,4 @@ def responses(indices):
     for i in indices:
         if EVENTS[i]["type"] == "approval":
             continue
-        yield reply("read_context", {})
         yield reply("submit_assessment", args(i))

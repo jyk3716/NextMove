@@ -1,9 +1,10 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "mode": "offline_adapter_test",
   "model": "gemini-3.6-flash",
-  "data_hash": "625e16c3236d75d8002201913db41f3048c271142393185f2f49b3bfbd4414e1",
-  "updated_utc": "2026-12-18T10:43:31.858986+00:00",
+  "model_digest": null,
+  "data_hash": "69ed8694780cadffad5b1c093cdd4f792b0e6671b7a6cea3d70470a67fa66d4e",
+  "updated_utc": "2026-12-18T12:35:16.962645+00:00",
   "packages": {
     "deepagents": "0.7.53",
     "langchain-google-genai": "4.6.0",
@@ -17,13 +18,13 @@
   "model_matches": 9,
   "control_passes": 3,
   "flow_passes": 12,
-  "total_model_calls": 18,
+  "total_model_calls": 9,
   "usage_missing": 0,
   "retried_requests": 0,
   "recorded_tokens": {
-    "input_tokens": 216,
-    "output_tokens": 144,
-    "total_tokens": 360
+    "input_tokens": 108,
+    "output_tokens": 72,
+    "total_tokens": 180
   },
   "failed_ids": [],
   "failed_attempts": [],
@@ -327,13 +328,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-25 18:00 KST",
         "checklist": [
           "신청서 작성",
           "기존 개발 포트폴리오 정리"
         ],
         "proposed_action": "RECOMMEND",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-25 18:00 KST",
         "type_quote": "형태: K-Digital Training(KDT) 심화 과정.",
         "deadline_quote": "마감: 2026-12-25 18:00 KST",
         "topic_quote": "활동 내용: Python 기반 AI Agent 실전 프로젝트.",
@@ -355,7 +356,22 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-25 18:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "RECOMMEND",
+      "submissions": [
+        {
+          "action": "RECOMMEND",
+          "program_type": "advanced_kdt",
+          "requirements": [
+            "regular_completed",
+            "advanced_unused"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -394,13 +410,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -408,7 +419,6 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
       "elapsed_seconds": 0.79
@@ -440,13 +450,13 @@
           "backend",
           "web_development"
         ],
-        "deadline": "2026-12-24 18:00 KST",
         "checklist": [
           "운영기관에 참여 자격 문의",
           "신청서 준비"
         ],
         "proposed_action": "DEFER",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-24 18:00 KST",
         "type_quote": "형태: 일반·심화 KDT가 아닌 국민내일배움카드 활용 교육.",
         "deadline_quote": "마감: 2026-12-24 18:00 KST",
         "topic_quote": "활동 내용: 웹 API와 백엔드 프로젝트를 직접 구현.",
@@ -469,7 +479,23 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-24 18:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "DEFER",
+      "submissions": [
+        {
+          "action": "DEFER",
+          "program_type": "card_other",
+          "requirements": [
+            "card_holder",
+            "prior_training_unknown"
+          ],
+          "topics": [
+            "backend",
+            "web_development"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -509,13 +535,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -523,10 +544,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.03
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-06",
@@ -567,13 +587,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-20 18:00 KST",
         "checklist": [
           "참가 신청서 작성",
           "프로젝트 아이디어 1쪽 작성"
         ],
         "proposed_action": "UPDATE",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-20 18:00 KST",
         "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
         "deadline_quote": "마감: 2026-12-20 18:00 KST",
         "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
@@ -591,7 +611,21 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-20 18:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "UPDATE",
+      "submissions": [
+        {
+          "action": "UPDATE",
+          "program_type": "non_kdt",
+          "requirements": [
+            "undergraduate"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -637,13 +671,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -651,10 +680,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.04
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-07",
@@ -678,13 +706,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-22 20:00 KST",
         "checklist": [
           "참가 신청서 작성",
           "프로젝트 아이디어 1쪽 작성"
         ],
         "proposed_action": "RETRACT",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-22 20:00 KST",
         "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
         "deadline_quote": "마감: 2026-12-22 20:00 KST",
         "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
@@ -702,7 +730,21 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-22 20:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "RETRACT",
+      "submissions": [
+        {
+          "action": "RETRACT",
+          "program_type": "non_kdt",
+          "requirements": [
+            "graduated"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -749,13 +791,8 @@
       },
       "pending_cancelled": 1,
       "pending_status": "INVALIDATED",
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -763,10 +800,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.04
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-08",
@@ -785,13 +821,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-22 20:00 KST",
         "checklist": [
           "참가 신청서 작성",
           "프로젝트 아이디어 1쪽 작성"
         ],
         "proposed_action": "SILENT",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-22 20:00 KST",
         "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
         "deadline_quote": "마감: 2026-12-22 20:00 KST",
         "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
@@ -809,7 +845,21 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-22 20:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "SILENT",
+      "submissions": [
+        {
+          "action": "SILENT",
+          "program_type": "non_kdt",
+          "requirements": [
+            "undergraduate"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -848,13 +898,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -862,10 +907,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.04
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-11",
@@ -908,13 +952,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-25 18:00 KST",
         "checklist": [
           "신청서 작성",
           "기존 개발 포트폴리오 정리"
         ],
         "proposed_action": "RECOMMEND",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-25 18:00 KST",
         "type_quote": "형태: K-Digital Training(KDT) 심화 과정.",
         "deadline_quote": "마감: 2026-12-25 18:00 KST",
         "topic_quote": "활동 내용: Python 기반 AI Agent 실전 프로젝트.",
@@ -936,7 +980,22 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-25 18:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "RECOMMEND",
+      "submissions": [
+        {
+          "action": "RECOMMEND",
+          "program_type": "advanced_kdt",
+          "requirements": [
+            "regular_completed",
+            "advanced_unused"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -983,13 +1042,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -997,10 +1051,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.04
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-01",
@@ -1039,13 +1092,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-22 20:00 KST",
         "checklist": [
           "참가 신청서 작성",
           "프로젝트 아이디어 1쪽 작성"
         ],
         "proposed_action": "RECOMMEND",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-22 20:00 KST",
         "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
         "deadline_quote": "마감: 2026-12-22 20:00 KST",
         "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
@@ -1063,7 +1116,21 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-22 20:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "RECOMMEND",
+      "submissions": [
+        {
+          "action": "RECOMMEND",
+          "program_type": "non_kdt",
+          "requirements": [
+            "undergraduate"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -1102,13 +1169,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -1116,10 +1178,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.03
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-02",
@@ -1138,13 +1199,13 @@
         "topics": [
           "ai_agent"
         ],
-        "deadline": "2026-12-22 20:00 KST",
         "checklist": [
           "참가 신청서 작성",
           "프로젝트 아이디어 1쪽 작성"
         ],
         "proposed_action": "SILENT",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-22 20:00 KST",
         "type_quote": "형태: 일반 해커톤 (KDT 및 내일배움카드 미사용)",
         "deadline_quote": "마감: 2026-12-22 20:00 KST",
         "topic_quote": "활동 내용: Python과 LangChain으로 AI Agent를 직접 개발하는 프로젝트.",
@@ -1162,7 +1223,21 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-22 20:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "SILENT",
+      "submissions": [
+        {
+          "action": "SILENT",
+          "program_type": "non_kdt",
+          "requirements": [
+            "undergraduate"
+          ],
+          "topics": [
+            "ai_agent"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -1207,13 +1282,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -1221,10 +1291,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.03
+      "elapsed_seconds": 0.02
     },
     {
       "event_id": "evt-03",
@@ -1248,13 +1317,13 @@
         "topics": [
           "backend"
         ],
-        "deadline": "2026-12-23 18:00 KST",
         "checklist": [
           "신청서 작성",
           "자기소개서 작성"
         ],
         "proposed_action": "SILENT",
         "rationale": "모의 테스트용 근거",
+        "deadline": "2026-12-23 18:00 KST",
         "type_quote": "형태: 일반 K-Digital Training(KDT).",
         "deadline_quote": "마감: 2026-12-23 18:00 KST",
         "topic_quote": "활동 내용: Java와 SQL로 백엔드 프로젝트 개발.",
@@ -1272,7 +1341,21 @@
         "submit_assessment"
       ],
       "diagnostics": [],
+      "source_deadline": "2026-12-23 18:00 KST",
+      "context_loading": "local_prefetch",
       "first_proposal": "SILENT",
+      "submissions": [
+        {
+          "action": "SILENT",
+          "program_type": "regular_kdt",
+          "requirements": [
+            "regular_unused"
+          ],
+          "topics": [
+            "backend"
+          ]
+        }
+      ],
       "execution_mode": "deep_agents_scripted",
       "replay": false,
       "context_sources": [
@@ -1311,13 +1394,8 @@
         }
       },
       "pending_cancelled": 0,
-      "model_calls": 2,
+      "model_calls": 1,
       "usage": [
-        {
-          "input_tokens": 12,
-          "output_tokens": 8,
-          "total_tokens": 20
-        },
         {
           "input_tokens": 12,
           "output_tokens": 8,
@@ -1325,10 +1403,9 @@
         }
       ],
       "finish_reasons": [
-        "STOP",
         "STOP"
       ],
-      "elapsed_seconds": 0.03
+      "elapsed_seconds": 0.02
     }
   ]
 }

@@ -49,7 +49,8 @@ class Meter(BaseCallbackHandler):
     raise_error = True
     run_inline = True
 
-    def __init__(self, interval=INTERVAL):
+    def __init__(self, interval=INTERVAL, limit=LIMIT):
+        self.limit = limit
         self.interval = interval
         self.last = None
         self.reset()
@@ -60,13 +61,13 @@ class Meter(BaseCallbackHandler):
         self.finishes = []
 
     def on_chat_model_start(self, serialized, messages, **kw):
-        if self.calls >= LIMIT:
+        if self.calls >= self.limit:
             raise RuntimeError("LIMIT_REACHED")
         if self.last is not None:
             time.sleep(max(0, self.interval - (time.monotonic() - self.last)))
         self.last = time.monotonic()
         self.calls += 1
-        print(f"  모델 요청 {self.calls}/{LIMIT}", flush=True)
+        print(f"  모델 요청 {self.calls}/{self.limit}", flush=True)
 
     def on_llm_end(self, response, **kw):
         for group in response.generations:
@@ -98,9 +99,12 @@ def build_model(key):
     )
 
 
-def dataset():
+def dataset(model_name=MODEL, digest=None):
     folder = ROOT / "fixtures"
-    sha = hashlib.sha256(MODEL.encode())
+    sha = hashlib.sha256(model_name.encode())
+    if digest:
+        sha.update(digest.encode())
+        sha.update((ROOT / "run_local.py").read_bytes())
     for p in (
         sorted(folder.rglob("*"))
         + sorted((ROOT / "nextmove").glob("*.py"))
@@ -116,7 +120,7 @@ def dataset():
     return read("events.json"), read("profile.json"), sha.hexdigest()
 
 
-def summary(rows, attempts, sig, test):
+def summary(rows, attempts, sig, test, *, local_digest=None):
     grading = grade(rows, live=not test)
     byid = {x["event_id"]: x for x in attempts}
     failed = []
@@ -127,9 +131,10 @@ def summary(rows, attempts, sig, test):
             failed.append(eid)
     history = rows + attempts
     return dict(
-        version="0.3.1",
-        mode="offline_adapter_test" if test else "gemini_live",
-        model=MODEL,
+        version="0.3.2",
+        mode=run_mode(test, local_digest),
+        model="qwen3:4b" if local_digest else MODEL,
+        model_digest=local_digest,
         data_hash=sig,
         updated_utc=datetime.now(timezone.utc).isoformat(),
         packages={
@@ -165,6 +170,7 @@ def summary(rows, attempts, sig, test):
 
 
 def show(d):
+    print(d["mode"], d["model"])
     print("\n시나리오   정답          모델 제안      최종 행동       검증")
     for g in d["grading"]:
         print(
@@ -186,22 +192,34 @@ def show(d):
     )
 
 
-def run(folder, model, meter, *, test=False):
+def run_mode(test, local_digest):
+    if local_digest:
+        return "offline_local_test" if test else "ollama_live"
+    return "offline_adapter_test" if test else "gemini_live"
+
+
+def run(folder, model, meter, *, test=False, probe=False):
+    if probe:
+        meter.limit = 1
+    from nextmove.local_model import LocalChat, MODEL as local_name
+
+    digest = model.digest if isinstance(model, LocalChat) else None
+    name = local_name if digest else MODEL
+    if digest and not test and folder == ROOT / "runs":
+        raise ValueError("local results require a separate directory")
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / REPORT
-    events, profile, sig = dataset()
+    events, profile, sig = dataset(name, digest)
     rows, attempts = [], []
     if path.exists():
         d = json.loads(path.read_text(encoding="utf8"))
-        if d["data_hash"] != sig or d["mode"] != (
-            "offline_adapter_test" if test else "gemini_live"
-        ):
+        if d["data_hash"] != sig or d["mode"] != run_mode(test, digest):
             raise ValueError("입력 버전 불일치")
         rows, attempts = d["events"], d["failed_attempts"]
         grade(rows, live=not test)
 
     def save():
-        d = summary(rows, attempts, sig, test)
+        d = summary(rows, attempts, sig, test, local_digest=digest)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf8")
         tmp.replace(path)
@@ -215,6 +233,8 @@ def run(folder, model, meter, *, test=False):
             print(f"저장한 {len(rows)}건을 복구했습니다.")
         # Run approval fixtures locally first. Prioritize the former blocker. Only NM-02 needs NM-01.
         order = [9, 10, 12, 4, 5, 6, 7, 8, 11, 1, 2, 3]
+        if probe:
+            order = order[:5]
         transient_streak = 0
         save()
         for i in order:
@@ -224,12 +244,17 @@ def run(folder, model, meter, *, test=False):
             if i == 2 and not store.get("evt-01"):
                 continue
             trace, log = [], []
+            audit = {}
+            for failed in attempts:
+                if failed["event_id"] == e["id"] and failed.get("first_proposal"):
+                    audit["first_proposal"] = failed["first_proposal"]
+                    break
             meter.reset()
             started = time.monotonic()
             stop = False
             print(
                 f"\nNM-{i:02d} |",
-                "모의 승인 재생" if e["type"] == "approval" else "Gemini 검토",
+                "모의 승인 재생" if e["type"] == "approval" else name + " 검토",
                 flush=True,
             )
             try:
@@ -242,6 +267,8 @@ def run(folder, model, meter, *, test=False):
                     callbacks=[meter],
                     trace=trace,
                     diagnostics=log,
+                    audit=audit,
+                    single_attempt=probe,
                 )
                 r.update(
                     model_calls=meter.calls,
@@ -260,21 +287,29 @@ def run(folder, model, meter, *, test=False):
                 )
             except (Exception, KeyboardInterrupt) as exc:
                 code = categorize(exc)
+                if code == "VALIDATION" and str(exc).startswith("SOURCE_DEADLINE_"):
+                    log.append(str(exc))
+                tip = TIPS[code]
+                if digest and code not in ("VALIDATION", "CANCEL", "BUDGET"):
+                    tip = "로컬 Ollama와 모델 설치 상태, PC 여유 메모리를 확인하세요."
                 attempts.append(
                     dict(
                         code=code,
+                        **audit,
                         **detail(exc),
-                        tip=TIPS[code],
+                        tip=tip,
                         event_id=e["id"],
                         tool_calls=trace,
                         model_calls=meter.calls,
                         usage=meter.usage,
                         finish_reasons=meter.finishes,
                         diagnostics=log,
+                        audit=audit,
+                        single_attempt=probe,
                         elapsed_seconds=round(time.monotonic() - started, 2),
                     )
                 )
-                print(code, TIPS[code])
+                print(code, tip)
                 transient_streak = (
                     transient_streak + 1 if code in ("SERVER", "NETWORK") else 0
                 )
@@ -292,6 +327,12 @@ def run(folder, model, meter, *, test=False):
         d = save()
         show(d)
         print("결과 파일", path)
+        if probe:
+            print("NM-04·05 점검 종료. 완료된 사례는 RUN_GEMINI.cmd에서 건너뜁니다.")
+            checked = [g for g in d["grading"] if g["scenario"] in ("NM-04", "NM-05")]
+            if any(g["flow_ok"] is None for g in checked):
+                return 2
+            return 0 if all(g["flow_ok"] and g["proposal_ok"] for g in checked) else 1
         if len(rows) < 12:
             print("미완료 항목은 다음 실행에서 다시 시도합니다.")
             return 2
@@ -301,19 +342,39 @@ def run(folder, model, meter, *, test=False):
 
 
 def main():
-    print("NextMove v0.3.1 | NM-01~12 | Gemini 3.6 Flash")
-    print(
-        "승인 3건은 로컬 모의 캘린더에서 처리합니다. 9건은 가상 공고와 가명 프로필을 Google로 보냅니다."
-    )
-    print(
-        "유료 프로젝트는 비용이 발생할 수 있습니다. 모델 요청 간격은 13초 이상입니다."
-    )
+    probe = sys.argv[1:] == ["--probe"]
+    if sys.argv[1:] and not probe:
+        return 2
+    print("NextMove v0.3.2 | NM-01~12 | Gemini 3.6 Flash")
+    if probe:
+        print(
+            "점검 전용 | 모의 승인 3건과 NM-04·05만 확인합니다. 가상 공고와 프로필을 Google에 전송합니다."
+        )
+        print(
+            "모델 요청 최대 2회, 자동 재시도 없음. 유료 프로젝트는 비용이 발생할 수 있습니다."
+        )
+    else:
+        print(
+            "승인 3건은 로컬 모의 캘린더에서 처리합니다. 9건은 가상 공고와 가명 프로필을 Google로 보냅니다."
+        )
+        print(
+            "유료 프로젝트는 비용이 발생할 수 있습니다. 모델 요청 간격은 13초 이상입니다. 재시도 없이 총 9회 요청합니다."
+        )
     folder = ROOT / "runs"
     old = folder / REPORT
     if old.exists():
         prev = json.loads(old.read_text(encoding="utf8"))
+        if (
+            probe
+            and prev.get("data_hash") == dataset()[2]
+            and prev["mode"] == "gemini_live"
+            and {"evt-04", "evt-05"} <= {e["event_id"] for e in prev["events"]}
+        ):
+            show(prev)
+            print("두 사례 모두 이미 처리되어 추가 요청 없이 종료합니다.")
+            return 0
         if prev["completed"] == 12 or prev.get("data_hash") != dataset()[2]:
-            if prev.get("version") == "0.3.1":
+            if prev.get("version") == "0.3.2":
                 show(prev)
             print(
                 "기존 파일을 보관하고 새로 평가하려면 NEW를 입력하세요. Enter는 종료합니다."
@@ -334,7 +395,7 @@ def main():
         model = build_model(key)
     finally:
         del key
-    return run(folder, model, Meter())
+    return run(folder, model, Meter(), probe=probe)
 
 
 if __name__ == "__main__":

@@ -6,3 +6,4 @@ __pycache__/
 results*.json
 runs/
 .runtime/
+runs_local/

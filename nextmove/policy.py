@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone, timedelta
 import hashlib
+import re
 
 KST = timezone(timedelta(hours=9))
 TYPES = {"non_kdt", "regular_kdt", "advanced_kdt", "card_other"}
@@ -21,6 +22,25 @@ TOPICS = {"ai_agent", "nlp", "backend", "web_development", "other"}
 
 class InvalidAssessment(ValueError):
     pass
+
+
+def source_deadline(raw):
+    """Only the unique, complete KST field of the current notice is authoritative."""
+    lines = [line for line in raw.splitlines() if re.match(r"^\s*마감\s*[:：]", line)]
+    if len(lines) != 1:
+        raise InvalidAssessment(
+            "SOURCE_DEADLINE_DUPLICATE" if lines else "SOURCE_DEADLINE_MISSING"
+        )
+    match = re.fullmatch(
+        r"마감: ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} KST)", lines[0]
+    )
+    if not match:
+        raise InvalidAssessment("SOURCE_DEADLINE_INVALID")
+    try:
+        datetime.strptime(match[1], "%Y-%m-%d %H:%M KST")
+    except ValueError as exc:
+        raise InvalidAssessment("SOURCE_DEADLINE_INVALID") from exc
+    return match[1]
 
 
 def fingerprint(raw):
@@ -51,7 +71,7 @@ def assess(profile, event, raw, faq, prior, a):
     for key in ["type_quote", "deadline_quote", "topic_quote", "deliverables_quote"]:
         _quote(a.get(key), sources)
     deadline = a.get("deadline")
-    if not isinstance(deadline, str) or deadline not in a["deadline_quote"]:
+    if deadline != source_deadline(raw) or a["deadline_quote"] != f"마감: {deadline}":
         raise InvalidAssessment("마감일 문자열과 인용 근거가 불일치")
     try:
         end = datetime.strptime(deadline, "%Y-%m-%d %H:%M KST").replace(tzinfo=KST)

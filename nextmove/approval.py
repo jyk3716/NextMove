@@ -2,7 +2,7 @@
 
 import hashlib
 from datetime import datetime
-from .policy import KST, fingerprint
+from .policy import KST, fingerprint, source_deadline
 
 
 class Calendar:
@@ -79,7 +79,7 @@ def replay_controls(event, store, reader):
     notice = event["notice_id"]
     raw = reader("notices", event["file"])
     version = fingerprint(raw)
-    deadline = next(x[4:].strip() for x in raw.splitlines() if x.startswith("마감:"))
+    deadline = source_deadline(raw)
     history = []
     requests = writes = 0
     key = None

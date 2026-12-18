@@ -53,8 +53,19 @@ def setup():
             [str(python), "-c", "import deepagents, langchain_google_genai, socksio"]
         )
         marker.write_text(pin)
-    print("NextMove | 3/3   Gemini 평가 준비", flush=True)
-    return subprocess.call([str(python), "-X", "utf8", "run_gemini.py"])
+    entry = {
+        (): "run_gemini.py",
+        ("--probe",): "run_gemini.py",
+        ("--local",): "run_local.py",
+        ("--offline",): "offline.py",
+    }.get(tuple(sys.argv[1:]))
+    if not entry:
+        return 2
+    print("NextMove | 3/3  ", entry, flush=True)
+    return subprocess.call(
+        [str(python), "-X", "utf8", entry]
+        + (["--probe"] if sys.argv[1:] == ["--probe"] else [])
+    )
 
 
 if __name__ == "__main__":

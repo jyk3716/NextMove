@@ -24,7 +24,6 @@ def verify(path):
             for k in [
                 "program_type",
                 "topics",
-                "deadline",
                 "checklist",
                 "proposed_action",
                 "rationale",
@@ -38,6 +37,7 @@ def verify(path):
             else ""
         )
         r = assess(p, event, raw, faq, prev, materialize(raw, faq, submission))
+        assert a["deadline"] == r["assessment"]["deadline"]
         store.record(r)
         for key in [
             "decision",

@@ -36,21 +36,21 @@ class Adapter(unittest.TestCase):
         self.assertEqual(
             (r["model_matches"], r["control_passes"], r["flow_passes"]), (9, 3, 12)
         )
-        self.assertEqual(m.call_count, 18)
-        for i, call in enumerate(m.call_args_list):
+        self.assertEqual(m.call_count, 9)
+        for call in m.call_args_list:
             config = call.kwargs["config"]
             self.assertEqual(
                 config.tool_config.function_calling_config.allowed_function_names,
-                [["read_context"], ["submit_assessment"]][i % 2],
+                ["submit_assessment"],
             )
             self.assertEqual(config.thinking_config.thinking_level.value, "MINIMAL")
         for e in r["events"]:
             if e["execution_mode"] == "local_control":
                 continue
-            self.assertEqual(e["model_calls"], 2)
-            self.assertEqual(e["finish_reasons"], ["STOP", "STOP"])
+            self.assertEqual(e["model_calls"], 1)
+            self.assertEqual(e["finish_reasons"], ["STOP"])
             self.assertEqual("faq" in e["context_sources"], e["event_id"] == "evt-05")
-        self.assertEqual(r["recorded_tokens"]["total_tokens"], 360)
+        self.assertEqual(r["recorded_tokens"]["total_tokens"], 180)
         with self.assertRaises(ValueError):
             grade(r["events"], live=True)
 
@@ -61,32 +61,29 @@ class Adapter(unittest.TestCase):
         self.assertEqual(r["failed_attempts"][0]["code"], "QUOTA")
         code, r, fake = self.replay(responses(ORDER[2:]))
         self.assertEqual(code, 0)
-        self.assertEqual(fake.call_count, 14)
-        self.assertEqual(r["total_model_calls"], 19)
+        self.assertEqual(fake.call_count, 7)
+        self.assertEqual(r["total_model_calls"], 10)
         self.assertEqual(r["failed_ids"], [])
 
     def test_max_tokens_then_recover(self):
-        code, r, _ = self.replay(
-            [reply("read_context", {}), response([], "MAX_TOKENS"), *responses(ORDER)]
-        )
+        code, r, _ = self.replay([response([], "MAX_TOKENS"), *responses(ORDER)])
         self.assertEqual(code, 0)
         row = next(e for e in r["events"] if e["event_id"] == "evt-04")
-        self.assertEqual(row["model_calls"], 4)
+        self.assertEqual(row["model_calls"], 2)
         self.assertIn("MAX_TOKENS", row["finish_reasons"])
         self.assertTrue(row["diagnostics"])
 
     def test_persistent_no_call_does_not_block_05(self):
         code, r, _ = self.replay(
-            [reply("read_context", {}), response([], "MAX_TOKENS")] * 2
-            + list(responses(ORDER[1:]))
+            [response([], "MAX_TOKENS")] * 2 + list(responses(ORDER[1:]))
         )
         self.assertEqual(code, 2)
         self.assertEqual(r["failed_ids"], ["evt-04"])
         self.assertEqual(r["completed"], 11)
         self.assertTrue(r["grading"][4]["flow_ok"])
         code, r, fake = self.replay(responses([3]))
-        self.assertEqual((code, r["completed"], fake.call_count), (0, 12, 2))
-        self.assertEqual(r["recorded_tokens"]["total_tokens"], 440)
+        self.assertEqual((code, r["completed"], fake.call_count), (0, 12, 1))
+        self.assertEqual(r["recorded_tokens"]["total_tokens"], 220)
 
     def test_first_wrong_proposal_is_retained_after_correction(self):
         bad = args(3)
@@ -95,7 +92,6 @@ class Adapter(unittest.TestCase):
             Models,
             "generate_content",
             side_effect=[
-                reply("read_context", {}),
                 reply("submit_assessment", bad),
                 *responses([3]),
             ],
