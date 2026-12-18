@@ -17,6 +17,7 @@ pin = hashlib.sha256((root / "engine/requirements-lock.txt").read_bytes()).hexdi
 
 def setup():
     commands = {
+        "--context046": ["evaluation/experiments/context_046.py", "--run"],
         "--recruitment": ["evaluate_044.py", "--qwen"],
         "--recruitment045": ["evaluate_045.py", "--qwen"],
         "--selective045": ["evaluate_045.py", "--selective"],
