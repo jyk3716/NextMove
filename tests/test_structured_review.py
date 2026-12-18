@@ -93,3 +93,56 @@ class Structured(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     review.review(case["item"], case["profile"], "mock")
                 send.assert_called_once()
+
+    def test_structured_route_retains_existing_checklist_and_approval(self):
+        import http.client
+        import tempfile
+        import threading
+        from pathlib import Path
+
+        from service import app
+
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        server = app.serve(Path(folder) / "demo.db")
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        item = server.db.action("demo")["items"][0]
+        self.assertTrue(item["artifact"])
+        draft = {
+            **self.proposal("R01"),
+            "failed_rules": ["extra"],
+            "checklist": ["external"],
+        }
+        conn = http.client.HTTPConnection(*server.server_address, timeout=4)
+        self.addCleanup(conn.close)
+        with (
+            patch.object(app.agent, "available", return_value="mock"),
+            patch.object(app.agent, "review", side_effect=AssertionError),
+            patch.object(review, "review", return_value=draft) as model,
+        ):
+            conn.request(
+                "POST",
+                "/api",
+                json.dumps(
+                    {
+                        "space": "demo",
+                        "op": "review",
+                        "data": {
+                            "format": "structured",
+                            "stamp": item["stamp"],
+                            "id": item["id"],
+                        },
+                    }
+                ),
+                {"Content-Type": "application/json", "X-NextMove": server.secret},
+            )
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            saved = json.loads(response.read())["items"][0]
+            model.assert_called_once()
+        self.assertEqual(saved["ai"]["format"], "structured")
+        self.assertEqual(saved["ai"]["source"], "retained")
+        self.assertIn("failed_rules", saved["ai"]["guard"]["flags"])
+        for k in ("artifact", "stamp", "decision", "approval", "done"):
+            self.assertEqual(saved[k], item[k])

@@ -104,3 +104,21 @@ class PairedReview(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             ex.run(live=True, folder=self.folder)
         self.send.assert_not_called()
+
+    def test_replay_audit_distinguishes_ambiguous_and_errors(self):
+        rows = []
+        for key in self.cases:
+            rows.append(
+                {
+                    "id": key,
+                    "result": {
+                        "correct": key != "R11",
+                        "guard": {"blocked": key in {"R02", "R08", "R09"}},
+                    },
+                }
+            )
+        result = ex.audit_guard.audit(rows, self.cases, "E14")
+        self.assertEqual(result["ambiguous"], ["R12"])
+        self.assertEqual(result["blocked_clean"], ["R02"])
+        self.assertEqual(result["blocked_checklist"], ["R02"])
+        self.assertEqual(result["wrong_pass"], ["R10", "R11"])
