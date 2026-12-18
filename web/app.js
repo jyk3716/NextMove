@@ -809,7 +809,8 @@ function editor(a) {
       e(a?.source) +
       '</textarea></label><div class="formrow">' +
       btn("parse", "키워드로 채우기", "wand-sparkles", "soft small") +
-      (online ? btn("extract", "Qwen3로 채우기", "bot", "outline small") : "") +
+      (online ? btn("selective", "필요할 때만 AI", "bot", "outline small") +
+        btn("extract", "Qwen3로 채우기", "", "outline small") : "") +
       '</div><small id="parsed" role="status">' +
       (online ? "AI 초안은 원문 2,400자까지 로컬 Ollama로 보내요. " : "") +
       '자동 추출 후 직접 수정할 수 있어요.</small><label>공고명<input name="title" required maxlength="100" placeholder="예시 · AI 에이전트 해커톤" value="' +
@@ -835,7 +836,7 @@ function editor(a) {
         ? '<p class="note">공고를 변경하면 승인된 앱 일정을 취소합니다.</p>'
         : "") +
       '<label class="todo"><input type="checkbox" name="auto" ' +
-      (online ? "checked" : "disabled") +
+      (online ? "" : "disabled") +
       ">" +
       (online
         ? "저장 후 로컬 Qwen3로 추가 검토"
@@ -845,7 +846,7 @@ function editor(a) {
     true,
   );
 }
-async function draftForm(b, ai) {
+async function draftForm(b, ai, selective = false) {
   const form = $("#form"),
     f = form.elements,
     source = f.source.value.trim();
@@ -856,18 +857,18 @@ async function draftForm(b, ai) {
     );
   const before = JSON.stringify([...new FormData(form)]);
   const toggles = [
-    ...form.querySelectorAll('[data-act="parse"],[data-act="extract"]'),
+    ...form.querySelectorAll('[data-act="parse"],[data-act="selective"],[data-act="extract"]'),
   ];
   toggles.forEach((el) => (el.disabled = true));
   const prev = b.innerHTML;
   b.textContent = ai ? "Qwen3 분석 중…" : "마감 확인 중…";
   $("#formError").textContent = "";
   try {
-    const result = await api(ai ? "extract" : "deadline", { source });
+    const result = await api(selective ? "selective" : ai ? "extract" : "deadline", { source });
     if (!modal.open || form !== $("#form")) return;
     if (before !== JSON.stringify([...new FormData(form)]))
       throw Error("입력값이 바뀌어 초안을 적용하지 않았어요.");
-    parse(ai ? result : null, ai ? result.deadline_info : result);
+    parse(result.deadline_info ? result : null, result.deadline_info || result);
   } finally {
     toggles.forEach((el) => (el.disabled = false));
     b.innerHTML = prev;
@@ -1038,6 +1039,7 @@ async function action(b) {
     );
   if (op === "profile") return conditions();
   if (op === "add" || op === "edit") return editor(op === "edit" ? a : null);
+  if (op === "selective") return draftForm(b, false, true);
   if (op === "parse") return draftForm(b, false);
   if (op === "extract") return draftForm(b, true);
   if (op === "help") return help();

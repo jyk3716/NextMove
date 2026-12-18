@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
 import agent
 from deadlines import resolve
-from extraction import classify
+from extraction import classify, selection_reason
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -122,14 +122,21 @@ class Handler(BaseHTTPRequestHandler):
                 a = find(s, data["id"])
                 ensure(a["stamp"] == data["stamp"], "최신 일정을 다시 선택하세요.")
                 return self.send(200, ics(a), "text/calendar; charset=utf-8", True)
-            if op in ("extract", "deadline"):
+            if op in ("extract", "deadline", "selective"):
                 from board import txt
 
                 source = txt(data["source"], 20000, True, True)
-                if op == "deadline":
-                    return self.send(
-                        200, dict(resolve(source), fields=classify(source))
-                    )
+                if op != "extract":
+                    fields = classify(source)
+                    reason = selection_reason(source, fields)
+                    if op == "deadline" or not reason:
+                        if op == "selective":
+                            fields["notices"].append(
+                                "Qwen3 호출 생략 · 원문 2,400자 초과"
+                                if len(source) > 2400
+                                else "Qwen3 호출 생략"
+                            )
+                        return self.send(200, dict(resolve(source), fields=fields))
                 ensure(
                     len(source) <= 2400,
                     "AI 초안은 2,400자까지 가능해요. 핵심 부분을 붙여 넣거나 키워드로 채우세요.",
@@ -149,6 +156,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise Bad(
                             "초안을 만들지 못했어요. 키워드로 채우거나 직접 입력하세요."
                         ) from exc
+                    if op == "selective":
+                        draft["notices"].append("선택 호출 · " + reason)
                     return self.send(200, draft)
                 finally:
                     agent.busy.release()

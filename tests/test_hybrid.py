@@ -1,6 +1,6 @@
 import unittest
 import agent, board
-from extraction import classify, conflicts
+from extraction import classify, conflicts, selection_reason
 
 
 class HybridTests(unittest.TestCase):
@@ -35,6 +35,15 @@ class HybridTests(unittest.TestCase):
             out = classify(source, draft)
             self.assertEqual(out["topics"], active)
             self.assertEqual(out["topic_suggestions"], suggestions)
+
+    def test_selective(self):
+        for src, use in [
+            ("웹 개발 미출품작", False),
+            ("기획 공모전", True),
+            ("일반 KDT 백엔드 교육", True),
+            ("가" * 2401, False),
+        ]:
+            self.assertEqual(bool(selection_reason(src, classify(src))), use)
 
     def test_wrong_quote(self):
         d = dict(

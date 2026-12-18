@@ -181,3 +181,14 @@ def classify(source, draft=None):
         **explicit,
         notices=flags,
     )
+
+
+def selection_reason(source, fields):
+    """Decide before inference. Never send a profile, answer or label."""
+    if len(source) > 2400:
+        return ""
+    if fields["topics"] == ["other"]:
+        return "활동 분야 후보 확인"
+    if fields["kind"] != "non_kdt" and "other_unknown" in fields["rules"]:
+        return "수강 제한 근거 확인"
+    return ""
