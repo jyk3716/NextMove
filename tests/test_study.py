@@ -80,6 +80,25 @@ class StudyTests(unittest.TestCase):
             "other_unknown", classify("재학생 또는 졸업자. 전일 근무")["rules"]
         )
 
+    def test_explicit_leave_exclusion(self):
+        item = classify("학부 재학생 모집. 휴학생은 제외한다.")
+        self.assertEqual(item["study_options"], "")
+        self.assertEqual(set(item["rules"]), {"undergraduate", "other_unknown"})
+
+    def test_keep_other_restrictions(self):
+        for src in (
+            "한빛대 재학생 또는 휴학생",
+            "한빛대 재·휴학생",
+            "한빛대 재학생(휴학생 포함)",
+        ):
+            self.assertEqual(classify(src)["schools"], "한빛대")
+        self.update(
+            education="student", expected_graduation="yes", graduation_month="2027-08"
+        )
+        item = self.save("웹 개발 2027년 2월 졸업예정자 대상")
+        self.assertEqual((item["grad_from"], item["grad_to"]), ("2027-02", "2027-02"))
+        self.assertEqual(item["decision"], "SILENT")
+
     def test_unknown_or_denied(self):
         self.assertEqual(
             study_match(

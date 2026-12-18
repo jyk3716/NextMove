@@ -1,6 +1,7 @@
 """Conservative form suggestions shared by keyword and local model drafts."""
 
 import re
+from itertools import pairwise
 
 TOPICS = {
     "ai_agent": r"에이전트|(?<![a-z])agents?(?![a-z])|langchain",
@@ -52,6 +53,10 @@ def study_options(text):
     text = re.sub(r"재\s*(?:\(휴\)|[·/ㆍ]휴)학생", "재학생·휴학생", text)
     text = re.sub(r"졸업\s*\(예정\)자", "졸업자 또는 졸업예정자", text)
     text = re.sub(r"재학생\s*\(?휴학생\s*포함\)?", "재학생·휴학생", text)
+    if "재학생" in text:
+        # An explicit exclusion of students on leave cannot expand the list.
+        # The independent exception flag in evidence_rules remains in force.
+        text = re.sub(r"휴학생(?:은|을)?\s*제외", "", text)
     matches = list(STUDY_TOKEN.finditer(text))
     if not matches:
         return "", False
@@ -61,8 +66,7 @@ def study_options(text):
     ):
         return "", True
     if any(
-        not STUDY_SEP.fullmatch(text[a.end() : b.start()])
-        for a, b in zip(matches, matches[1:])
+        not STUDY_SEP.fullmatch(text[a.end() : b.start()]) for a, b in pairwise(matches)
     ):
         return "", True
     if re.search(r"(?:또는|혹은)\s*$", text[: matches[0].start()]) or re.match(
@@ -176,6 +180,35 @@ def classify(source, draft=None):
     explicit = personal(source)
     options, ambiguous = study_options(source)
     academic_fields["study_options"] = options
+    if options:
+        # Keep a school restriction in front of an alternative list, e.g.
+        # "한빛대 재학생 또는 휴학생". Never infer a second school from the list.
+        label = (
+            r"(?:재(?:\(휴\)|[·/ㆍ]휴)학생|졸업\(예정\)자|" + STUDY_TOKEN.pattern + ")"
+        )
+        school_text = re.sub(
+            label
+            + "(?:"
+            + STUDY_SEP.pattern
+            + label
+            + ")*"
+            + r"(?:\s*\(휴학생\s*포함\))?",
+            "재학생",
+            source,
+        )
+        normalized = academic(school_text)
+        for key in ("schools", "department"):
+            academic_fields[key] = academic_fields[key] or normalized[key]
+        if not academic_fields["grad_from"]:
+            months = set(re.findall(MONTH + r"\s*졸업", source))
+            if len(months) == 1 and len(re.findall(MONTH, source)) == 1:
+                year, month = months.pop()
+                academic_fields.update(
+                    grad_from=f"{year}-{int(month):02}",
+                    grad_to=f"{year}-{int(month):02}",
+                )
+            elif months:
+                ambiguous = True
     free = bool(re.search(CARD_FREE, source))
     kind = "non_kdt"
     if re.search(
@@ -189,6 +222,7 @@ def classify(source, draft=None):
     topics = [k for k, pat in TOPICS.items() if re.search(pat, source, re.IGNORECASE)]
     rules = evidence_rules(source)
     if ambiguous:
+        options = academic_fields["study_options"] = ""
         rules.difference_update({"undergraduate", "graduated"})
         rules.add("other_unknown")
     if options:
