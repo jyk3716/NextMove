@@ -1,0 +1,51 @@
+name: Publish NextMove v0.4.5
+on:
+  push:
+    branches: ['release/v0.4.5-14938dd']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm the release commit and publish the annotated pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: 14938dd1ae61b05a90e67351a9cbdda247e73695
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
+          test "$(gh api "$repo/git/matching-refs/tags/v0.4.5" --jq length)" = 0
+          tag=$(gh api -X POST "$repo/git/tags" -f tag=v0.4.5 -f message="NextMove v0.4.5" -f object="$TARGET" -f type=commit --jq .sha)
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.4.5 -f sha="$tag" --silent
+          test "$(gh api "$repo/git/tags/$tag" --jq .object.sha)" = "$TARGET"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## 개발 배경
+          실제 공고 평가에서 추천 대상 세 건이 모두 보류됐습니다. 필요한 자격만 확인하는 흐름을 만들고, 로컬 모델의 추출·판단 비용을 나눠 측정했습니다.
+          
+          ## 주요 변경 사항
+          - 재학·휴학과 졸업예정 여부를 분리하고 복수 허용 학적을 대조합니다.
+          - 성인·국민 여부는 필요한 공고에서 확인해 재사용합니다. 연령 범위·미출품·참여 일정은 공고별로 확인합니다.
+          - 모델만 제안한 분야는 검토 후보로 표시합니다. 선택 추출과 별도 검토를 지원하고 단계별 시간을 기록합니다.
+          
+          ## 검증 결과
+          - 테스트 141개와 별도 마감 검사 3건 통과. recruitment-kr v1.0.0에서 마감 13/14 일치, 모호한 마감 6/6 보류, 분야 일치 20/20입니다.
+          - 행동 일치는 확장 프로필 9/14, 공통 가상 답변까지 12/14, 개별 가상 답변까지 14/14입니다. 확인된 별도 입력에서 독립 모델 제안은 10/14였습니다.
+          - 전체 추출 20회 388.85초, 선택 추출 7회 100.22초, 독립 판단 14회 290.46초였습니다. 두 추출 방식의 행동은 같았습니다.
+          
+          ## 알려진 한계
+          같은 회귀 표본을 한 번씩 측정했습니다. 추가 답변이 없으면 기대 추천 3건을 모두 보류합니다. 자격 집합은 전체 18/20, 선택 16/20입니다. 호출 순서와 초기 상태가 달라 속도 차이의 원인은 추가 검증이 필요합니다. 안정화 기준 엔진은 v0.4.2입니다.
+          
+          ## 실행 방법
+          Source code (zip)을 풀고 Windows에서 START_BASIC.cmd로 시작하세요. CHECK_045.cmd는 저장 응답을 재생합니다. SELECT_045.cmd와 VERIFY_045.cmd는 로컬 Ollama의 qwen3:4b로 각각 7회, 최대 34회 호출합니다. 평가에 개인 DB를 사용하지 않습니다.
+          
+          ## 관련 기록
+          [실험 일지 E14](https://github.com/jyk3716/NextMove/blob/v0.4.5/docs/DEVELOPMENT_LOG.md) · [평가 결과](https://github.com/jyk3716/NextMove/blob/v0.4.5/docs/EVALUATION.md#verify-045) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.4.5/CHANGELOG.md) · [v0.4.4와 비교](https://github.com/jyk3716/NextMove/compare/v0.4.4...v0.4.5)
+          NOTES
+          gh release create v0.4.5 --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title 'NextMove v0.4.5 · 학적·참여 요건 확인과 선택 추출 성능 평가' --notes-file "$RUNNER_TEMP/notes.md"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
