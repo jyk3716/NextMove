@@ -4,6 +4,7 @@ let reportCache = [],
   reportIndex = 0,
   reportSeq = 0;
 const reportLabels = (d) =>
+  d.experiment === "E20" ? (d.mode === "offline" ? "공고별 질문 검사" : "원문 근거 탐색") :
   d.experiment === "E19" ? (d.mode === "offline" ? "정상 차단 재생" : "구조화 검토 비교") :
   d.experiment === "E17" ? (d.mode === "offline" ? "근거 검사 재생" : "근거 반복 실측") :
   recruitmentRun(d) ? (d.mode === "replay" ? "실제 공고 재생" : "실제 공고 실측") :
@@ -547,10 +548,43 @@ function structuredView(d) {
     rTable(["공고","기대","A 제안","B 제안","정책","B 근거","B 검토","상세"],details) + "</section>";
 }
 
+function evidenceView(d) {
+  const live = d.mode === "local_qwen";
+  const ids = ["R04", "R05", "R07", "R13", "R14"];
+  if (d.version !== "0.4.9" || d.complete !== true || d.limit !== 5 ||
+      !["local_qwen","offline"].includes(d.mode) || d.calls !== (live ? 5 : 0) ||
+      !Array.isArray(d.rows) || d.rows.length !== 5 || d.summary.target_count !== 8 ||
+      d.rows.some((r,i)=>r.id !== ids[i] || !r.rule || (live && !r.model))) throw Error();
+  const names = new Map(Object.entries({schedule:"일정", career:"경력", course:"수업 이수",
+    experience:"프로젝트 경험", proof:"증빙", school_scope:"학교 범위", residence:"거주지", repeat:"재참여"}));
+  const list = keys => keys.map(k=>names.get(k) || "기타").join(" · ") || "없음";
+  const score = (label,s)=>[label,e(s.matched)+"/8",e(s.missing),e(s.extra),e(s.exact)+"/5"];
+  const summary = [score("규칙",d.summary.rule)];
+  if (live) summary.push(score("Qwen3",d.summary.model),score("합집합",d.summary.combined));
+  const quote = (hits) => Object.entries(hits).map(([k,v])=>"<p>"+list([k])+" · "+e(v)+"</p>").join("") || "없음";
+  const details = d.rows.map(r=>{
+    const h = r.hypothetical;
+    return [e(r.id),list(d.targets[r.id]),list(Object.keys(r.rule_hits)),
+      live ? list(Object.keys(r.model_hits)) : "미실측",
+      e([h.unknown.decision,h.no.decision,h.yes.decision].join(" / ")),
+      "<details><summary>원문 보기</summary><b>규칙</b>"+quote(r.rule_hits)+
+      (live ? "<b>모델</b>"+quote(r.model_hits)+"<p>검사 제외 "+e(r.rejected.length)+"건</p>" : "")+"</details>"];
+  });
+  const note = live ? "모델로 추가 발견한 기준 항목 "+e(d.summary.new_matches)+"건 · 제외 후보 "+
+      e(d.summary.rejected)+"건 · 요청 합계 "+(Number(d.summary.timing.request_ms)/1000).toFixed(2)+"초" :
+      "모델 호출 0회 · VERIFY_049.cmd로 공고 5건의 원문 근거를 탐색할 수 있어요.";
+  return '<section class="panel rBlock"><h2>보류 공고 5건 · 확인할 조건 찾기</h2><p>'+note+'</p>'+
+    rTable(["방식","기준 범주 적중","누락","추가","공고별 집합 일치"],summary)+
+    "<p>질문 범주를 채점합니다. 원문에 등장해도 필수 요건인지는 직접 확인해야 해요.</p></section>"+
+    '<section class="panel rBlock"><h2>공고별 근거와 가상 답변</h2>'+
+    rTable(["공고","기준","규칙","모델","미확인 / 불충족 / 모두 충족","인용"],details)+
+    "<p>가상 답변은 정책 분기 검사예요. 실제 자격이나 모델 판단 정확도를 뜻하지 않아요.</p></section>";
+}
+
 function drawReports(area) {
   const current = reportCache[reportIndex],
     d = current.data;
-  const content = d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
+  const content = d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
   area.innerHTML =
     '<div class="reports"><div class="rBar"><select aria-label="평가 기록" id="reportSelect">' +
     reportCache
@@ -637,7 +671,8 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (d.experiment === "E19") structuredView(d);
+      if (d.experiment === "E20") evidenceView(d);
+      else if (d.experiment === "E19") structuredView(d);
       else if (d.experiment === "E17") guardView(d);
       else if (!["0.4.0", "0.4.1", "0.4.2", "0.4.4", "0.4.5", "0.4.6"].includes(d.version)) throw Error();
       else if (recruitmentRun(d)) recruitmentView(d);
@@ -664,7 +699,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });
