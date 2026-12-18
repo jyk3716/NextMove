@@ -108,7 +108,11 @@ def assess(profile, event, raw, faq, prior, a, *, additional_checks=None):
         kinds.add(kind)
         field, expected = RULES[kind]
         if field is None:
-            if kind != "no_training_restriction":
+            # Only host-supplied comparisons may replace a placeholder.
+            resolved = kind in ("other_unknown", "prior_training_unknown") and kind in (
+                additional_checks or {}
+            )
+            if kind != "no_training_restriction" and not resolved:
                 reasons.append(("UNKNOWN", kind))
         else:
             actual = profile.get(field)
@@ -122,6 +126,9 @@ def assess(profile, event, raw, faq, prior, a, *, additional_checks=None):
             reasons.append(("INELIGIBLE", key))
         elif status != "충족":
             reasons.append(("UNKNOWN", key))
+    # Generic user confirmation cannot establish the funding-specific rule.
+    if (additional_checks or {}).get("other_unknown") == "충족":
+        kinds.discard("other_unknown")
     # Prevent missing eligibility checks for the funded-course types used in this PoC.
     if a["program_type"] == "regular_kdt" and not kinds.intersection(
         {"regular_unused", "no_training_restriction", "other_unknown"}

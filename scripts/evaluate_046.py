@@ -45,6 +45,7 @@ FIELDS = ("kind", "topics", "rules")
 SOURCE_FILES = (
     "service/agent.py",
     "service/board.py",
+    "service/clarify.py",
     "service/eligibility.py",
     "service/extraction.py",
     "service/deadlines.py",

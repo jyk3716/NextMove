@@ -19,7 +19,9 @@ from service.evaluation import save, signature
 VERSION = "0.4.6"
 REFERENCE_ENGINE = "857f6fb25f03866716fc99be931bf9a65f841ead362a433f311cb83bcd5d5f89"
 # Service B. E15 reproduces legacy contexts only on its own transport.
-ENGINE = "eec4d399cfd79247adc6375e47e1e1dac5e2b0a1eea0016fa5dcdf3bffe0cd7e"
+ENGINE_046 = "eec4d399cfd79247adc6375e47e1e1dac5e2b0a1eea0016fa5dcdf3bffe0cd7e"
+# E20 adds user-confirmed notice answers. Original request hashes stay pinned.
+ENGINE = "efc8e5ad36af9aa9028c3dd5a2a23432f932a37ea40cc5aab9d7f8dac218a220"
 # Request hashes only, from the verified E14 run. No personal or raw model data.
 REVIEW_HASH = {
     "R03": "1e87cd9511c28fa3d040fbbdf3f5ef9b51a394c16f42de8b4dcf27f307ee16c9",

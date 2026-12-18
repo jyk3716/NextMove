@@ -1,6 +1,6 @@
 """NextMove local service. SQLite transactions protect versioned decisions and approvals."""
 
-from service import eligibility
+from service import clarify, eligibility
 from service.extraction import conflicts
 import copy
 import json
@@ -197,6 +197,9 @@ def build(a):
         "활동 내용: " + ", ".join(a["topics"]),
         "제출물: " + ", ".join(a["docs"]),
     ]
+    for key, state in clarify.statuses(a).items():
+        label = "추가 자격" if key == "other_unknown" else "기수강자 재참여"
+        quotes[1] = quotes[1].replace(LABELS[key], label + " " + state)
     raw = "\n".join(["# " + a["title"], "기관: " + a["org"], *quotes])
     facts = dict(
         program_type=a["kind"],
@@ -249,6 +252,7 @@ def evaluate(s, a, now, old=None):
         id=token(), notice_id=a["id"], applied=a["applied"], at=now.isoformat()
     )
     extra = eligibility.compare(p, a)
+    extra.update(clarify.statuses(a))
     r = assess(p, event, raw, "", prior, assessment, additional_checks=extra)
     if old and old["approval"] == "approved":
         log(
@@ -266,6 +270,13 @@ def evaluate(s, a, now, old=None):
             c[kind] = "미확인"
     r["condition_checks"] = c
     message = verified_message(r)
+    if r["reason"] in ("ELIGIBILITY_CONFLICT", "LOST_ELIGIBILITY"):
+        for key, label in (
+            ("other_unknown", "추가 지원 조건"),
+            ("prior_training_unknown", "기수강자 재참여 조건"),
+        ):
+            if c.get(key) == "불충족":
+                message += " " + label + "을 충족하지 않아요."
     if p["training"] == "started":
         message = message.replace(
             "이미 수료한 이력이 있어요.", "수료하지 않았어도 수강 이력이 있어요."
@@ -429,16 +440,37 @@ def mutate(s, op, data, now, space):
         s["profile"] = {**updated, "version": p["version"] + int(affects)}
         if affects:
             for item in s["items"]:
+                if (
+                    item["applied"]
+                    and item.get("answers")
+                    and changed - {"goals", "preferences", "adult", "citizen"}
+                ):
+                    item.pop("answers", None)
                 if not expired(item, now) and not item["applied"]:
                     # Recording a fact about one notice must not cancel an
                     # approved schedule for another one with no such condition.
-                    if changed <= set(eligibility.PROFILE_CHECKS.values()) | {
-                        "expected_graduation"
-                    } and eligibility.compare(p, item) == eligibility.compare(
-                        updated, item
+                    if (
+                        changed
+                        <= set(eligibility.PROFILE_CHECKS.values())
+                        | {"expected_graduation"}
+                        and not (
+                            item.get("answers") and "expected_graduation" in changed
+                        )
+                        and eligibility.compare(p, item)
+                        == eligibility.compare(updated, item)
                     ):
                         continue
                     previous = copy.deepcopy(item)
+                    if changed & {
+                        "school",
+                        "education",
+                        "graduation_month",
+                        "expected_graduation",
+                        "training",
+                        "advanced_kdt_used",
+                        "card_holder",
+                    }:
+                        item.pop("answers", None)
                     if (
                         updated["school"] != p.get("school", "")
                         or updated["education"] != p["education"]
@@ -463,6 +495,8 @@ def mutate(s, op, data, now, space):
             old = copy.deepcopy(original)
             if all(f[k] == original.get(k, "") for k in f):
                 return old["id"]
+            # Never carry additional confirmations across edits to the notice.
+            original.pop("answers", None)
             original.update(f)
             a = original
             if build(old) == build(a) or fingerprint(build(old)[0]) == fingerprint(
@@ -497,7 +531,25 @@ def mutate(s, op, data, now, space):
         evaluate(s, a, now, old)
         return a["id"]
     a = find(s, data["id"])
-    if op == "star":
+    if op == "clarify":
+        if a["stamp"] != data["stamp"] or expired(a, now) or a["applied"]:
+            raise Conflict("공고가 변경됐거나 지금은 답변을 저장할 수 없어요.")
+        ensure(
+            a["decision"] == "DEFER"
+            or a.get("answers")
+            or any(a.get(k) for k in clarify.LOCAL),
+            "확인할 조건이 없어요.",
+        )
+        old = copy.deepcopy(a)
+        clarify.update(a, data["answers"])
+        if old == a:
+            return a["id"]
+        if build(old) == build(a):
+            a.update(stamp=token(), updated=now.isoformat(), ai=None)
+        else:
+            evaluate(s, a, now, old)
+        log(s, a, "공고별 지원 요건 답변 변경", now)
+    elif op == "star":
         a["saved"] = not a["saved"]
     elif op == "check":
         v = data["doc"]
