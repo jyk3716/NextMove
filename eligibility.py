@@ -5,7 +5,14 @@ import re
 # Name the checks rather than storing a birth date, passport or work sample.
 PROFILE_CHECKS = {"adult_only": "adult", "citizen_only": "citizen"}
 ANSWERS = ("age_range", "unpublished", "attendance")
+STUDY = {
+    "student": "재학생",
+    "leave": "휴학생",
+    "expected": "졸업예정자",
+    "graduate": "기졸업자",
+}
 LABELS = {
+    "study_options": "허용 학적",
     "adult_only": "성인 요건",
     "citizen_only": "대한민국 국민 요건",
     "age_range": "공고의 연령·청년 요건",
@@ -17,8 +24,14 @@ LABELS = {
     "nomination": "학교 추천",
 }
 STATUS = {"yes": "충족", "no": "불충족", "unknown": "미확인"}
-PROFILE = ("school", "graduation_month", *PROFILE_CHECKS.values())
+PROFILE = (
+    "expected_graduation",
+    "school",
+    "graduation_month",
+    *PROFILE_CHECKS.values(),
+)
 OFFER = (
+    "study_options",
     "schools",
     "grad_from",
     "grad_to",
@@ -39,6 +52,12 @@ def normalize(data, keys, txt, ensure):
                 re.fullmatch(r"(?:19|20|21)[0-9]{2}-(?:0[1-9]|1[0-2])", v),
                 "졸업월을 YYYY-MM 형식으로 입력하세요.",
             )
+        elif key == "study_options":
+            choices = set(v.split(","))
+            ensure(choices <= STUDY.keys(), "허용 학적을 확인하세요.")
+            out[key] = ",".join(k for k in STUDY if k in choices)
+        elif key == "expected_graduation":
+            ensure(v in STATUS, "졸업예정 여부를 확인하세요.")
         elif key in PROFILE_CHECKS:
             ensure(v == "required", "공고의 필수 요건을 확인하세요.")
         elif key in ("department", "nomination", *ANSWERS, *PROFILE_CHECKS.values()):
@@ -64,8 +83,29 @@ def school_key(s):
     return re.sub("대학교$", "대", "".join(s.split()))
 
 
+def study_match(p, options):
+    # An upcoming graduation is compatible with enrolment. A target month
+    # alone cannot establish that the person qualifies as a graduating student.
+    education = p.get("education", "unknown")
+    if education in options:
+        return "충족"
+    if "expected" in options and education != "graduate":
+        answer = p.get("expected_graduation")
+        if answer == "yes":
+            return "충족"
+        if answer not in ("no",):
+            return "미확인"
+    if education == "unknown" and options - {"expected"}:
+        return "미확인"
+    if education == "other" and "leave" in options:
+        return "미확인"  # older profiles combined leave with other
+    return "불충족"
+
+
 def compare(p, item):
     checks = {}
+    if item.get("study_options"):
+        checks["study_options"] = study_match(p, set(item["study_options"].split(",")))
     if item.get("schools"):
         allowed = {school_key(s) for s in item["schools"].split(",")}
         checks["school_only"] = (
@@ -92,6 +132,11 @@ def compare(p, item):
 
 def describe(item):
     parts = []
+    if item.get("study_options"):
+        parts.append(
+            "허용 학적 "
+            + " 또는 ".join(STUDY[k] for k in item["study_options"].split(","))
+        )
     if item.get("schools"):
         parts.append("대상 대학 " + item["schools"])
     if item.get("grad_from") or item.get("grad_to"):

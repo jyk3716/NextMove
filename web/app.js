@@ -71,6 +71,13 @@ const rules = {
   other_unknown: "추가 자격 확인 필요",
   no_training_restriction: "별도 수강 제한 없음",
 };
+const studyLabels = {student:"재학생", leave:"휴학생", expected:"졸업예정자", graduate:"기졸업자"};
+function allowedStudy(a) {
+  if (a?.study_options) return a.study_options.split(",");
+  if (a?.rules.includes("undergraduate")) return ["student"];
+  if (a?.rules.includes("graduated")) return ["graduate"];
+  return [];
+}
 const personalLabels = {
   adult_only: "성인 요건", citizen_only: "대한민국 국민 요건",
   age_range: "공고의 연령·청년 요건", unpublished: "미출품 요건", attendance: "필수 일정 참여",
@@ -458,7 +465,7 @@ function detail(a) {
               : "circle-minus",
           16,
         ) +
-        e(rules[k] || personalLabels[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
+        e(k === "study_options" ? allowedStudy(a).map(x => studyLabels[x]).join(" 또는 ") : rules[k] || personalLabels[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
         '<b class="' +
         (v === "충족" ? "ok" : "no") +
         '">' +
@@ -732,12 +739,15 @@ function conditions() {
       opts(
         {
           student: "재학생",
+          leave: "휴학생",
           graduate: "기졸업자",
-          other: "휴학 등 기타",
+          other: "기타",
           unknown: "미확인",
         },
         p.education,
       ) +
+      '</select></label><label>졸업예정자 해당 여부<select name="expected_graduation">' +
+      opts({"":"미확인",yes:"예",no:"아니요"}, p.expected_graduation || "") +
       '</select></label><label>일반 KDT 이력<select name="training">' +
       opts(
         {
@@ -776,10 +786,19 @@ function conditions() {
       '</select></label><p class="note">판단 조건을 변경하면 미지원 공고를 다시 판정하고 해당 공고의 앱 일정을 취소해요. 외부에 저장한 일정은 직접 수정해야 해요.</p>',
     "설정 저장",
   );
+  const f = $("#form").elements;
+  function graduation() {
+    f.expected_graduation.disabled = f.education.value === "graduate";
+    if (f.expected_graduation.disabled) f.expected_graduation.value = "";
+  }
+  f.education.addEventListener("change", graduation);
+  graduation();
 }
 function extraConditions(a) {
   const status = {"":"해당 없음", unknown:"확인 필요",yes:"충족",no:"불충족"};
   return '<fieldset><legend>학교·졸업 요건</legend>' +
+    '<small>허용 학적을 모두 고르세요. 하나만 맞아도 됩니다. 재학과 졸업예정이 모두 필수라면 추가 자격 확인 필요를 유지하세요.</small>' +
+    chips("study_options", studyLabels, allowedStudy(a)) +
     '<small>공고에서 제한한 항목만 입력하세요. 대학명은 프로필과 같은 표기로 입력하세요. 학과·추천은 공고별로 확인한 결과를 선택하세요.</small>' +
     '<label>대상 대학<input name="schools" maxlength="400" placeholder="여러 대학은 쉼표로 구분" value="' + e(a?.schools || "") + '"></label>' +
     '<div class="pair"><label>졸업월 시작<input name="grad_from" type="month" placeholder="YYYY-MM" value="' + e(a?.grad_from || "") + '"></label>' +
@@ -826,7 +845,7 @@ function editor(a) {
       "</select></label><fieldset><legend>활동 분야</legend>" +
       chips("topics", topics, a?.topics || []) +
       "</fieldset><fieldset><legend>공고에 명시된 지원 조건</legend>" +
-      chips("rules", rules, a?.rules || ["other_unknown"]) +
+      chips("rules", Object.fromEntries(Object.entries(rules).filter(([k]) => !["undergraduate","graduated"].includes(k))), a?.rules || ["other_unknown"]) +
       '<small>확실하지 않은 조건은 ‘추가 자격 확인 필요’를 선택하세요. 심화 과정은 일반 수료와 심화 미수강 조건을 각각 확인하세요.</small></fieldset>' +
       extraConditions(a) + personalConditions(a) +
       '<label>제출물·준비할 일 <small>한 줄에 하나씩, 최대 12개</small><textarea name="docs" required rows="2" placeholder="참가 신청서&#10;프로젝트 기획서">' +
@@ -914,6 +933,8 @@ function parse(draft, deadline) {
   const suggested = draft || deadline.fields;
   for (const key of ["kind", "schools", "grad_from", "grad_to", "department", "nomination", ...Object.keys(personalLabels)])
     f[key].value = suggested[key];
+  const study = allowedStudy(suggested);
+  $$("[name=study_options]").forEach(el => el.checked = study.includes(el.value));
   for (const name of ["topics", "rules"])
     $$("[name=" + name + "]").forEach(
       (el) => (el.checked = suggested[name].includes(el.value)),
@@ -1201,6 +1222,11 @@ modal.addEventListener("submit", async (ev) => {
     if (pending === "save") {
       v.id = edit?.id;
       v.rules = f.getAll("rules");
+      v.study_options = f.getAll("study_options").join(",");
+      if (["student", "graduate"].includes(v.study_options)) {
+        v.rules.push(v.study_options === "student" ? "undergraduate" : "graduated");
+        v.study_options = "";
+      }
       v.topics = f.getAll("topics");
       v.docs = v.docs
         .split("\n")
@@ -1213,6 +1239,7 @@ modal.addEventListener("submit", async (ev) => {
         name: v.name,
         training: v.training,
         education: v.education,
+        expected_graduation: v.expected_graduation || "",
         school: v.school,
         adult: v.adult,
         citizen: v.citizen,

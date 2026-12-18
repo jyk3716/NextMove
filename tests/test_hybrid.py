@@ -62,7 +62,9 @@ class HybridTests(unittest.TestCase):
         self.assertTrue(x["notices"])
 
     def test_alternatives(self):
-        self.assertEqual(classify("재학생 또는 졸업자")["rules"], ["other_unknown"])
+        self.assertEqual(
+            classify("재학생 또는 졸업자")["study_options"], "graduate,student"
+        )
         self.assertTrue(conflicts(["regular_unused", "regular_completed"]))
         self.assertFalse(conflicts(classify("재학생 및 기졸업자만")["rules"]))
 

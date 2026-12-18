@@ -53,7 +53,7 @@ ACTIONS = {
 }
 ACTIVE = ("RECOMMEND", "UPDATE")
 BOOLS = ("advanced_kdt_used", "card_holder")
-EDUCATION = {"student", "graduate", "other", "unknown"}
+EDUCATION = {"student", "leave", "graduate", "other", "unknown"}
 TRAINING = {"completed", "started", "unused", "unknown"}
 FORMAT = "%Y-%m-%d %H:%M KST"
 
@@ -110,6 +110,8 @@ def profile(data):
     )
     p.update(eligibility.normalize(data, eligibility.PROFILE, txt, ensure))
     p.update(education=data["education"], training=data["training"])
+    if p["education"] == "graduate":
+        p["expected_graduation"] = ""
     for k in BOOLS:
         v = data[k]
         ensure(type(v) is bool or v is None, "프로필 값을 확인하세요.")
@@ -157,7 +159,16 @@ def validate(d):
         )
     a["kind"] = selection([d["kind"]], COURSES)[0]
     a["topics"] = selection(d["topics"], TOPICS)
-    a["rules"] = selection(d["rules"], RULES)
+    rules = d["rules"]
+    if a["study_options"]:
+        ensure(
+            isinstance(rules, list)
+            and not any(k in rules for k in ("undergraduate", "graduated")),
+            "학적은 허용 학적에서 한 번만 선택하세요.",
+        )
+        if not rules and a["kind"] == "non_kdt":
+            rules = ["no_training_restriction"]
+    a["rules"] = selection(rules, RULES)
     ensure(
         not conflicts(a["rules"]),
         "서로 모순되는 자격 조건을 해제하세요.",
@@ -259,7 +270,7 @@ def evaluate(s, a, now, old=None):
         message = message.replace(
             "이미 수료한 이력이 있어요.", "수료하지 않았어도 수강 이력이 있어요."
         )
-    if p["education"] == "other":
+    if p["education"] in ("other", "leave"):
         message = message.replace(
             "현재 재학생이에요.", "기졸업자 조건을 충족하지 않아요."
         )

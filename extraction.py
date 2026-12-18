@@ -43,6 +43,44 @@ def conflicts(values):
     return any(pair <= set(values) for pair in CONFLICTS)
 
 
+STUDY_TOKEN = re.compile(r"졸업\s*예정자?|기?졸업자|재학생|휴학생")
+STUDY_SEP = re.compile(r"\s*(?:또는|혹은|및|과|와|[·,/ㆍ])\s*")
+
+
+def study_options(text):
+    """Only parse a single allow-list. Preserve separate restrictions for review."""
+    text = re.sub(r"재\s*(?:\(휴\)|[·/ㆍ]휴)학생", "재학생·휴학생", text)
+    text = re.sub(r"졸업\s*\(예정\)자", "졸업자 또는 졸업예정자", text)
+    text = re.sub(r"재학생\s*\(?휴학생\s*포함\)?", "재학생·휴학생", text)
+    matches = list(STUDY_TOKEN.finditer(text))
+    if not matches:
+        return "", False
+    if re.search(
+        r"(?:재학생|휴학생|졸업자|졸업\s*예정자?).{0,10}(?:제외|우대|불가|무관|아닌|불허|가점|금지)",
+        text,
+    ):
+        return "", True
+    if any(
+        not STUDY_SEP.fullmatch(text[a.end() : b.start()])
+        for a, b in zip(matches, matches[1:])
+    ):
+        return "", True
+    if re.search(r"(?:또는|혹은)\s*$", text[: matches[0].start()]) or re.match(
+        r"\s*(?:또는|혹은)", text[matches[-1].end() :]
+    ):
+        return "", True
+    names = {
+        "재학생": "student",
+        "휴학생": "leave",
+        "졸업자": "graduate",
+        "기졸업자": "graduate",
+    }
+    choices = {names.get(m[0], "expected") for m in matches}
+    if choices == {"student"} or (choices == {"graduate"} and "졸업자만" in text):
+        return "", False  # retain legacy single-rule checks
+    return ",".join(sorted(choices)), False
+
+
 def academic(source):
     out = {
         "schools": "",
@@ -136,6 +174,8 @@ def classify(source, draft=None):
     """Credentials need independent support. A copied quote alone proves no rule."""
     academic_fields = academic(source)
     explicit = personal(source)
+    options, ambiguous = study_options(source)
+    academic_fields["study_options"] = options
     free = bool(re.search(CARD_FREE, source))
     kind = "non_kdt"
     if re.search(
@@ -148,12 +188,18 @@ def classify(source, draft=None):
         kind = "card_other"
     topics = [k for k, pat in TOPICS.items() if re.search(pat, source, re.IGNORECASE)]
     rules = evidence_rules(source)
+    if ambiguous:
+        rules.difference_update({"undergraduate", "graduated"})
+        rules.add("other_unknown")
+    if options:
+        rules = evidence_rules(STUDY_TOKEN.sub("", source))
+        rules.difference_update({"undergraduate", "graduated"})
     # A normal notice with identified personal conditions has no implied KDT
     # restriction. Preserve independent unknowns and every training safeguard.
     if re.search(r"한국\s*청년", source) and not explicit["age_range"]:
         rules.add("other_unknown")
     covered = (
-        any(explicit.values())
+        (any(explicit.values()) or bool(options))
         and kind == "non_kdt"
         and not re.search(
             r"KDT|K-Digital|내일배움|국비|수강 제한", source, re.IGNORECASE
@@ -167,6 +213,8 @@ def classify(source, draft=None):
         flags.append(
             "한국 청년의 세부 범위를 연령·청년 요건에서 확인하세요. 국적 제한은 원문에 명시된 경우만 선택하세요."
         )
+    if ambiguous:
+        flags.append("학적의 예외나 복합 조건은 원문에서 직접 확인하세요.")
     suggestions = []
     if draft:
         proposed = set(draft["rules"]) - {"other_unknown"}
