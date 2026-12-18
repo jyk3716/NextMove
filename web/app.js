@@ -761,6 +761,7 @@ async function askNotice(a) {
   const ai = a.decision === "DEFER" && a.rules.some(k=>["other_unknown","prior_training_unknown"].includes(k));
   const canSearch = ai && a.source && [...a.source].length <= 2400;
   const choices = {unknown:"아직 모름", yes:"예, 충족해요", no:"아니요, 필수 조건을 충족하지 못해요"};
+  const candidateChoices = {...choices, yes:"충족하거나 필수가 아님을 확인했어요"};
   openDialog("공고별 조건 확인",
     '<p class="note"><b>'+e(a.title)+'</b><br>이 공고에만 답을 저장해요. 미확인 조건이 남으면 계속 보류하고, 필수 요건이 맞지 않으면 추천에서 제외해요.</p>' +
     (a.source ? '<details><summary>등록한 원문 보기</summary><pre>'+e(a.source)+'</pre></details>' :
@@ -771,7 +772,7 @@ async function askNotice(a) {
       ai && a.source ? '<small>2,400자가 넘는 원문은 직접 확인해 주세요.</small>' : "") +
     questions.map(q=>'<label class="answerRow">'+e(q.label)+
       (q.quote ? '<small>원문 발췌 · '+e(q.quote)+'</small>' : "") +
-      '<select name="'+e(q.key)+'">'+opts(choices,q.value)+'</select></label>').join("") +
+      '<select name="'+e(q.key)+'">'+opts(q.quote && q.key !== "prior_training_unknown" ? candidateChoices : choices, q.value)+'</select></label>').join("") +
     (a.source?.includes("선착순") ? '<p class="note">선착순 공고예요. 모집처에서 남은 자리를 확인하세요.</p>' : "") +
     (a.approval === "approved" ? '<p class="note">답변이 바뀌면 앱 일정이 취소될 수 있어요.</p>' : ""),
     "저장하고 다시 판단");
@@ -786,7 +787,7 @@ async function searchEvidence(button) {
     if (!box.isConnected) return;
     box.innerHTML = result.candidates.length ?
       "<b>확인할 원문 후보</b>" + result.candidates.map(c=>"<p>"+e(c.label)+" · "+e(c.quote)+"</p>").join("") +
-      "<small>예외나 우대 조건은 문맥을 확인하세요. 추가 조건은 마지막 답변에 반영하세요.</small>" :
+      "<small>예외나 우대 조건은 문맥을 확인하세요. 목록에 없는 필수 조건은 별도로 확인하세요.</small>" :
       "원문과 대조할 수 있는 후보가 없어요. 직접 확인해 주세요.";
   } catch (err) {
     if (box.isConnected) box.textContent = err.message;
