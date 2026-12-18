@@ -1,0 +1,51 @@
+name: Publish NextMove v0.4.6
+on:
+  push:
+    branches: ['release/v0.4.6-e1220e2']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm the release commit and publish the annotated pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: e1220e246c8bd3d66f71f1023f13c558b74689e0
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/compare/$TARGET...main" --jq .merge_base_commit.sha)" = "$TARGET"
+          test "$(gh api "$repo" --jq .private)" = true
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
+          test "$(gh api "$repo/git/matching-refs/tags/v0.4.6" --jq length)" = 0
+          tag=$(gh api -X POST "$repo/git/tags" -f tag=v0.4.6 -f message="NextMove v0.4.6" -f object="$TARGET" -f type=commit --jq .sha)
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.4.6 -f sha="$tag" --silent
+          test "$(gh api "$repo/git/tags/$tag" --jq .object.sha)" = "$TARGET"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## 개발 배경
+          공고 추출과 독립 검토를 번갈아 실행할 때 모델 로딩 시간이 길어졌습니다. 대표 공고 세 건으로 호출 순서와 문맥 길이를 비교한 뒤 전체 20건에서 처리 시간과 오추천 변화를 확인했습니다.
+
+          ## 주요 변경 사항
+          - 공고 순서를 유지하고 추출과 검토의 num_ctx를 6144로 통일했습니다.
+          - 4조건 통제 실험과 전체 회귀 평가를 분리했습니다. 평가 화면에서 단계별 시간과 공고별 판단 변화를 비교할 수 있습니다.
+
+          ## 검증 결과
+          - 테스트 156개와 별도 마감 검사 3건 통과. recruitment-kr v1.0.0에서 각 버전별로 추출 20회와 검토 14회를 완료했습니다.
+          - 전체 경과 681.0 → 408.5초(40.0% 단축), 추출 388.9 → 267.2초, 검토 290.5 → 140.0초였습니다.
+          - 독립 제안은 10/14 → 11/14 일치했습니다. 같은 수동 입력의 정책은 두 버전 모두 14/14, 자동 혼합 분류에 학교·졸업 정보를 제공한 정책은 모두 9/14였습니다.
+
+          ## 알려진 한계
+          독립 제안의 오추천은 1건에서 3건(R11·12·14)으로 늘었습니다. R08~10은 행동이 맞아도 설명이 틀렸습니다. 각 버전 1회 측정으로 초기 로딩과 캐시 영향을 분리할 수 없습니다. 안정화 기준 엔진은 v0.4.2입니다.
+
+          ## 실행 방법
+          Windows에서 START_BASIC.cmd로 시작합니다. scripts/CHECK_046.cmd는 저장 응답을 재생합니다. scripts/VERIFY_046.cmd는 로컬 Ollama의 qwen3:4b를 최대 34회 호출합니다. 평가에 개인 DB를 사용하지 않습니다.
+
+          ## 관련 기록
+          [실험 일지 E15·E16](https://github.com/jyk3716/NextMove/blob/v0.4.6/docs/DEVELOPMENT_LOG.md) · [평가 결과](https://github.com/jyk3716/NextMove/blob/v0.4.6/docs/EVALUATION.md#regression-046-results) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.4.6/CHANGELOG.md) · [v0.4.5와 비교](https://github.com/jyk3716/NextMove/compare/v0.4.5...v0.4.6)
+          NOTES
+          gh release create v0.4.6 --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title 'NextMove v0.4.6 · 추출·검토 문맥 길이 통일과 전체 회귀 시간 단축' --notes-file "$RUNNER_TEMP/notes.md"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
