@@ -87,7 +87,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 [호출 순서·문맥 길이 실험](docs/EVALUATION.md#context-046)은 대표 공고 3건을 네 조건에서 비교합니다. Windows에서는 `evaluation/experiments` 폴더의 [CHECK_046.cmd](evaluation/experiments/CHECK_046.cmd)로 계획을 확인한 뒤 [VERIFY_046.cmd](evaluation/experiments/VERIFY_046.cmd)로 실행합니다. 계획은 모델 호출 0회, 실측은 한 번에 최대 24회입니다.
 
-결과는 `evaluation/results`의 `CTX_PLAN_*.json`과 `CTX_날짜_시각_식별자.json`으로 구분합니다. 실측 결과는 터미널과 JSON에서 확인하세요. 모의 실행과 오프라인 검증을 마쳤으며 실제 장비에서의 네 조건별 시간은 아직 측정하지 않았습니다.
+결과는 `evaluation/results`의 `CTX_PLAN_*.json`과 `CTX_날짜_시각_식별자.json`으로 구분합니다. 실측 결과는 터미널과 JSON에서 확인하세요. [첫 실측](docs/EVALUATION.md#context-046-results)에서 교차 호출의 문맥 길이를 6144로 통일하면 6회 요청 합계가 113.82초에서 74.98초로 34.1% 줄었습니다. 공고 3건의 행동은 동일했습니다. 조건별 1회 관찰이며 서비스 기본값은 유지합니다.
 
 ## 버전과 재현성
 
