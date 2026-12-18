@@ -66,10 +66,6 @@ class LocalChat(BaseChatModel):
         schema = kwargs["output_schema"]
         system = next(m.text for m in messages if m.type == "system")
         question = next(m.text for m in reversed(messages) if m.type == "human")
-        system = system.replace(
-            "Call submit_assessment exactly once.",
-            "Return exactly one JSON object for submit_assessment. Use the argument fields directly. No outer wrapper.",
-        )
         payload = {
             "model": MODEL,
             "stream": False,
@@ -88,7 +84,7 @@ class LocalChat(BaseChatModel):
                 "temperature": 0,
                 "seed": 42,
                 "num_ctx": 4096,
-                "num_predict": 640,
+                "num_predict": 384,
             },
         }
         result = request("/api/chat", payload)

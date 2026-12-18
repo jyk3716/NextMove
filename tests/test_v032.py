@@ -145,7 +145,15 @@ class LocalTests(unittest.TestCase):
             return {
                 "model": MODEL,
                 "done": True,
-                "message": {"content": json.dumps(args(i), ensure_ascii=False)},
+                "message": {
+                    "content": json.dumps(
+                        {
+                            k: args(i)[k]
+                            for k in ("rationale", "proposed_action", "checklist")
+                        },
+                        ensure_ascii=False,
+                    )
+                },
                 "eval_count": 20,
                 "prompt_eval_count": 150,
             }
@@ -177,8 +185,9 @@ class LocalTests(unittest.TestCase):
             self.assertEqual(path, "/api/chat")
             self.assertFalse(body["stream"])
             self.assertIn("기존 KDT 수강자의 참여 조건", body["messages"][1]["content"])
-            self.assertIn(
-                "advanced_kdt", body["format"]["properties"]["program_type"]["enum"]
+            self.assertEqual(
+                set(body["format"]["properties"]),
+                {"rationale", "proposed_action", "checklist"},
             )
             self.assertNotIn("deadline", body["format"]["properties"])
             for m, test in [

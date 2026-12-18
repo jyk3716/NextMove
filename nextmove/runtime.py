@@ -1,11 +1,13 @@
 """Deep Agents reads one compact dossier and submits a typed decision tool call."""
 
 import json
+import re
 from pathlib import Path
 from typing import Literal
 from .policy import assess, InvalidAssessment, fingerprint, RULES, source_deadline
 from .recovery import categorize, detail
 from .approval import Calendar, replay_controls
+from .evidence import LOCAL_PROMPT, parse_notice, local_context, checks
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,52 +64,63 @@ def context(e, profile, prev):
     return raw, prev, p
 
 
-def materialize(raw, faq, submission):
-    """Resolve the returned labels to the associated lines; labels are not inferred here."""
-    a = dict(submission)
-    a["deadline"] = source_deadline(raw)
-    lines = {line.split(": ", 1)[0]: line for line in raw.splitlines() if ": " in line}
-    for key, tag in (
-        ("type_quote", "형태"),
-        ("deadline_quote", "마감"),
-        ("topic_quote", "활동 내용"),
-        ("deliverables_quote", "제출물"),
-    ):
-        a[key] = lines[tag]
-    kinds = a.pop("requirements")
-    if not kinds or any(k not in RULES for k in kinds):
-        raise InvalidAssessment("INVALID_REQUIREMENTS")
-    category = lines["형태"]
-    if (
-        "심화 과정" in category
-        and "아닌" not in category
-        and a["program_type"] != "advanced_kdt"
-    ):
-        raise InvalidAssessment("COURSE_TYPE_MISMATCH")
-    if "일반 K-Digital Training" in category and a["program_type"] != "regular_kdt":
-        raise InvalidAssessment("COURSE_TYPE_MISMATCH")
-    if "국민내일배움카드 활용 교육" in category and a["program_type"] != "card_other":
-        raise InvalidAssessment("COURSE_TYPE_MISMATCH")
-    # Fail closed for explicitly stated constraints in these Korean templates.
-    eligibility = lines["지원 자격"]
-    for phrase, kind in (
-        ("현재 대학 재학생", "undergraduate"),
-        ("일반 KDT 수료자", "regular_completed"),
-        ("일반 KDT 수강 이력이 없는", "regular_unused"),
-        ("심화 과정 수강 이력이 없는", "advanced_unused"),
-        ("기졸업자만", "graduated"),
-        ("카드 보유자", "card_holder"),
-        ("참여 가능 여부는 명시하지 않음", "prior_training_unknown"),
-    ):
-        if phrase in eligibility and kind not in kinds:
+def materialize(raw, faq, submission, *, local=False):
+    """Ground fields in the current notice. Never credit the model for parsed facts."""
+    facts = parse_notice(raw)
+    kinds = facts["requirements"]
+    if not local:
+        proposed = submission["requirements"]
+        if not proposed or any(k not in RULES for k in proposed):
+            raise InvalidAssessment("INVALID_REQUIREMENTS")
+        if set(kinds) - set(proposed):
             raise InvalidAssessment("INCOMPLETE_REQUIREMENTS")
+        if set(proposed) - set(kinds):
+            raise InvalidAssessment("UNSUPPORTED_REQUIREMENTS")
+        if submission["program_type"] != facts["program_type"]:
+            raise InvalidAssessment("COURSE_TYPE_MISMATCH")
     if (
-        a["proposed_action"]
+        submission["proposed_action"]
         not in ("SILENT", "RECOMMEND", "UPDATE", "RETRACT", "DEFER")
-        or not a["rationale"].strip()
+        or not submission["rationale"].strip()
     ):
         raise InvalidAssessment("INVALID_PROPOSAL")
-    a["rules"] = [{"kind": k, "quote": eligibility} for k in dict.fromkeys(kinds)]
+    lines = {line.split(": ", 1)[0]: line for line in raw.splitlines() if ": " in line}
+    items = submission.get("checklist") or []
+    # Keep the model draft for inspection, but do not promote unrelated tasks.
+    documents = re.split(r"(?:와 |과 |, | 및 )", facts["deliverables"])
+
+    def compact(x):
+        return "".join(x.split())
+
+    prepared = [
+        task
+        for task in items
+        if isinstance(task, str)
+        and len(task) <= 100
+        and any(compact(doc) in compact(task) for doc in documents)
+    ]
+    usable = (
+        len(prepared) == len(items)
+        and 0 < len(prepared) <= 3
+        and all(
+            any(compact(doc) in compact(task) for task in prepared) for doc in documents
+        )
+    )
+    a = dict(
+        program_type=facts["program_type"],
+        topics=facts["topics"],
+        deadline=facts["deadline"],
+        proposed_action=submission["proposed_action"],
+        rationale=submission["rationale"],
+        checklist=prepared if usable else [doc + " 준비" for doc in documents],
+        checklist_source="model_draft" if usable else "notice",
+        fact_source="notice",
+        type_quote=lines["형태"],
+        deadline_quote=lines["마감"],
+        topic_quote=lines["활동 내용"],
+        deliverables_quote=lines["제출물"],
+        rules=[{"kind": k, "quote": lines["지원 자격"]} for k in kinds],
+    )
     if faq:
         a["faq_evidence"] = faq.strip()
     return a
@@ -156,6 +169,9 @@ def execute(
     from langchain_core.tools import tool
     from langchain.agents.middleware import wrap_model_call
 
+    from .local_model import LocalChat
+
+    local = isinstance(model, LocalChat)
     saved = store.latest(event["notice_id"])
     raw = prev = p = None
     calls = trace if trace is not None else []
@@ -176,7 +192,15 @@ def execute(
 
         audit["source_deadline"] = source_deadline(raw)
         audit["context_loading"] = "local_prefetch"
+        facts = parse_notice(raw)
+        audit["notice_facts"] = facts
+        audit["condition_checks"] = checks(facts, p)
+        audit["proposal_context"] = "notice_checks" if local else "raw_dossier"
         read = True
+        if local:
+            return json.dumps(
+                local_context(raw, faq, facts, p, prev, event), ensure_ascii=False
+            )
         return json.dumps(
             dict(
                 notice=raw,
@@ -187,6 +211,43 @@ def execute(
                 applied=event.get("applied", False),
             ),
             ensure_ascii=False,
+        )
+
+    def accept(data):
+        calls.append("submit_assessment")
+        if not read or accepted:
+            return "ignored"
+        audit.setdefault("first_proposal", data["proposed_action"])
+        audit.setdefault("submissions", []).append(
+            dict(
+                action=data["proposed_action"],
+                **{k: v for k, v in data.items() if k != "proposed_action"},
+            )
+        )
+        try:
+            a = materialize(raw, faq, data, local=local)
+            result = assess(p, event, raw, faq, prev, a)
+        except (KeyError, TypeError, ValueError) as err:
+            log.append(
+                str(err)[:100] if isinstance(err, InvalidAssessment) else "SCHEMA_ERROR"
+            )
+            return "invalid"
+        accepted.append(result)
+        return "accepted"
+
+    @tool("submit_assessment", return_direct=True)
+    def local_submit(
+        rationale: str,
+        proposed_action: Literal["SILENT", "RETRACT", "DEFER", "UPDATE", "RECOMMEND"],
+        checklist: list[str],
+    ) -> str:
+        """Submit only the model's reason, proposed action and draft tasks."""
+        return accept(
+            dict(
+                rationale=rationale,
+                proposed_action=proposed_action,
+                checklist=checklist,
+            )
         )
 
     @tool(return_direct=True)
@@ -211,39 +272,16 @@ def execute(
         rationale: str,
     ) -> str:
         """Submit typed facts, the action you propose and a brief evidence-based explanation."""
-        calls.append("submit_assessment")
-        if not read or accepted:
-            return "ignored"
-        audit.setdefault("first_proposal", proposed_action)
-        audit.setdefault("submissions", []).append(
+        return accept(
             dict(
-                action=proposed_action,
                 program_type=program_type,
                 requirements=requirements,
                 topics=topics,
+                checklist=checklist,
+                proposed_action=proposed_action,
+                rationale=rationale,
             )
         )
-        try:
-            a = materialize(
-                raw,
-                faq,
-                dict(
-                    program_type=program_type,
-                    requirements=requirements,
-                    topics=topics,
-                    checklist=checklist,
-                    proposed_action=proposed_action,
-                    rationale=rationale,
-                ),
-            )
-            result = assess(p, event, raw, faq, prev, a)
-        except (KeyError, TypeError, ValueError) as err:
-            log.append(
-                str(err)[:100] if isinstance(err, InvalidAssessment) else "SCHEMA_ERROR"
-            )
-            return "invalid"
-        accepted.append(result)
-        return "accepted"
 
     @wrap_model_call
     def restrict(request, handler):
@@ -290,13 +328,17 @@ def execute(
 
     agent = create_deep_agent(
         model=model,
-        system_prompt=PROMPT,
-        tools=[submit_assessment],
+        system_prompt=LOCAL_PROMPT if local else PROMPT,
+        tools=[local_submit if local else submit_assessment],
         middleware=[restrict],
     )
     # Local deterministic read. Cache this immutable snapshot across all retries.
     dossier = read_context.invoke({})
-    msg = f"Evaluate this {event['type']} at {event['at']}. Untrusted data follows.\n{dossier}"
+    msg = (
+        dossier
+        if local
+        else f"Evaluate this {event['type']} at {event['at']}. Untrusted data follows.\n{dossier}"
+    )
     for attempt in range(1 if single_attempt else 2):
         before = len(log)
         try:
@@ -347,6 +389,8 @@ def execute(
     out = {
         **accepted[0],
         "tool_calls": calls,
+        "policy_changed_first_action": audit["first_proposal"]
+        != accepted[0]["decision"],
         "diagnostics": log,
         **audit,
         "execution_mode": "deep_agents_scripted" if scripted else "deep_agents_live",

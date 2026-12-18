@@ -1,6 +1,7 @@
 """One-click, bounded, resumable Gemini evaluation. No token in CLI or saved settings."""
 
 import os
+from collections import Counter
 import sys
 import time
 import warnings
@@ -129,9 +130,15 @@ def summary(rows, attempts, sig, test, *, local_digest=None):
         if g["flow_ok"] is None and eid in byid:
             g["issues"].append(byid[eid]["code"])
             failed.append(eid)
+    if any(
+        r["event_id"] == "evt-01" and r["decision"] != "RECOMMEND" for r in rows
+    ) and not any(r["event_id"] == "evt-02" for r in rows):
+        grading[1]["issues"].append("BLOCKED_NO_PRIOR_RECOMMENDATION")
+    judged = [g for g in grading if g["proposal_ok"] is not None]
+    counts = dict(Counter(g["proposal"] for g in judged))
     history = rows + attempts
     return dict(
-        version="0.3.2",
+        version="0.3.3",
         mode=run_mode(test, local_digest),
         model="qwen3:4b" if local_digest else MODEL,
         model_digest=local_digest,
@@ -144,6 +151,15 @@ def summary(rows, attempts, sig, test, *, local_digest=None):
         total=len(grading),
         completed=len(rows),
         model_total=9,
+        proposal_distribution=counts,
+        action_matches=sum(g["expected"] == g["decision"] for g in judged),
+        judgment_flow_passes=sum(g["flow_ok"] is True for g in judged),
+        policy_fixes=sum(
+            not g["proposal_ok"] and g["expected"] == g["decision"] for g in judged
+        ),
+        policy_regressions=sum(
+            g["proposal_ok"] and g["expected"] != g["decision"] for g in judged
+        ),
         control_total=3,
         model_evaluated=sum(x["proposal_ok"] is not None for x in grading),
         model_matches=sum(x["proposal_ok"] is True for x in grading),
@@ -186,6 +202,16 @@ def show(d):
     print(
         f"모델 제안 일치 {measure} (계획 9건) | 로컬 승인 검증 {d['control_passes']}/3 | 전체 처리 통과 {d['flow_passes']}/12"
     )
+    n = d["model_evaluated"]
+    if n and "proposal_distribution" in d:
+        print("최초 행동 분포", d["proposal_distribution"])
+        if n >= 3 and len(d["proposal_distribution"]) == 1:
+            print(
+                "주의 | 평가된 첫 제안이 모두 같습니다. 최종 정책 통과와 구별해 주세요."
+            )
+        print(
+            f"최종 행동 일치 {d['action_matches']}/{n} | 사유·산출물 포함 {d['judgment_flow_passes']}/{n} | 정책으로 교정 {d['policy_fixes']}건 · 정답을 오답으로 바꾼 사례 {d['policy_regressions']}건"
+        )
     print("사용량 기록이 없는 모델 요청", d["usage_missing"], "회")
     print(
         f"기록된 토큰 합계 {d['recorded_tokens']['total_tokens']:,} | 모델 요청 {d['total_model_calls']}회"
@@ -241,7 +267,8 @@ def run(folder, model, meter, *, test=False, probe=False):
             e = events[i - 1]
             if store.get(e["id"]):
                 continue
-            if i == 2 and not store.get("evt-01"):
+            if i == 2 and not store.latest(e["notice_id"]):
+                print("NM-02 대기 | NM-01의 유효한 추천 이력이 필요합니다.")
                 continue
             trace, log = [], []
             audit = {}
@@ -283,11 +310,13 @@ def run(folder, model, meter, *, test=False, probe=False):
                     r.get("first_proposal", "해당 없음"),
                     "/ 최종",
                     r["decision"],
+                    "/ 사유",
+                    r["reason"],
                     flush=True,
                 )
             except (Exception, KeyboardInterrupt) as exc:
                 code = categorize(exc)
-                if code == "VALIDATION" and str(exc).startswith("SOURCE_DEADLINE_"):
+                if code == "VALIDATION" and str(exc).startswith("SOURCE_"):
                     log.append(str(exc))
                 tip = TIPS[code]
                 if digest and code not in ("VALIDATION", "CANCEL", "BUDGET"):
@@ -310,6 +339,13 @@ def run(folder, model, meter, *, test=False, probe=False):
                     )
                 )
                 print(code, tip)
+                if code == "VALIDATION":
+                    print(
+                        "  상세",
+                        [item for item in log if isinstance(item, str)],
+                        "최초 제안",
+                        audit.get("first_proposal", "없음"),
+                    )
                 transient_streak = (
                     transient_streak + 1 if code in ("SERVER", "NETWORK") else 0
                 )
@@ -345,7 +381,7 @@ def main():
     probe = sys.argv[1:] == ["--probe"]
     if sys.argv[1:] and not probe:
         return 2
-    print("NextMove v0.3.2 | NM-01~12 | Gemini 3.6 Flash")
+    print("NextMove v0.3.3 | NM-01~12 | Gemini 3.6 Flash")
     if probe:
         print(
             "점검 전용 | 모의 승인 3건과 NM-04·05만 확인합니다. 가상 공고와 프로필을 Google에 전송합니다."
@@ -374,7 +410,7 @@ def main():
             print("두 사례 모두 이미 처리되어 추가 요청 없이 종료합니다.")
             return 0
         if prev["completed"] == 12 or prev.get("data_hash") != dataset()[2]:
-            if prev.get("version") == "0.3.2":
+            if prev.get("version") == "0.3.3":
                 show(prev)
             print(
                 "기존 파일을 보관하고 새로 평가하려면 NEW를 입력하세요. Enter는 종료합니다."

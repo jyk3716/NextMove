@@ -9,7 +9,7 @@ from nextmove.local_model import LocalChat, MODEL, installed_digest
 
 
 def main():
-    print("NextMove v0.3.2 | Ollama 로컬 평가 |", MODEL)
+    print("NextMove v0.3.3 | Ollama 로컬 평가 |", MODEL)
     print(
         "Google API 키나 결제가 필요 없습니다. 이 실행기는 모델을 자동 다운로드하지 않습니다."
     )

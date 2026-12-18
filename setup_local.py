@@ -16,6 +16,19 @@ pin = hashlib.sha256((root / "requirements-lock.txt").read_bytes()).hexdigest()
 
 
 def setup():
+    # Reuse the matching Windows venv in place, never write into the previous project.
+    if sys.argv[1:] == ["--local"] and not python.is_file():
+        previous = root.parent / "NextMove-032" / ".runtime"
+        runtime = previous / "Scripts" / "python.exe"
+        ready = previous / ".ready"
+        if runtime.is_file() and ready.is_file() and ready.read_text().strip() == pin:
+            print(
+                "NextMove | 기존 0.3.2 Python 환경 재사용 · 결과는 0.3.3 폴더에 저장",
+                flush=True,
+            )
+            return subprocess.call(
+                [str(runtime), "-X", "utf8", str(root / "run_local.py")]
+            )
     if not python.is_file():
         print("NextMove | 1/3   Python 환경을 만드는 중입니다.", flush=True)
         venv.create(env_dir, with_pip=True)
