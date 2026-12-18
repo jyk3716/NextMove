@@ -73,9 +73,20 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 행동 비교에는 기준 마감과 준비 항목을 제공했습니다. 동일한 조건에서 키워드·전체 혼합·선택 혼합 방식의 최종 행동은 같았습니다. [선택 추출과 전체 추출 비교](docs/EVALUATION.md#verify-045) · [이전 실측과 시간 분석](docs/EVALUATION.md#live-044)
 
-### 직접 검증하기
+### AI 제안과 판단 근거 확인하기
 
-Windows에서는 [scripts 폴더](scripts)에서 CHECK 후 VERIFY를 실행하세요. 공고별 추출과 독립 검토에 모두 `num_ctx=6144`를 사용합니다. Python 명령은 저장소 루트에서 실행합니다. 세 방식 모두 개인 DB를 열지 않습니다. 신규 실측에는 로컬 Qwen3와 서비스 실행 환경이 필요합니다.
+모델의 행동이 정책과 다르거나 설명에서 충돌이 발견되면 기존 준비 목록을 유지합니다. 대조할 수 있는 표현이 없는 경우도 마찬가지입니다. [기존 전체 결과 재생](docs/EVALUATION.md#guard-047)에서 v0.4.6의 오추천 3건과 행동은 맞았지만 근거가 잘못된 3건을 구분했습니다. 설명은 일부 표현만 자동 검사합니다.
+
+| 목적 | Windows | 신규 모델 호출 |
+| --- | --- | ---: |
+| 기존 독립 제안 재생과 실험 계획 확인 | [CHECK_047.cmd](scripts/CHECK_047.cmd) | 0회 |
+| 6건의 문맥별 반복 실측 | [VERIFY_047.cmd](scripts/VERIFY_047.cmd) | 검토 최대 24회 |
+
+웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `GUARD_CHECK_*.json` 또는 `GUARD_날짜_시각_식별자.json`을 선택합니다. 반복 실측은 아직 진행하지 않았습니다.
+
+### 공고 20건 전체 회귀 검사
+
+Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실행하세요. 공고별 추출과 독립 검토에 모두 `num_ctx=6144`를 사용합니다. Python 명령은 저장소 루트에서 실행합니다. 세 방식 모두 개인 DB를 열지 않습니다. 신규 실측에는 로컬 Qwen3와 서비스 실행 환경이 필요합니다.
 
 | 목적 | Windows | Python | 신규 모델 호출 |
 | --- | --- | --- | ---: |
@@ -105,8 +116,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK 후 VERIFY를 실행하�
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 호출 순서·문맥 길이 실험 | v0.4.6 개발 중 | [실험기](evaluation/experiments/context_046.py) |
-| 웹 서비스와 회귀 검사 | v0.4.6 개발 중 | [서비스 코드](service/board.py) · [실행기](scripts/evaluate_046.py) |
+| 웹 서비스와 근거 검사 | v0.4.7 개발 중 | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
+| 20건 전체 회귀와 3건 통제 실험 | v0.4.6 Pre-release 후보 | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
 | 모집 공고 데이터셋 | recruitment-kr v1.0.0 | [표본과 파일 명세](evaluation/datasets/v1.0.0/manifest.json) |
