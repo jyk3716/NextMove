@@ -454,7 +454,7 @@ function detail(a) {
               : "circle-minus",
           16,
         ) +
-        e(rules[k] || "과정별 재참여 제한") +
+        e(rules[k] || {school_only:"소속 대학",graduation_range:"졸업(예정)월",department:"학과·계열 제한",nomination:"학교 추천"}[k] || "과정별 재참여 제한") +
         '<b class="' +
         (v === "충족" ? "ok" : "no") +
         '">' +
@@ -757,6 +757,8 @@ function conditions() {
             "</select></label>",
         )
         .join("") +
+      '<label>소속 대학 · 선택<input name="school" maxlength="60" placeholder="대학교 정식 명칭" value="' + e(p.school || "") + '"></label>' +
+      '<label>졸업(예정)월 · 선택<input name="graduation_month" type="month" placeholder="YYYY-MM" value="' + e(p.graduation_month || "") + '"></label>' +
       '</div><label>KDT 심화 과정<select name="advanced">' +
       opts(
         { include_if_eligible: "참여 가능하면 추천", exclude: "추천에서 제외" },
@@ -765,6 +767,16 @@ function conditions() {
       '</select></label><p class="note">판단 조건을 변경하면 미지원 공고를 다시 판정하고 해당 공고의 앱 일정을 취소해요. 외부에 저장한 일정은 직접 수정해야 해요.</p>',
     "설정 저장",
   );
+}
+function extraConditions(a) {
+  const status = {"":"해당 없음", unknown:"확인 필요",yes:"충족",no:"불충족"};
+  return '<fieldset><legend>학교·졸업 요건</legend>' +
+    '<small>공고에서 제한한 항목만 입력하세요. 대학명은 프로필과 같은 표기로 입력하세요. 학과·추천은 공고별로 확인한 결과를 선택하세요.</small>' +
+    '<label>대상 대학<input name="schools" maxlength="400" placeholder="여러 대학은 쉼표로 구분" value="' + e(a?.schools || "") + '"></label>' +
+    '<div class="pair"><label>졸업월 시작<input name="grad_from" type="month" placeholder="YYYY-MM" value="' + e(a?.grad_from || "") + '"></label>' +
+    '<label>졸업월 종료<input name="grad_to" type="month" placeholder="YYYY-MM" value="' + e(a?.grad_to || "") + '"></label>' +
+    '<label>학과·계열 제한<select name="department">' + opts(status,a?.department || "") + '</select></label>' +
+    '<label>학교 추천<select name="nomination">' + opts(status,a?.nomination || "") + '</select></label></div></fieldset>';
 }
 function editor(a) {
   edit = a || null;
@@ -796,7 +808,9 @@ function editor(a) {
       chips("topics", topics, a?.topics || []) +
       "</fieldset><fieldset><legend>공고에 명시된 지원 조건</legend>" +
       chips("rules", rules, a?.rules || ["other_unknown"]) +
-      '<small>확실하지 않은 조건은 ‘추가 자격 확인 필요’를 선택하세요. 심화 과정은 일반 수료와 심화 미수강 조건을 각각 확인하세요.</small></fieldset><label>제출물·준비할 일 <small>한 줄에 하나씩, 최대 12개</small><textarea name="docs" required rows="2" placeholder="참가 신청서&#10;프로젝트 기획서">' +
+      '<small>확실하지 않은 조건은 ‘추가 자격 확인 필요’를 선택하세요. 심화 과정은 일반 수료와 심화 미수강 조건을 각각 확인하세요.</small></fieldset>' +
+      extraConditions(a) +
+      '<label>제출물·준비할 일 <small>한 줄에 하나씩, 최대 12개</small><textarea name="docs" required rows="2" placeholder="참가 신청서&#10;프로젝트 기획서">' +
       e(a?.docs.join("\n")) +
       '</textarea></label><label class="todo"><input type="checkbox" required>원문과 마감, 지원 조건을 확인했습니다.</label>' +
       (a?.approval === "approved"
@@ -1199,6 +1213,8 @@ modal.addEventListener("submit", async (ev) => {
         name: v.name,
         training: v.training,
         education: v.education,
+        school: v.school,
+        graduation_month: v.graduation_month,
         goals: f.getAll("goals"),
         preferences: { advanced_kdt: v.advanced },
       };

@@ -42,6 +42,10 @@ def verified_message(r):
         return f"지원 마감이 {a['previous_deadline']}에서 {a['deadline']}로 변경됐어요. {a['prepare_by']}까지 제출물을 준비하세요."
     if reason in ("ELIGIBILITY_CONFLICT", "LOST_ELIGIBILITY"):
         conflicts = {
+            "school_only": "소속 대학이 공고의 대상 대학에 포함되지 않아요.",
+            "graduation_range": "졸업(예정)월이 공고의 허용 기간에 포함되지 않아요.",
+            "department": "학과·계열 요건을 충족하지 않아요.",
+            "nomination": "필수 학교 추천을 받지 못했어요.",
             "regular_unused": "일반 KDT 미수강자만 지원할 수 있고, 이미 수료한 이력이 있어요.",
             "graduated": "기졸업자만 지원할 수 있고, 현재 재학생이에요.",
             "undergraduate": "재학생만 지원할 수 있고, 현재 재학 조건을 충족하지 않아요.",
@@ -56,13 +60,21 @@ def verified_message(r):
             detail or "공고의 지원 자격을 충족하지 않아요."
         )
     if reason == "ELIGIBILITY_UNCONFIRMED":
-        unknown = []
+        labels = {
+            "school_only": "소속 대학",
+            "graduation_range": "졸업(예정)월",
+            "department": "학과·계열 제한",
+            "nomination": "학교 추천 여부",
+        }
+        unknown = [
+            label for key, label in labels.items() if checks.get(key) == "미확인"
+        ]
         if checks.get("card_holder") == "미확인":
             unknown.append("국민내일배움카드 보유 여부")
         if checks.get("prior_training_unknown") == "미확인":
             unknown.append("기존 KDT 수강자의 재참여 가능 여부")
         return (
-            " 및 ".join(unknown) + "를 확인할 때까지 추천을 보류해요."
+            " 및 ".join(unknown) + " 항목을 확인할 때까지 추천을 보류해요."
             if unknown
             else "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
         )

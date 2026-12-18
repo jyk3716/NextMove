@@ -63,7 +63,7 @@ def _quote(value, sources):
         )
 
 
-def assess(profile, event, raw, faq, prior, a):
+def assess(profile, event, raw, faq, prior, a, *, additional_checks=None):
     """Validate model-extracted facts and derive the action. Unknown is not False."""
     sources = [raw] + ([faq] if faq else [])
     if a.get("program_type") not in TYPES:
@@ -116,6 +116,12 @@ def assess(profile, event, raw, faq, prior, a):
                 reasons.append(("UNKNOWN", kind))
             elif actual is not expected:
                 reasons.append(("INELIGIBLE", kind))
+    # Only the host can supply comparisons. Ignore model-supplied checks in a.
+    for key, status in (additional_checks or {}).items():
+        if status == "불충족":
+            reasons.append(("INELIGIBLE", key))
+        elif status != "충족":
+            reasons.append(("UNKNOWN", key))
     # Prevent missing eligibility checks for the funded-course types used in this PoC.
     if a["program_type"] == "regular_kdt" and not kinds.intersection(
         {"regular_unused", "no_training_restriction", "other_unknown"}

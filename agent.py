@@ -52,6 +52,7 @@ def review_input(a, p, instant, *, precision="minutes"):
     dossier["정보 부족으로 미확인인 항목"] = [
         k for k, v in a["checks"].items() if v == "미확인"
     ]
+    dossier["확정된 불충족 항목"] = [k for k, v in a["checks"].items() if v == "불충족"]
     dossier["지원 요건 대조"] = a["checks"]
     if a["previous"]:
         dossier["이력"]["마감 변경"] = a["previous"]["deadline"] != a["end"]

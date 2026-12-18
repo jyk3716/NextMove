@@ -1,5 +1,6 @@
 """NextMove local service. SQLite transactions protect versioned decisions and approvals."""
 
+import eligibility
 import copy
 import json
 import os
@@ -106,6 +107,7 @@ def profile(data):
         data["education"] in EDUCATION and data["training"] in TRAINING,
         "학적과 수강 이력을 확인하세요.",
     )
+    p.update(eligibility.normalize(data, eligibility.PROFILE, txt, ensure))
     p.update(education=data["education"], training=data["training"])
     for k in BOOLS:
         v = data[k]
@@ -141,6 +143,7 @@ def validate(d):
         k: txt(d.get(k, ""), n, k in ("title", "org"), k == "source")
         for k, n in [("title", 100), ("org", 72), ("url", 1500), ("source", 20000)]
     }
+    a.update(eligibility.normalize(d, eligibility.OFFER, txt, ensure))
     if a["url"]:
         u = urlsplit(a["url"])
         ensure(
@@ -186,7 +189,8 @@ def build(a):
     end = datetime.strptime(a["deadline"], "%Y-%m-%dT%H:%M").strftime(FORMAT)
     quotes = [
         "형태: " + COURSES[a["kind"]],
-        "지원 자격: " + ", ".join(LABELS[k] for k in a["rules"]),
+        "지원 자격: "
+        + ", ".join([LABELS[k] for k in a["rules"]] + eligibility.describe(a)),
         "마감: " + end,
         "활동 내용: " + ", ".join(a["topics"]),
         "제출물: " + ", ".join(a["docs"]),
@@ -242,7 +246,8 @@ def evaluate(s, a, now, old=None):
     event = dict(
         id=token(), notice_id=a["id"], applied=a["applied"], at=now.isoformat()
     )
-    r = assess(p, event, raw, "", prior, assessment)
+    extra = eligibility.compare(p, a)
+    r = assess(p, event, raw, "", prior, assessment, additional_checks=extra)
     if old and old["approval"] == "approved":
         log(
             s,
@@ -253,6 +258,7 @@ def evaluate(s, a, now, old=None):
     if old and old["approval"] == "pending":
         log(s, a, "이전 승인 요청 무효화", now)
     c = checks(facts, p)
+    c.update(extra)
     for state, kind in r["constraint_conflicts"]:
         if state == "UNKNOWN" and kind not in c:
             c[kind] = "미확인"
@@ -414,14 +420,22 @@ def mutate(s, op, data, now, space):
         return
     if op == "profile":
         updated = profile(data)
-        if all(updated[k] == p[k] for k in updated):
+        if all(updated[k] == p.get(k, "") for k in updated):
             return
-        affects = any(updated[k] != p[k] for k in updated if k != "name")
+        affects = any(updated[k] != p.get(k, "") for k in updated if k != "name")
         s["profile"] = {**updated, "version": p["version"] + int(affects)}
         if affects:
             for item in s["items"]:
                 if not expired(item, now) and not item["applied"]:
-                    evaluate(s, item, now, copy.deepcopy(item))
+                    previous = copy.deepcopy(item)
+                    if (
+                        updated["school"] != p.get("school", "")
+                        or updated["education"] != p["education"]
+                    ):
+                        for key in ("department", "nomination"):
+                            if item.get(key):
+                                item[key] = "unknown"
+                    evaluate(s, item, now, previous)
         log(s, {}, "프로필 변경 및 공고 재검토" if affects else "이름 변경", now)
         return
     if op == "save":
@@ -436,7 +450,7 @@ def mutate(s, op, data, now, space):
                 raise Bad("이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         if original:
             old = copy.deepcopy(original)
-            if all(f[k] == original[k] for k in f):
+            if all(f[k] == original.get(k, "") for k in f):
                 return old["id"]
             original.update(f)
             a = original
