@@ -8,7 +8,7 @@ import threading
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
-from service import agent
+from service import agent, review_guard
 from service.deadlines import resolve
 from service.extraction import classify, selection_reason
 
@@ -179,7 +179,8 @@ class Handler(BaseHTTPRequestHandler):
                         "Ollama에서 qwen3:4b를 실행해 주세요. 정책 판단은 계속 사용할 수 있어요.",
                     )
                     try:
-                        result = agent.review(a, s["profile"], digest)
+                        proposal = agent.review(a, s["profile"], digest)
+                        result = review_guard.for_service(a, s["profile"], proposal)
                     except Exception as exc:
                         print("Qwen3", type(exc).__name__, flush=True)
                         raise Bad(
@@ -246,7 +247,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.4.6 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.4.7 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     if not args.no_browser:

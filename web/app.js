@@ -473,15 +473,21 @@ function detail(a) {
         "</b></div>",
     )
     .join("");
-  let statusMsg = pendingAI
-    ? "Qwen3가 공고를 검토하고 있어요…"
-    : a.ai
-      ? "Qwen3 제안 <b>" +
-        acts[a.ai.action] +
-        "</b>　→　최종 <b>" +
-        acts[a.decision] +
-        "</b>"
-      : "프로필과 공고 조건으로 판단했어요.";
+  const guard = a.ai?.guard;
+  let statusMsg = "프로필과 공고 조건으로 판단했어요.";
+  if (pendingAI) statusMsg = "Qwen3가 공고를 검토하고 있어요…";
+  else if (a.ai) {
+    const different = a.ai.action !== a.decision;
+    const inconsistent = guard?.evidence === "conflict";
+    const final = "최종 <b>" + acts[a.decision] + "</b>";
+    if (!guard) statusMsg = "이전 AI 검토 기록 · " + final;
+    else if (different || inconsistent) {
+      const why = different && inconsistent ? "제안과 설명이" : different ? "제안이" : "설명이";
+      statusMsg = "AI " + why + " 확인한 조건과 달라 반영하지 않았어요. · " + final;
+    } else if (guard.evidence === "unparsed") {
+      statusMsg = "AI 설명을 대조할 수 없어 반영하지 않았어요. · " + final;
+    } else statusMsg = "AI 제안과 정책의 행동이 같아요. · " + final;
+  }
   return (
     btn("back", "목록으로", "arrow-left", "back") +
     '<div class="panel"><div class="hero"><div class="hero-top">' +
@@ -516,7 +522,7 @@ function detail(a) {
         '관심 분야 일치<b class="ok">' +
         good.map((t) => topics[t]).join(" · ") +
         "</b></div>"
-      : "") +
+      : '<div class="condition">' + ic("target", 16) + '관심 분야<b class="no">겹치는 주제 없음</b></div>') +
     "</div></div>" +
     (art
       ? '<section class="prep"><div class="sectiontitle"><h3>준비 체크리스트 <small>' +
@@ -578,6 +584,7 @@ function detail(a) {
       ? "<p>검토 모델　Qwen3 4B · Deep Agents<br>준비 목록　" +
         (a.ai.source === "model_draft"
           ? "AI 초안 검증 후 채택"
+          : a.ai.source === "retained" ? "기존 목록 유지"
           : a.ai.source
             ? "확인한 제출물 사용"
             : "해당 없음") +
@@ -987,7 +994,7 @@ function help() {
   pending = null;
   openDialog(
     "사용 가이드",
-    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
+    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
       btn("connect", "연결 확인", "refresh-cw", "outline") +
       "<h3>4. 일정과 데이터</h3><p>승인하면 앱에 마감 일정을 저장해요. .ics 파일을 외부 캘린더에서 가져올 수 있어요. 외부 일정은 자동 갱신되지 않아요. 기록은 앱 폴더의 data/nextmove.db에 보관돼요.</p>" +
       (space === "demo"
