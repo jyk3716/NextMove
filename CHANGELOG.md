@@ -4,6 +4,12 @@
 
 ## v0.4.6 · 미배포
 
+### 실행 경로
+
+- 기본 모드와 AI 모드는 기존처럼 루트의 `START_BASIC.cmd`와 `START_NEXTMOVE.cmd`로 엽니다. Python에서는 `python -S -m service.app`으로 기본 모드를 시작합니다.
+- 공고 평가 실행기는 [scripts](scripts), 마감·시각·모델 검사는 [checks](scripts/checks), 데이터 이전은 [migrations](scripts/migrations)에서 실행합니다. 기존 DB, 실행 환경, 평가 결과의 위치는 유지합니다.
+- 이전 태그로 안내만 하던 v0.4.4 실행기 3개를 정리했습니다. 당시 평가는 [v0.4.4](https://github.com/jyk3716/NextMove/tree/v0.4.4)에서 실행합니다. [실험별 코드와 해시](docs/EVALUATION.md#layout-reproduction)를 구분했습니다.
+
 ### 실험
 
 - [E15](docs/EVALUATION.md#context-046)에서 대표 공고 3건의 호출 순서와 `num_ctx`를 4조건으로 비교합니다. `evaluation/experiments`의 `CHECK_046.cmd`로 계획을 확인하고 `VERIFY_046.cmd`로 최대 24회 실측합니다.

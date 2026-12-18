@@ -24,6 +24,12 @@ gh release list --repo jyk3716/NextMove --limit 10
 
 소유자나 경로가 다르면 올바른 저장소를 먼저 찾는다. 인증 정보가 든 원격 주소는 공유하지 않는다. 미커밋 변경과 로컬 산출물을 보존한다. 병행 개발 시 최신 `main`에서 짧은 브랜치를 만들고 검증 후 개별 커밋을 유지해 통합한다. 원격 직접 반영 시 부모 SHA를 다시 확인하고 fast-forward만 허용한다.
 
+### 새 파일을 둘 곳
+
+서비스는 `service/`에 두고 저장소 루트에서 `python -S -m service.app`으로 실행한다. 최상위 Windows 실행기는 `START_BASIC.cmd`와 `START_NEXTMOVE.cmd` 두 개로 유지한다. 서비스 평가는 `scripts/`, 추가 검사는 `scripts/checks/`, 데이터 이전은 `scripts/migrations/`에 둔다. 독립 실험은 `evaluation/experiments/`에서 관리한다. Windows 실행기는 호출 위치와 무관하게 저장소 루트로 이동한 뒤 모듈을 실행한다.
+
+경로를 바꾸면 문서와 화면에 표시되는 명령, 테스트의 모의 객체 경로, 소스 해시 대상 목록을 함께 점검한다. 기존 실험의 해시를 보존하고 [재현 기준](EVALUATION.md#layout-reproduction)에 따라 변경 전후의 입력과 결과를 비교한다. 코드가 바뀌었다는 이유만으로 검증에 실패한 해시를 교체하지 않는다.
+
 ## 2. 커밋과 검증
 
 커밋 제목은 `유형(범위): 변경 요약` 형식으로 쓴다. 한국어 요약은 변경 대상과 작업을 드러내고 ‘추가’, ‘수정’, ‘분리’, ‘비교’, ‘검증’ 같은 명사형으로 끝낸다. 필요한 배경과 판단 근거는 커밋 본문에 문장으로 적는다.
@@ -38,7 +44,7 @@ gh release list --repo jyk3716/NextMove --limit 10
 | 문서 | `docs(workflow): 배포 점검 절차 정리` | 실제 경로, 명령, 링크와 수치 대조 |
 
 - 문서만 바꾸면 상대 링크·제목·버전·근거 수치를 대조한다. 코드 변경은 관련 테스트부터 실행한다. 정책·공통 경로 변경과 배포 후보는 [세 테스트 모음과 회귀 검사](EVALUATION.md)를 실행한다. 화면은 예시 공간에서 승인·거절·마감 변경·오래된 요청을 확인한다.
-- `python -B -S evaluate_045.py`는 현재 서비스 재생, `python -B -S evaluation/assess_eval.py`는 고정 기준 검사다. 둘 다 결과 파일을 만든다. 신규 추론은 별도 실행한다. 병행 실행 중인 다른 결과를 덮어쓰거나 최신 파일명만으로 선택하지 않는다.
+- `python -B -S -m scripts.evaluate_045`는 현재 서비스 재생, `python -B -S evaluation/assess_eval.py`는 고정 기준 검사다. 둘 다 결과 파일을 만든다. 신규 추론은 별도 실행한다. 병행 실행 중인 다른 결과를 덮어쓰거나 최신 파일명만으로 선택하지 않는다.
 - `git add -- <관련 경로>` 후 `git diff --cached --check`, `git diff --cached`와 `git status --short`를 확인한다. GitHub 연결 도구라면 부모 대비 변경 파일과 내용을 확인한다.
 
 ## 3. 어느 문서에 기록할까?

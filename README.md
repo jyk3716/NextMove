@@ -38,7 +38,7 @@ NextMove는 등록한 모집 공고를 내 자격·관심사·지원 이력과 �
 
 ## 3분 안에 체험하기
 
-Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`를 실행하세요. 기본 모드는 추가 패키지나 모델 없이 동작합니다. 다른 운영체제에서는 `python -S app.py`를 실행하고 터미널에 표시된 로컬 주소를 여세요.
+Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`를 실행하세요. 기본 모드는 추가 패키지나 모델 없이 동작합니다. 다른 운영체제에서는 `python -S -m service.app`을 실행하고 터미널에 표시된 로컬 주소를 여세요.
 
 1. **예시 체험**에서 위 세 공고를 비교합니다. **LLM 서비스 개발 심화 과정**의 추천 근거와 준비 목록을 확인합니다.
 2. **내 조건 설정 → KDT 심화 과정**을 **추천에서 제외**로 저장한 뒤 **참여 가능하면 추천**으로 되돌립니다. 같은 공고가 알림 제외에서 추천으로 바뀝니다. 이어서 **심화 KDT 수강 이력**을 **예**로 바꾸면 기존 추천이 철회됩니다.
@@ -73,13 +73,13 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 ### 직접 검증하기
 
-저장소 루트에서 실행합니다. 세 방식 모두 개인 DB를 열지 않습니다. 신규 실측에는 로컬 Qwen3와 서비스 실행 환경이 필요합니다.
+Windows에서는 [scripts 폴더](scripts)의 실행 파일을 열고, Python 명령은 저장소 루트에서 실행합니다. 세 방식 모두 개인 DB를 열지 않습니다. 신규 실측에는 로컬 Qwen3와 서비스 실행 환경이 필요합니다.
 
 | 목적 | Windows | Python | 신규 모델 호출 |
 | --- | --- | --- | ---: |
-| 저장 응답 재생 | `CHECK_045.cmd` | `python -B -S evaluate_045.py` | 0회 |
-| 선택 추출 실측 | `SELECT_045.cmd` | `python -B evaluate_045.py --selective` | 이 표본에서 추출 7회 |
-| 전체 실측 | `VERIFY_045.cmd` | `python -B evaluate_045.py --qwen` | 추출 20회와 독립 판단 14회 이내 |
+| 저장 응답 재생 | `scripts/CHECK_045.cmd` | `python -B -S -m scripts.evaluate_045` | 0회 |
+| 선택 추출 실측 | `scripts/SELECT_045.cmd` | `python -B -m scripts.evaluate_045 --selective` | 이 표본에서 추출 7회 |
+| 전체 실측 | `scripts/VERIFY_045.cmd` | `python -B -m scripts.evaluate_045 --qwen` | 추출 20회와 독립 판단 14회 이내 |
 
 웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results/EVAL_*.json` 중 완료된 결과를 선택하세요. 동결된 기준 엔진의 결과는 [별도 평가 안내](evaluation/README.md)를 따르세요.
 
@@ -89,15 +89,27 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 결과는 `evaluation/results`의 `CTX_PLAN_*.json`과 `CTX_날짜_시각_식별자.json`으로 구분합니다. 실측 결과는 터미널과 JSON에서 확인하세요. [첫 실측](docs/EVALUATION.md#context-046-results)에서 교차 호출의 문맥 길이를 6144로 통일하면 6회 요청 합계가 113.82초에서 74.98초로 34.1% 줄었습니다. 공고 3건의 행동은 동일했습니다. 조건별 1회 관찰이며 서비스 기본값은 유지합니다.
 
+## 저장소 구성
+
+| 경로 | 내용 |
+| --- | --- |
+| [service/](service) · [web/](web) | 로컬 서버, 공고 처리, 개인 설정과 웹 화면 |
+| [engine/](engine) | 행동 판단 정책, 모델 연동과 초기 실험 |
+| [scripts/](scripts) | 현재 서비스 평가, [추가 검사](scripts/checks), [이전 버전 데이터 가져오기](scripts/migrations) |
+| [evaluation/](evaluation) | 고정 기준 엔진, 공고 데이터셋, 실험과 결과 비교 |
+| [tests/](tests) · [docs/](docs) | 서비스 회귀 테스트와 설계·검증 기록 |
+
 ## 버전과 재현성
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
 | 호출 순서·문맥 길이 실험 | v0.4.6 개발 중 | [실험기](evaluation/experiments/context_046.py) |
-| 웹 서비스와 회귀 검사 | v0.4.5 Pre-release | [서비스 코드](board.py) · [실행기](evaluate_045.py) |
+| 웹 서비스와 회귀 검사 | v0.4.5 Pre-release | [서비스 코드](service/board.py) · [실행기](scripts/evaluate_045.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
 | 모집 공고 데이터셋 | recruitment-kr v1.0.0 | [표본과 파일 명세](evaluation/datasets/v1.0.0/manifest.json) |
+
+이전 버전의 실행 파일과 경로는 [해당 태그](https://github.com/jyk3716/NextMove/tags)에서 확인하세요. 최근 실험의 [소스 해시와 재현 방법](docs/EVALUATION.md#layout-reproduction)을 함께 기록했습니다.
 
 초기 Git 이력은 보관한 작업본의 파일 차이로 복원했습니다. 초기 커밋 날짜는 복원 시점입니다. [실험 일지](docs/DEVELOPMENT_LOG.md)에서 당시 관찰한 실패와 후속 실험을, [설계 기록](docs/ARCHITECTURE.md)에서 판단과 승인 절차를 선택한 이유를 확인할 수 있습니다.
 
