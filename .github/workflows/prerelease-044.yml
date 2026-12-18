@@ -1,0 +1,51 @@
+name: Publish NextMove v0.4.4
+on:
+  push:
+    branches: ['release/v0.4.4-4079490']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm the release commit and publish the annotated pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: 4079490865203a16709f03880901b4b50b09e50d
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
+          test "$(gh api "$repo/git/matching-refs/tags/v0.4.4" --jq length)" = 0
+          tag=$(gh api -X POST "$repo/git/tags" -f tag=v0.4.4 -f message="NextMove v0.4.4" -f object="$TARGET" -f type=commit --jq .sha)
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.4.4 -f sha="$tag" --silent
+          test "$(gh api "$repo/git/tags/$tag" --jq .object.sha)" = "$TARGET"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## 개발 배경
+          국내 공고 평가에서 기준 엔진은 명확한 마감 14건 중 4건을 자동 입력했고 모델 추출 후 9건은 입력 검증을 통과하지 못했습니다. 원문 검증과 프로필 확장이 각각 어떤 오류를 줄이는지 확인했습니다.
+          
+          ## 주요 변경 사항
+          - 소속 대학·졸업월을 비교하고 학과·학교 추천 요건을 공고별로 확인합니다.
+          - 키워드와 모델 초안을 원문에 대조하고 줄바꿈·중복 시각을 처리합니다.
+          - 저장 응답 재생과 신규 추론을 분리하고 앱에서 평가 JSON을 검토할 수 있습니다.
+          
+          ## 검증 결과
+          - 테스트 120개 통과. recruitment-kr v1.0.0과 Qwen3 4B로 추출 20회·별도 판단 14회를 완료했습니다.
+          - 마감 13/14 일치, 모호한 마감 6/6 보류, 오입력 0/20. 자동 분류 후 정책은 기존 프로필 5/14, 확장 프로필 9/14였습니다.
+          - 확인된 입력에서 모델 제안 10/14, 정책 14/14였습니다. 일정 승인은 모델 점수에서 제외했습니다.
+          
+          ## 알려진 한계
+          추천 대상 3건을 자동 분류에서 모두 보류했습니다. 기존 20건을 재사용한 회귀 평가입니다. 첫 14건의 처리에 10분 35초가 걸렸고 순수 추론 시간은 측정하지 않았습니다. 안정화 기준 엔진은 v0.4.2입니다.
+          
+          ## 실행 방법
+          Source code (zip)을 풀고 Windows에서 START_BASIC.cmd로 기본 모드를 실행하세요. CHECK_044.cmd는 모델 호출 없이 재생합니다. VERIFY_044.cmd는 로컬 Ollama의 qwen3:4b를 최대 34회 호출합니다. 개인 DB는 평가에 사용하지 않습니다.
+          
+          ## 관련 기록
+          [실험 일지 E11~13](https://github.com/jyk3716/NextMove/blob/v0.4.4/docs/DEVELOPMENT_LOG.md) · [평가 결과](https://github.com/jyk3716/NextMove/blob/v0.4.4/docs/EVALUATION.md#live-044) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.4.4/CHANGELOG.md) · [v0.4.3과 비교](https://github.com/jyk3716/NextMove/compare/v0.4.3...v0.4.4)
+          NOTES
+          gh release create v0.4.4 --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title 'NextMove v0.4.4 · 지원 자격 대조와 마감 자동 입력 개선' --notes-file "$RUNNER_TEMP/notes.md"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
