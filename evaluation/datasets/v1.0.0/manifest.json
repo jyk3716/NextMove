@@ -1,0 +1,13 @@
+{
+  "dataset_id": "recruitment-kr",
+  "dataset_version": "1.0.0",
+  "source_date": "2026-12-19",
+  "notices": 20,
+  "action_cases": 14,
+  "files": {
+    "annotations.json": "bf2d012e4978ab5e8b0b52fde292e27d01708e8cbfb33ef44b889a014f9178fa",
+    "expected.json": "3bcfbe676ee86cf1a56be440e9a5e8d14b7e99c35996fed55b2b199edfb6dc0f",
+    "notices.json": "e93171b9a1fae792112eb57ef1a09a9635afce768f81159c010abc7ba1637494",
+    "profile.json": "3a14e1db5b60dc5ee83e8cb6fc0f8e877d66a1f84e179be3412a9007a6b058aa"
+  }
+}

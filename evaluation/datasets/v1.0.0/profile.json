@@ -1,0 +1,16 @@
+{
+  "name": "테스트 참여자",
+  "education": "student",
+  "training": "completed",
+  "advanced_kdt_used": false,
+  "card_holder": null,
+  "goals": [
+    "ai_agent",
+    "nlp",
+    "web_development",
+    "backend"
+  ],
+  "preferences": {
+    "advanced_kdt": "include_if_eligible"
+  }
+}

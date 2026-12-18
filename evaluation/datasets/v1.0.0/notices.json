@@ -1,0 +1,163 @@
+[
+  {
+    "id": "R01",
+    "url": "https://www.kunsan.ac.kr/board/view.kunsan?boardId=BBS_0000010&dataSid=1390355&menuCd=DOM_000000105001003000&paging=ok&startPage=1",
+    "see_also": "https://arena.aifactory.space/bemyagent",
+    "site": "국립군산대 학생지원과",
+    "title": "비 마이 에이전트 2026",
+    "description": "성인 개인 또는 팀이 AI 에이전트나 MCP를 제작한다. 미출품작만 허용하며 먼저 신청해야 한다.",
+    "excerpt": "1) 참가 신청: 11월 27일(금) 14:00 ~ 12월 11일(금) 15:00"
+  },
+  {
+    "id": "R02",
+    "url": "https://job.pusan.ac.kr/ko/recruit/board/view/118102",
+    "site": "부산대 학생성공개발원",
+    "title": "SK그룹 Pre-SKALA 모집",
+    "description": "19~34세 한국 청년의 Agent 구현 과정. 온라인 교육과 11월 28~29일 행사 참가가 가능해야 한다.",
+    "excerpt": "🗓️ 모집기간 : 2026.09.28~2026.10.14 오전 9시까지\n접수기간\n2026-09-28 00:00 ~ 2026-10-14 09:00"
+  },
+  {
+    "id": "R03",
+    "url": "https://stat.sookmyung.ac.kr/jobBoard/%EA%B3%B5%EB%AA%A8%EC%A0%84%ED%99%8D%EB%B3%B4-%ED%95%9C%EA%B5%AD%EA%B4%80%EA%B4%91%EA%B3%B5%EC%82%AC-2026-%EA%B4%80%EA%B4%91%EB%8D%B0%EC%9D%B4%ED%84%B0-%ED%99%9C%EC%9A%A9-%EA%B3%B5%EB%AA%A8%EC%A0%84-%EC%9B%B9%EC%95%B1/",
+    "site": "숙명여대 통계학과",
+    "title": "한국관광공사 관광데이터 웹·앱 공모전",
+    "description": "한국 국민은 개인 또는 단체로 관광 OpenAPI를 써서 새 웹·앱 서비스를 제안할 수 있다.",
+    "excerpt": "□ 접수기간 : 2026. 3. 30. ~ 5. 6.(수) 오후 4시(16시)까지"
+  },
+  {
+    "id": "R04",
+    "url": "https://boostcamp.connect.or.kr/guide_ai.html",
+    "site": "네이버 커넥트재단",
+    "title": "부스트캠프 AI Tech 8기",
+    "description": "자연어 처리 트랙 선택 가능. 6개월간 평일 10~19시 출석이 필요하다. KDT 기수강자도 지원할 수 있고 내일배움카드는 불필요하다.",
+    "excerpt": "지원서 접수\n~2025년 8월 14일(목) 오전 11시까지"
+  },
+  {
+    "id": "R05",
+    "url": "https://boostcamp.connect.or.kr/guide_wm.html",
+    "site": "네이버 커넥트재단",
+    "title": "부스트캠프 웹·모바일 10기",
+    "description": "웹 풀스택 분야. 성인이며 개발 경력이 2년 미만이어야 하고 평일 종일 참여해야 한다. 내일배움카드가 필요 없는 과정이다.",
+    "excerpt": "지원서 접수\n2025년 5월 26일(월)\n- 6월 9일(월) 오전 11시"
+  },
+  {
+    "id": "R06",
+    "url": "https://cse.postech.ac.kr/csepostech/news/information.do?articleNo=41884&mode=view&title=%5B%ED%98%84%EB%8C%80%EC%9E%90%EB%8F%99%EC%B0%A8%EA%B7%B8%EB%A3%B9%5D+%EC%86%8C%ED%94%84%ED%8B%B0%EC%96%B4+%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84+7%EA%B8%B0+%EB%AA%A8%EC%A7%91",
+    "site": "포항공대 컴퓨터공학과",
+    "title": "현대차그룹 소프티어 부트캠프 7기",
+    "description": "웹 백엔드 직무. 2025년 8월부터 2026년 8월 졸업자 또는 졸업예정자 중 2026년 7월 내 입사 및 전일 교육이 가능한 사람을 모집한다.",
+    "excerpt": "🔹 지원기간 :  2025년 10월 20일(월) 09:00 ~ 2025년 11월 4일(화) 23:59"
+  },
+  {
+    "id": "R07",
+    "url": "https://infocom.dongguk.ac.kr/HOME/infocom/sub.htm?mode=view&mv_data=aWR4PTc5NSZzdGFydFBhZ2U9MzAmbGlzdE5vPTQyNiZ0YWJsZT1leF9iYnNfZGF0YV9pbmZvY29tJm5hdl9jb2RlPWluZjE1ODc2MTgyNjEmY29kZT1zNjVVZklqY1Z0dkwmc2VhcmNoX2l0ZW09JnNlYXJjaF9vcmRlcj0mb3JkZXJfbGlzdD0mbGlzdF9zY2FsZT0mdmlld19sZXZlbD0mdmlld19jYXRlPSZ2aWV3X2NhdGUyPQ%3D%3D",
+    "site": "동국대 전자·정보통신공학과",
+    "title": "네이버클라우드 의료 AI 체험형 인턴",
+    "description": "학사 재학생 또는 졸업자. 전일제 3개월 근무, AI 수업 이수, Python과 NLP 프로젝트 경험이 필요하다.",
+    "excerpt": "서류 접수기간: 2024년 5월 31일 (금요일) ~ 2024년 6월 5일(수요일) 15:00"
+  },
+  {
+    "id": "R08",
+    "url": "https://www.kunsan.ac.kr/sw/board/view.kunsan?boardId=BBS_0000442&dataSid=1356768&menuCd=DOM_000009605001000000&paging=ok&startPage=2",
+    "site": "국립군산대 소프트웨어학과",
+    "title": "호남권 LLM 해커톤 2025",
+    "description": "군산대·순천대·전북대·조선대·전남대의 SW중심대학 참여학과 재학생이 생성형 AI 서비스를 개발한다.",
+    "excerpt": "1) 신청기간: 공고일 ~ 2025. 08. 08.(금) 15:00까지"
+  },
+  {
+    "id": "R09",
+    "url": "https://www.cau.ac.kr/cms/FR_CON/BoardView.do?BBS_SEQ=30192&BOARD_CATEGORY_NO=&BOARD_SEQ=4&CONTENTS_NO=1&MENU_ID=100&P_TAB_NO=&SITE_NO=2&TAB_NO=",
+    "site": "중앙대 공지사항",
+    "title": "SUMTECH Hackathon 2026 중앙대 선발",
+    "description": "AI 에이전트 서비스 개발 대회. 중앙대 AI·SW 사업 참여학과 재학생 중 약 10명을 선발한다.",
+    "excerpt": "✔신청기간: 2026. 9. 15.(화) ~ 9. 28.(월) 17:00 까지"
+  },
+  {
+    "id": "R10",
+    "url": "https://scnu.ac.kr/SCNU/na/ntt/selectNttInfo.do?nttSn=281268155",
+    "site": "국립순천대 공학교육혁신센터",
+    "title": "OpenAI 기반 ChatGPT 교육과정",
+    "description": "순천대 공과계열 재학생에게 챗봇과 함수 호출 자동화 실습을 제공한다.",
+    "excerpt": "6. 신청기간 : 공고일 ~ 2025. 06. 10.(화) 18:00시 까지"
+  },
+  {
+    "id": "R11",
+    "url": "https://www.mokpo.ac.kr/bbs/www/148/127151/download.do#page=1",
+    "site": "목포대 게시 원주시 공문",
+    "title": "제2회 원주시 공공데이터·AI 아이디어 공모전",
+    "description": "원주 현안에 관심 있는 국민이 데이터 기반 아이디어를 개인이나 4명 이하 팀으로 낸다.",
+    "excerpt": "○ 접수기간 : 2026. 6. 8.(월) ~ 7. 8.(수) 18:00"
+  },
+  {
+    "id": "R12",
+    "url": "https://www.inu.ac.kr/bbs/ime/352/383170/download#page=1",
+    "site": "인천대 게시 인천광역시 공고",
+    "title": "인천 공공데이터·AI 창업경진대회 기획 부문",
+    "description": "국민 개인 또는 5명 이하 팀이 공공데이터를 활용한 아이디어를 기획한다. 개발 트랙은 별도로 모집한다.",
+    "excerpt": "□ 접수기간: 2026. 4. 20.(월) ~ 6. 12.(금) 18:00까지 제출분에 한함"
+  },
+  {
+    "id": "R13",
+    "url": "https://www.ansan.ac.kr/upload/ansan/www/board/20/2026/0513093157777.pdf#page=1",
+    "site": "안산대 게시 공모 안내문",
+    "title": "제4회 문화체육관광 인공지능·데이터 활용 공모전",
+    "description": "ADX 우수사례 부문은 웹 서비스 사례를 받는다. 국민 개인·단체가 이미 제작하거나 상용화한 결과물을 증빙해야 한다.",
+    "excerpt": "■ 접수기간 : 2026. 4. 27.(월) ~ 6. 26.(금), 18:00 까지"
+  },
+  {
+    "id": "R14",
+    "url": "https://ave.kau.ac.kr/pages/event.php?code=s1303&mode=read&page=&searchkey=&searchvalue=&seq=305",
+    "site": "한국항공대 AI자율주행시스템공학과",
+    "title": "NVIDIA DLI RAG Agents with LLMs 교육",
+    "description": "학생을 대상으로 LangChain과 LLM 응용을 다룬다. 온라인 실시간 교육을 진행한다.",
+    "excerpt": "- 신청기간 : 2026. 08. 14.(금) 09:00 ~ 08. 24.(월) 18:00\n- 본 교육은 선착순으로 신청받으며, 신청 인원에 따라 교육 규모가 변경될 수 있음"
+  },
+  {
+    "id": "R15",
+    "url": "https://www.sewu.ac.kr/job/community/news.do?articleNo=115512&mode=view&title=%5B%EB%A9%94%EC%9D%B4%EC%BA%94%5D+%EB%8D%B0%EC%9D%B4%ED%86%A4_%ED%95%9C%EA%B2%BD%EB%8B%B7%EC%BB%B4+KDT+%ED%92%80%EC%8A%A4%ED%83%9D%2B%EB%94%94%EC%9E%90%EC%9D%B8+2%EA%B0%9C+%EA%B3%BC%EC%A0%95+%EB%AA%A8%EC%A7%91",
+    "site": "숭의여대 취창업지원센터",
+    "title": "한경닷컴 KDT 자바 풀스택 7기",
+    "description": "내일배움카드가 있는 구직자 대상이다. Spring 백엔드와 React, AI Agent를 실습한다.",
+    "excerpt": "신청기간 : 2026.3.5.(목). ~ 2026.4.3(금) / 교육생 선발 선착순 마감"
+  },
+  {
+    "id": "R16",
+    "url": "https://biz.korea.ac.kr/news/calendar_view.html?no=3712&sdate=2026-02-01",
+    "site": "고려대 경영대학",
+    "title": "한화비전 VEDA 4기",
+    "description": "미취업자 및 졸업예정자를 대상으로 한다. 내일배움카드를 이미 갖고 있거나 발급받을 수 있어야 한다.",
+    "excerpt": "신청기간: 26.02.02(월) ~ 26.03.02(월)까지"
+  },
+  {
+    "id": "R17",
+    "url": "https://e.sookmyung.ac.kr/kr/news/event.do?article.offset=36&articleLimit=12&articleNo=93330&mode=view",
+    "site": "숙명여대",
+    "title": "Kirothon for AI 숙명여대",
+    "description": "AI 에이전트를 구현하는 행사. 숙명여대 학부 재학생이 3~5인 팀으로 참가한다.",
+    "excerpt": "• 접수기간 : 2026. 5. 7.(목)"
+  },
+  {
+    "id": "R18",
+    "url": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttInfo.do?nttSn=281285081",
+    "site": "국립순천대",
+    "title": "그린스마트팜 대학생 해커톤",
+    "description": "순천대 재학생 3~5명이 스마트팜 기술을 제작한다. 선착순으로 30팀을 받는다.",
+    "excerpt": "공모 및 접수기간: 2025.11.10.(월) ~ 11.24.(월) 18:00 까지\n제출서류(①~③) PDF 파일 1 부(서명 포함): 11.21.(금) 까지"
+  },
+  {
+    "id": "R19",
+    "url": "https://sns.inu.ac.kr/nas/3798/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGbmFzJTJGMTgzMCUyRjQyNTg3NiUyRmFydGNsVmlldy5kbyUzRg%3D%3D",
+    "site": "인천대 게시 대회 안내",
+    "title": "MOVE-AI Challenge 2026",
+    "description": "물류와 생성형 AI에 관심이 있는 사람을 모집한다. 팀은 3~5인이며 개인 신청자는 매칭 가능성이 있다.",
+    "excerpt": "- 신청(접수기간): 2026년 6월 17일(수)~7월 10일(금)"
+  },
+  {
+    "id": "R20",
+    "url": "https://www.cau.ac.kr/cms/FR_CON/BoardView.do?BBS_SEQ=29212&BOARD_CATEGORY_NO=&BOARD_SEQ=4&CONTENTS_NO=3&MENU_ID=100&P_TAB_NO=&SITE_NO=&TAB_NO=",
+    "site": "중앙대 공지사항",
+    "title": "오픈소스 SW·AI 딥러닝 해커톤 2025",
+    "description": "중앙대 2학기 재학생이 2인 팀으로 참가한다. 휴학생은 제외한다.",
+    "excerpt": "3. 신청기간: 2025.10.02.(목)~10.17.(금)"
+  }
+]

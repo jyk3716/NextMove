@@ -1,0 +1,255 @@
+{
+  "R01": {
+    "at": "2026-12-02T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "ai_agent"
+    ],
+    "rules": [
+      "no_training_restriction"
+    ],
+    "todo": "참가 신청",
+    "confirmed_end": "2026-12-11T15:00"
+  },
+  "R02": {
+    "at": "2026-10-06T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "ai_agent"
+    ],
+    "rules": [
+      "no_training_restriction"
+    ],
+    "todo": "입사지원서",
+    "confirmed_end": "2026-10-14T09:00"
+  },
+  "R03": {
+    "at": "2026-04-20T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "web_development"
+    ],
+    "rules": [
+      "no_training_restriction"
+    ],
+    "todo": "관광 OpenAPI 사용 계획 확인",
+    "confirmed_end": "2026-05-06T16:00"
+  },
+  "R04": {
+    "at": "2025-08-12T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "nlp"
+    ],
+    "rules": [
+      "no_training_restriction",
+      "other_unknown"
+    ],
+    "todo": "지원서",
+    "confirmed_end": "2025-08-14T11:00"
+  },
+  "R05": {
+    "at": "2025-06-05T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "web_development"
+    ],
+    "rules": [
+      "no_training_restriction",
+      "other_unknown"
+    ],
+    "todo": "지원서",
+    "confirmed_end": "2025-06-09T11:00"
+  },
+  "R06": {
+    "at": "2025-10-27T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "backend"
+    ],
+    "rules": [
+      "other_unknown"
+    ],
+    "todo": "웹 백엔드 지원 요건 확인",
+    "confirmed_end": "2025-11-04T23:59"
+  },
+  "R07": {
+    "at": "2024-06-05T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "nlp"
+    ],
+    "rules": [
+      "other_unknown"
+    ],
+    "todo": "인턴 지원서 확인",
+    "confirmed_end": "2024-06-05T15:00"
+  },
+  "R08": {
+    "at": "2025-08-04T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "nlp"
+    ],
+    "rules": [
+      "undergraduate",
+      "other_unknown"
+    ],
+    "todo": "참가신청서",
+    "confirmed_end": "2025-08-08T15:00"
+  },
+  "R09": {
+    "at": "2026-09-22T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "ai_agent"
+    ],
+    "rules": [
+      "undergraduate",
+      "other_unknown"
+    ],
+    "todo": "참가 신청 양식",
+    "confirmed_end": "2026-09-28T17:00"
+  },
+  "R10": {
+    "at": "2025-06-10T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "nlp"
+    ],
+    "rules": [
+      "undergraduate",
+      "other_unknown"
+    ],
+    "todo": "참가신청서",
+    "confirmed_end": "2025-06-10T18:00"
+  },
+  "R11": {
+    "at": "2026-06-25T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "other"
+    ],
+    "rules": [
+      "no_training_restriction"
+    ],
+    "todo": "응모 양식 확인",
+    "confirmed_end": "2026-07-08T18:00"
+  },
+  "R12": {
+    "at": "2026-05-19T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "other"
+    ],
+    "rules": [
+      "no_training_restriction"
+    ],
+    "todo": "아이디어 제안서",
+    "confirmed_end": "2026-06-12T18:00"
+  },
+  "R13": {
+    "at": "2026-06-15T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "web_development"
+    ],
+    "rules": [
+      "other_unknown"
+    ],
+    "todo": "시제품 증빙자료",
+    "confirmed_end": "2026-06-26T18:00"
+  },
+  "R14": {
+    "at": "2026-08-17T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "ai_agent",
+      "nlp"
+    ],
+    "rules": [
+      "other_unknown"
+    ],
+    "todo": "교육 참가 신청",
+    "confirmed_end": "2026-08-24T18:00"
+  },
+  "R15": {
+    "at": "2026-03-20T12:00:00+09:00",
+    "kind": "card_other",
+    "topics": [
+      "ai_agent",
+      "backend",
+      "web_development"
+    ],
+    "rules": [
+      "card_holder",
+      "prior_training_unknown",
+      "other_unknown"
+    ],
+    "todo": "교육 신청 절차 확인",
+    "confirmed_end": null
+  },
+  "R16": {
+    "at": "2026-02-18T12:00:00+09:00",
+    "kind": "card_other",
+    "topics": [
+      "other"
+    ],
+    "rules": [
+      "other_unknown"
+    ],
+    "todo": "교육 자격 확인",
+    "confirmed_end": null
+  },
+  "R17": {
+    "at": "2026-05-07T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "ai_agent"
+    ],
+    "rules": [
+      "undergraduate",
+      "other_unknown"
+    ],
+    "todo": "비교과 신청",
+    "confirmed_end": null
+  },
+  "R18": {
+    "at": "2025-11-18T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "other"
+    ],
+    "rules": [
+      "undergraduate",
+      "other_unknown"
+    ],
+    "todo": "서류 기한 확인",
+    "confirmed_end": null
+  },
+  "R19": {
+    "at": "2026-07-02T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "other"
+    ],
+    "rules": [
+      "other_unknown"
+    ],
+    "todo": "팀 참가 조건 확인",
+    "confirmed_end": null
+  },
+  "R20": {
+    "at": "2025-10-10T12:00:00+09:00",
+    "kind": "non_kdt",
+    "topics": [
+      "other"
+    ],
+    "rules": [
+      "undergraduate",
+      "other_unknown"
+    ],
+    "todo": "구글폼 신청",
+    "confirmed_end": null
+  }
+}
