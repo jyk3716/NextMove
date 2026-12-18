@@ -44,7 +44,7 @@ gh release list --repo jyk3716/NextMove --limit 10
 | 문서 | `docs(workflow): 배포 점검 절차 정리` | 실제 경로, 명령, 링크와 수치 대조 |
 
 - 문서만 바꾸면 상대 링크·제목·버전·근거 수치를 대조한다. 코드 변경은 관련 테스트부터 실행한다. 정책·공통 경로 변경과 배포 후보는 [세 테스트 모음과 회귀 검사](EVALUATION.md)를 실행한다. 화면은 예시 공간에서 승인·거절·마감 변경·오래된 요청을 확인한다.
-- `python -B -S -m scripts.evaluate_045`는 현재 서비스 재생, `python -B -S evaluation/assess_eval.py`는 고정 기준 검사다. 둘 다 결과 파일을 만든다. 신규 추론은 별도 실행한다. 병행 실행 중인 다른 결과를 덮어쓰거나 최신 파일명만으로 선택하지 않는다.
+- `python -B -S -m scripts.evaluate_046`는 현재 서비스 재생, `python -B -S evaluation/assess_eval.py`는 고정 기준 검사다. 둘 다 결과 파일을 만든다. 신규 추론은 별도 실행한다. 병행 실행 중인 다른 결과를 덮어쓰거나 최신 파일명만으로 선택하지 않는다.
 - `git add -- <관련 경로>` 후 `git diff --cached --check`, `git diff --cached`와 `git status --short`를 확인한다. GitHub 연결 도구라면 부모 대비 변경 파일과 내용을 확인한다.
 
 ## 3. 어느 문서에 기록할까?

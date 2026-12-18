@@ -59,7 +59,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 ## 실제 공고에서 어디까지 확인했나요?
 
-국내 모집 공고 발췌 20건과 가상 프로필로 [저장 응답 재생·선택 추출·전체 실측](docs/EVALUATION.md#verify-045)을 비교했습니다. 전체 20건과 선택 7건의 추출 단계는 각각 388.85초와 100.22초가 걸렸습니다. 두 방식의 최종 행동은 같았고 자격 집합은 각각 18건과 16건이 일치했습니다. 같은 회귀 표본을 한 번씩 실행한 결과로, 새 공고에서의 성능과 반복 실행 시 시간 절감률은 더 검증해야 합니다.
+v0.4.5 기준으로 국내 모집 공고 발췌 20건과 가상 프로필로 [저장 응답 재생·선택 추출·전체 실측](docs/EVALUATION.md#verify-045)을 비교했습니다. 전체 20건과 선택 7건의 추출 단계는 각각 388.85초와 100.22초가 걸렸습니다. 두 방식의 최종 행동은 같았고 자격 집합은 각각 18건과 16건이 일치했습니다. 같은 회귀 표본을 한 번씩 실행한 결과로, 새 공고에서의 성능과 반복 실행 시 시간 절감률은 더 검증해야 합니다.
 
 | 확인 항목 | 결과 |
 | --- | --- |
@@ -69,17 +69,17 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 | 성인·국민 여부에 가상 답변을 추가한 경우 | 12/14 일치, 추천 대상 중 2건 보류 |
 | 작품·연령·일정에 대한 가상 답변도 추가한 경우 | 14/14 일치. 추가 답변의 효과를 보는 진단 결과 |
 
-행동 비교에는 기준 마감과 준비 항목을 제공했습니다. 동일한 조건에서 키워드·전체 혼합·선택 혼합 방식의 최종 행동은 같았습니다. [현재 회귀 검사와 한계](docs/EVALUATION.md#routes-045) · [이전 실측과 시간 분석](docs/EVALUATION.md#live-044)
+행동 비교에는 기준 마감과 준비 항목을 제공했습니다. 동일한 조건에서 키워드·전체 혼합·선택 혼합 방식의 최종 행동은 같았습니다. [현재 회귀 검사와 한계](docs/EVALUATION.md#regression-046) · [이전 실측과 시간 분석](docs/EVALUATION.md#live-044)
 
 ### 직접 검증하기
 
-Windows에서는 [scripts 폴더](scripts)의 실행 파일을 열고, Python 명령은 저장소 루트에서 실행합니다. 세 방식 모두 개인 DB를 열지 않습니다. 신규 실측에는 로컬 Qwen3와 서비스 실행 환경이 필요합니다.
+Windows에서는 [scripts 폴더](scripts)의 실행 파일을 열고, Python 명령은 [20건 전체 회귀](docs/EVALUATION.md#regression-046)는 `scripts`에서 CHECK 후 VERIFY를 실행하세요. 공고별 추출과 독립 검토에 모두 `num_ctx=6144`를 사용합니다. 20건의 신규 추론 시간과 품질은 아직 미측정입니다. Python 명령은 저장소 루트에서 실행합니다. 세 방식 모두 개인 DB를 열지 않습니다. 신규 실측에는 로컬 Qwen3와 서비스 실행 환경이 필요합니다.
 
 | 목적 | Windows | Python | 신규 모델 호출 |
 | --- | --- | --- | ---: |
-| 저장 응답 재생 | `scripts/CHECK_045.cmd` | `python -B -S -m scripts.evaluate_045` | 0회 |
-| 선택 추출 실측 | `scripts/SELECT_045.cmd` | `python -B -m scripts.evaluate_045 --selective` | 이 표본에서 추출 7회 |
-| 전체 실측 | `scripts/VERIFY_045.cmd` | `python -B -m scripts.evaluate_045 --qwen` | 추출 20회와 독립 판단 14회 이내 |
+| 저장 응답 재생 | `scripts/CHECK_046.cmd` | `python -B -S -m scripts.evaluate_046` | 0회 |
+| 선택 추출 실측 | `scripts/SELECT_046.cmd` | `python -B -m scripts.evaluate_046 --selective` | 이 표본에서 추출 7회 |
+| 전체 실측 | `scripts/VERIFY_046.cmd` | `python -B -m scripts.evaluate_046 --qwen` | 추출 20회와 독립 판단 14회 이내 |
 
 웹앱의 **평가 결과 → JSON 열기**에서 `evaluation/results/EVAL_*.json` 중 완료된 결과를 선택하세요. 동결된 기준 엔진의 결과는 [별도 평가 안내](evaluation/README.md)를 따르세요.
 
@@ -87,7 +87,7 @@ Windows에서는 [scripts 폴더](scripts)의 실행 파일을 열고, Python �
 
 [호출 순서·문맥 길이 실험](docs/EVALUATION.md#context-046)은 대표 공고 3건을 네 조건에서 비교합니다. Windows에서는 `evaluation/experiments` 폴더의 [CHECK_046.cmd](evaluation/experiments/CHECK_046.cmd)로 계획을 확인한 뒤 [VERIFY_046.cmd](evaluation/experiments/VERIFY_046.cmd)로 실행합니다. 계획은 모델 호출 0회, 실측은 한 번에 최대 24회입니다.
 
-결과는 `evaluation/results`의 `CTX_PLAN_*.json`과 `CTX_날짜_시각_식별자.json`으로 구분합니다. 실측 결과는 터미널과 JSON에서 확인하세요. [첫 실측](docs/EVALUATION.md#context-046-results)에서 교차 호출의 문맥 길이를 6144로 통일하면 6회 요청 합계가 113.82초에서 74.98초로 34.1% 줄었습니다. 공고 3건의 행동은 동일했습니다. 조건별 1회 관찰이며 서비스 기본값은 유지합니다.
+결과는 `evaluation/results`의 `CTX_PLAN_*.json`과 `CTX_날짜_시각_식별자.json`으로 구분합니다. 실측 결과는 터미널과 JSON에서 확인하세요. [첫 실측](docs/EVALUATION.md#context-046-results)에서 교차 호출의 문맥 길이를 6144로 통일하면 6회 요청 합계가 113.82초에서 74.98초로 34.1% 줄었습니다. 공고 3건의 행동은 동일했습니다. 각 조건을 한 번씩 측정했습니다. 전체 회귀와 표본 수가 다릅니다.
 
 ## 저장소 구성
 
@@ -104,7 +104,7 @@ Windows에서는 [scripts 폴더](scripts)의 실행 파일을 열고, Python �
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
 | 호출 순서·문맥 길이 실험 | v0.4.6 개발 중 | [실험기](evaluation/experiments/context_046.py) |
-| 웹 서비스와 회귀 검사 | v0.4.5 Pre-release | [서비스 코드](service/board.py) · [실행기](scripts/evaluate_045.py) |
+| 웹 서비스와 회귀 검사 | v0.4.6 개발 중 | [서비스 코드](service/board.py) · [실행기](scripts/evaluate_046.py) |
 | 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
 | 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
 | 모집 공고 데이터셋 | recruitment-kr v1.0.0 | [표본과 파일 명세](evaluation/datasets/v1.0.0/manifest.json) |
