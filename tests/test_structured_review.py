@@ -63,10 +63,10 @@ class Structured(unittest.TestCase):
     def test_no_draft_or_policy_mutation(self):
         item = self.cases["R01"]["item"]
         for draft in (
-            dict(checklist=["외부 요청"]),
-            dict(proposed_action="DEFER"),
-            dict(matched_topics=[]),
-            dict(reason_code="GOAL_MISMATCH"),
+            {"checklist": ["외부 요청"]},
+            {"proposed_action": "DEFER"},
+            {"matched_topics": []},
+            {"reason_code": "GOAL_MISMATCH"},
         ):
             result = self.verify("R01", **draft)
             self.assertEqual(result["source"], "retained")
@@ -84,9 +84,11 @@ class Structured(unittest.TestCase):
             dict(self.proposal("R01"), reason_code="OTHER"),
             dict(self.proposal("R01"), extra=True),
         ):
-            response = dict(
-                model="qwen3:4b", done=True, message=dict(content=json.dumps(obj))
-            )
+            response = {
+                "model": "qwen3:4b",
+                "done": True,
+                "message": {"content": json.dumps(obj)},
+            }
             with patch.object(local_model, "request", return_value=response) as send:
                 with self.assertRaises(ValueError):
                     review.review(case["item"], case["profile"], "mock")

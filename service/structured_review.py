@@ -63,31 +63,31 @@ def inspect_review(item, profile, proposal):
     conflict = proposal.get("proposed_action") != item["decision"]
     tasks = [doc + " 준비" for doc in item["docs"]] if item["artifact"] else []
     checklist_ok = proposal.get("checklist") == tasks
-    return dict(
-        policy=item["decision"],
-        reason=item["reason"],
-        facts=expected,
-        action_conflict=conflict,
-        evidence="conflict" if flags else "exact",
-        flags=flags,
-        checklist_ok=checklist_ok,
-        blocked=conflict or bool(flags) or not checklist_ok,
-    )
+    return {
+        "policy": item["decision"],
+        "reason": item["reason"],
+        "facts": expected,
+        "action_conflict": conflict,
+        "evidence": "conflict" if flags else "exact",
+        "flags": flags,
+        "checklist_ok": checklist_ok,
+        "blocked": conflict or bool(flags) or not checklist_ok,
+    }
 
 
 def for_service(item, profile, proposal, digest):
     audit = inspect_review(item, profile, proposal)
-    result = dict(
-        action=proposal["proposed_action"],
-        model="qwen3:4b",
-        digest=digest,
-        at=agent.clock().isoformat(),
-        guard=audit,
-        format="structured",
-        verified_message=item["message"],
-        source=None,
-        tasks=[],
-    )
+    result = {
+        "action": proposal["proposed_action"],
+        "model": "qwen3:4b",
+        "digest": digest,
+        "at": agent.clock().isoformat(),
+        "guard": audit,
+        "format": "structured",
+        "verified_message": item["message"],
+        "source": None,
+        "tasks": [],
+    }
     if item["artifact"]:
         if audit["blocked"]:
             result.update(source="retained", tasks=list(item["artifact"]["checklist"]))
@@ -98,8 +98,8 @@ def for_service(item, profile, proposal, digest):
 
 def review(item, profile, digest, *, instant=None):
     from deepagents import create_deep_agent
-    from langchain_core.tools import tool
     from langchain.agents.middleware import wrap_model_call
+    from langchain_core.tools import tool
     from nextmove.local_model import LocalChat
 
     submitted = []
@@ -116,14 +116,14 @@ def review(item, profile, digest, *, instant=None):
     ) -> str:
         """Submit evidence keys, one reason, one action and a checklist. No side effects."""
         submitted.append(
-            dict(
-                failed_rules=failed_rules,
-                unknown_rules=unknown_rules,
-                matched_topics=matched_topics,
-                reason_code=reason_code,
-                proposed_action=proposed_action,
-                checklist=checklist,
-            )
+            {
+                "failed_rules": failed_rules,
+                "unknown_rules": unknown_rules,
+                "matched_topics": matched_topics,
+                "reason_code": reason_code,
+                "proposed_action": proposed_action,
+                "checklist": checklist,
+            }
         )
         return "recorded"
 
