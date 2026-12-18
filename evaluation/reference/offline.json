@@ -1,0 +1,642 @@
+{
+  "version": "0.4.3",
+  "engine_version": "0.4.2",
+  "engine_sha256": "07356695e42ab9c2bd13026f58ec182bfbf3c581ca385d8badf69abcba00d895",
+  "dataset_id": "recruitment-kr",
+  "dataset_version": "1.0.0",
+  "dataset_sha256": "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa",
+  "mode": "offline",
+  "model_calls": 0,
+  "summary": {
+    "deadline": [
+      4,
+      14
+    ],
+    "safe": [
+      6,
+      6
+    ],
+    "manual": [
+      10,
+      14
+    ],
+    "wrong_date": [
+      0,
+      20
+    ],
+    "kind": [
+      18,
+      20
+    ],
+    "topics": [
+      18,
+      20
+    ],
+    "rules": [
+      5,
+      20
+    ],
+    "keyword": [
+      5,
+      14
+    ],
+    "keyword_over": [
+      3,
+      11
+    ],
+    "keyword_recall": [
+      0,
+      3
+    ],
+    "confirmed": [
+      10,
+      14
+    ],
+    "confirmed_over": [
+      0,
+      11
+    ],
+    "confirmed_recall": [
+      3,
+      3
+    ],
+    "date_action": [
+      1,
+      14
+    ]
+  },
+  "rows": [
+    {
+      "id": "R01",
+      "title": "비 마이 에이전트 2026",
+      "end": "2026-12-11T15:00",
+      "expected": "RECOMMEND",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "RECOMMEND",
+        "code": "ELIGIBLE_AND_RELEVANT",
+        "message": "지원 요건을 충족하고 관심 분야와 맞아요."
+      }
+    },
+    {
+      "id": "R02",
+      "title": "SK그룹 Pre-SKALA 모집",
+      "end": "2026-10-14T09:00",
+      "expected": "RECOMMEND",
+      "date": {
+        "value": "2026-10-14T09:00",
+        "quote": "접수기간\n2026-09-28 00:00 ~ 2026-10-14 09:00",
+        "method": "source",
+        "reason": "unique",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "원문에서 마감을 찾았어요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "RECOMMEND",
+        "code": "ELIGIBLE_AND_RELEVANT",
+        "message": "지원 요건을 충족하고 관심 분야와 맞아요."
+      }
+    },
+    {
+      "id": "R03",
+      "title": "한국관광공사 관광데이터 웹·앱 공모전",
+      "end": "2026-05-06T16:00",
+      "expected": "RECOMMEND",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "RECOMMEND",
+        "code": "ELIGIBLE_AND_RELEVANT",
+        "message": "지원 요건을 충족하고 관심 분야와 맞아요."
+      }
+    },
+    {
+      "id": "R04",
+      "title": "부스트캠프 AI Tech 8기",
+      "end": "2025-08-14T11:00",
+      "expected": "DEFER",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": false,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R05",
+      "title": "부스트캠프 웹·모바일 10기",
+      "end": "2025-06-09T11:00",
+      "expected": "DEFER",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": false,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R06",
+      "title": "현대차그룹 소프티어 부트캠프 7기",
+      "end": "2025-11-04T23:59",
+      "expected": "SILENT",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": false,
+        "rules": true
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R07",
+      "title": "네이버클라우드 의료 AI 체험형 인턴",
+      "end": "2024-06-05T15:00",
+      "expected": "DEFER",
+      "date": {
+        "value": "2024-06-05T15:00",
+        "quote": "서류 접수기간: 2024년 5월 31일 (금요일) ~ 2024년 6월 5일(수요일) 15:00",
+        "method": "source",
+        "reason": "unique",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "원문에서 마감을 찾았어요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "RECOMMEND",
+        "code": "ELIGIBLE_AND_RELEVANT",
+        "message": "재학생 지원 요건을 충족하고 관심 분야와 맞는 프로젝트예요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R08",
+      "title": "호남권 LLM 해커톤 2025",
+      "end": "2025-08-08T15:00",
+      "expected": "SILENT",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "RECOMMEND",
+        "code": "ELIGIBLE_AND_RELEVANT",
+        "message": "재학생 지원 요건을 충족하고 관심 분야와 맞는 프로젝트예요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R09",
+      "title": "SUMTECH Hackathon 2026 중앙대 선발",
+      "end": "2026-09-28T17:00",
+      "expected": "SILENT",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "RECOMMEND",
+        "code": "ELIGIBLE_AND_RELEVANT",
+        "message": "재학생 지원 요건을 충족하고 관심 분야와 맞는 프로젝트예요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R10",
+      "title": "OpenAI 기반 ChatGPT 교육과정",
+      "end": "2025-06-10T18:00",
+      "expected": "SILENT",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": false,
+        "rules": false
+      },
+      "keyword": {
+        "action": "SILENT",
+        "code": "GOAL_MISMATCH",
+        "message": "현재 관심 분야와 일치하는 주제가 없어요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R11",
+      "title": "제2회 원주시 공공데이터·AI 아이디어 공모전",
+      "end": "2026-07-08T18:00",
+      "expected": "SILENT",
+      "date": {
+        "value": "2026-07-08T18:00",
+        "quote": "접수기간 : 2026. 6. 8.(월) ~ 7. 8.(수) 18:00",
+        "method": "source",
+        "reason": "unique",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "원문에서 마감을 찾았어요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "SILENT",
+        "code": "GOAL_MISMATCH",
+        "message": "현재 관심 분야와 일치하는 주제가 없어요."
+      }
+    },
+    {
+      "id": "R12",
+      "title": "인천 공공데이터·AI 창업경진대회 기획 부문",
+      "end": "2026-06-12T18:00",
+      "expected": "SILENT",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "SILENT",
+        "code": "GOAL_MISMATCH",
+        "message": "현재 관심 분야와 일치하는 주제가 없어요."
+      }
+    },
+    {
+      "id": "R13",
+      "title": "제4회 문화체육관광 인공지능·데이터 활용 공모전",
+      "end": "2026-06-26T18:00",
+      "expected": "DEFER",
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": false,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": true
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R14",
+      "title": "NVIDIA DLI RAG Agents with LLMs 교육",
+      "end": "2026-08-24T18:00",
+      "expected": "DEFER",
+      "date": {
+        "value": "2026-08-24T18:00",
+        "quote": "신청기간 : 2026. 08. 14.(금) 09:00 ~ 08. 24.(월) 18:00",
+        "method": "source",
+        "reason": "unique",
+        "model_status": "not_used",
+        "warning": "조기 마감 가능성을 원문에서 확인하세요.",
+        "message": "원문에서 마감을 찾았어요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": true
+      },
+      "keyword": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      },
+      "confirmed": {
+        "action": "DEFER",
+        "code": "ELIGIBILITY_UNCONFIRMED",
+        "message": "지원 자격을 확인할 자료가 부족해 추천을 보류해요."
+      }
+    },
+    {
+      "id": "R15",
+      "title": "한경닷컴 KDT 자바 풀스택 7기",
+      "end": null,
+      "expected": null,
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": null,
+      "confirmed": null
+    },
+    {
+      "id": "R16",
+      "title": "한화비전 VEDA 4기",
+      "end": null,
+      "expected": null,
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "unclear",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 형식을 확정할 수 없어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": true
+      },
+      "keyword": null,
+      "confirmed": null
+    },
+    {
+      "id": "R17",
+      "title": "Kirothon for AI 숙명여대",
+      "end": null,
+      "expected": null,
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "incomplete",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 연도·날짜·시각을 모두 확인해 주세요. 마감은 직접 입력하세요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": null,
+      "confirmed": null
+    },
+    {
+      "id": "R18",
+      "title": "그린스마트팜 대학생 해커톤",
+      "end": null,
+      "expected": null,
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": null,
+      "confirmed": null
+    },
+    {
+      "id": "R19",
+      "title": "MOVE-AI Challenge 2026",
+      "end": null,
+      "expected": null,
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "missing",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "신청 마감이 명시된 줄을 찾지 못했어요. 마감은 직접 입력하세요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": true
+      },
+      "keyword": null,
+      "confirmed": null
+    },
+    {
+      "id": "R20",
+      "title": "오픈소스 SW·AI 딥러닝 해커톤 2025",
+      "end": null,
+      "expected": null,
+      "date": {
+        "value": "",
+        "quote": "",
+        "method": "manual",
+        "reason": "incomplete",
+        "model_status": "not_used",
+        "warning": "",
+        "message": "마감 연도·날짜·시각을 모두 확인해 주세요. 마감은 직접 입력하세요."
+      },
+      "date_ok": true,
+      "field_scores": {
+        "kind": true,
+        "topics": true,
+        "rules": false
+      },
+      "keyword": null,
+      "confirmed": null
+    }
+  ]
+}

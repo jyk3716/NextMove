@@ -1,0 +1,10 @@
+{
+  "version": "0.4.3",
+  "engine_version": "0.4.2",
+  "engine_sha256": "07356695e42ab9c2bd13026f58ec182bfbf3c581ca385d8badf69abcba00d895",
+  "dataset_id": "recruitment-kr",
+  "dataset_version": "1.0.0",
+  "dataset_sha256": "3a97374a88bb1199143b82a55184231ea18e206a92d45070de66b328f05b8baa",
+  "browser_sha256": "6687f2b96ac5c32a8ac2c7b7cb91aef15573accfe36041c9e301defbadea37d5",
+  "legacy_dataset_sha256": "16c8a602b0d3c96720d258c5e791fd9238e48a60cf95c1befebc00ba886e1af7"
+}

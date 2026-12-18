@@ -1,0 +1,271 @@
+{
+  "baseline": "07356695e42ab9c2bd13026f58ec182bfbf3c581ca385d8badf69abcba00d895",
+  "browser": "131.0.6778.0",
+  "notices": "e93171b9a1fae792112eb57ef1a09a9635afce768f81159c010abc7ba1637494",
+  "outputs": {
+    "R01": {
+      "deadline": "",
+      "title": "비 마이 에이전트 2026",
+      "kind": "non_kdt",
+      "topics": [
+        "ai_agent"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R02": {
+      "deadline": "2026-10-14T09:00",
+      "title": "SK그룹 Pre-SKALA 모집",
+      "kind": "non_kdt",
+      "topics": [
+        "ai_agent"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R03": {
+      "deadline": "",
+      "title": "한국관광공사 관광데이터 웹·앱 공모전",
+      "kind": "non_kdt",
+      "topics": [
+        "web_development"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R04": {
+      "deadline": "",
+      "title": "부스트캠프 AI Tech 8기",
+      "kind": "card_other",
+      "topics": [
+        "nlp"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R05": {
+      "deadline": "",
+      "title": "부스트캠프 웹·모바일 10기",
+      "kind": "card_other",
+      "topics": [
+        "web_development"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R06": {
+      "deadline": "",
+      "title": "현대차그룹 소프티어 부트캠프 7기",
+      "kind": "non_kdt",
+      "topics": [
+        "backend",
+        "web_development"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R07": {
+      "deadline": "2024-06-05T15:00",
+      "title": "네이버클라우드 의료 AI 체험형 인턴",
+      "kind": "non_kdt",
+      "topics": [
+        "nlp"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R08": {
+      "deadline": "",
+      "title": "호남권 LLM 해커톤 2025",
+      "kind": "non_kdt",
+      "topics": [
+        "nlp"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R09": {
+      "deadline": "",
+      "title": "SUMTECH Hackathon 2026 중앙대 선발",
+      "kind": "non_kdt",
+      "topics": [
+        "ai_agent"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R10": {
+      "deadline": "",
+      "title": "OpenAI 기반 ChatGPT 교육과정",
+      "kind": "non_kdt",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R11": {
+      "deadline": "2026-07-08T18:00",
+      "title": "제2회 원주시 공공데이터·AI 아이디어 공모전",
+      "kind": "non_kdt",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R12": {
+      "deadline": "",
+      "title": "인천 공공데이터·AI 창업경진대회 기획 부문",
+      "kind": "non_kdt",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R13": {
+      "deadline": "",
+      "title": "제4회 문화체육관광 인공지능·데이터 활용 공모전",
+      "kind": "non_kdt",
+      "topics": [
+        "web_development"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R14": {
+      "deadline": "2026-08-24T18:00",
+      "title": "NVIDIA DLI RAG Agents with LLMs 교육",
+      "kind": "non_kdt",
+      "topics": [
+        "ai_agent",
+        "nlp"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R15": {
+      "deadline": "",
+      "title": "한경닷컴 KDT 자바 풀스택 7기",
+      "kind": "card_other",
+      "topics": [
+        "ai_agent",
+        "backend",
+        "web_development"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R16": {
+      "deadline": "",
+      "title": "한화비전 VEDA 4기",
+      "kind": "card_other",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R17": {
+      "deadline": "",
+      "title": "Kirothon for AI 숙명여대",
+      "kind": "non_kdt",
+      "topics": [
+        "ai_agent"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R18": {
+      "deadline": "",
+      "title": "그린스마트팜 대학생 해커톤",
+      "kind": "non_kdt",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R19": {
+      "deadline": "",
+      "title": "MOVE-AI Challenge 2026",
+      "kind": "non_kdt",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "other_unknown"
+      ],
+      "org": "",
+      "docs": ""
+    },
+    "R20": {
+      "deadline": "",
+      "title": "오픈소스 SW·AI 딥러닝 해커톤 2025",
+      "kind": "non_kdt",
+      "topics": [
+        "other"
+      ],
+      "rules": [
+        "undergraduate"
+      ],
+      "org": "",
+      "docs": ""
+    }
+  }
+}
