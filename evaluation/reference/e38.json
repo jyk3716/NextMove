@@ -1,0 +1,49 @@
+{
+  "ocr": {
+    "6a0c9dced721fd8d": [
+      "2026년 2학기",
+      "경진대회",
+      "2026.12.23",
+      "입문 수강생"
+    ],
+    "43001ae0e9aa7a81": [
+      "AI 해커톤 2026",
+      "26.09.21",
+      "09.28",
+      "26.11.11"
+    ],
+    "58b3c74f2f0c63d5": [
+      "사회문제 해결",
+      "챌린지",
+      "8.21.",
+      "9.30."
+    ],
+    "f640a7d62d9a3d54": [
+      "커리어데이",
+      "2026년 09월 09일",
+      "AI융합대학 재학생",
+      "휴학생"
+    ],
+    "c6c5ed9bdc923732": [
+      "학생지원프로그램",
+      "신청 자격 안내",
+      "8학기 이내 재학",
+      "12학점 이상"
+    ],
+    "23b2ad677e2ca0d5": [
+      "페스티벌 2026",
+      "2026.11.17.",
+      "10:00~17:00",
+      "경희대학교 국제캠퍼스"
+    ]
+  },
+  "holdout": [
+    "https://cosmohacks.devpost.com/",
+    "https://pico-space-program.devpost.com/",
+    "https://forgehacks-december-2026.devpost.com/",
+    "https://zyrelyx-global-ai-hackathon.devpost.com/",
+    "https://codegeist2026.devpost.com/",
+    "https://moss-inference-hackathon-blb.devpost.com/",
+    "https://syntax-hacks-2026.devpost.com/"
+  ]
+}
