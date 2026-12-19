@@ -64,17 +64,21 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 현재 분류기는 공고에 명시된 대상 대학과 허용 학적을 대조하고, 필수 참여 기간과 우대 항목을 구분합니다. 학교가 확인되지 않으면 소속 제한을 통과시키지 않습니다. AI가 찾은 구절은 검토용으로만 보여 줍니다.
 
-[지원 조건 회귀 검사](docs/EVALUATION.md#regression-051)에서 규칙은 26개 범주를 모두 찾았고, 가상 프로필의 정책은 20건에서 기대값과 일치했습니다. 오류를 분석한 뒤 같은 발췌문으로 검사한 결과입니다. 새로운 공고에서의 성능은 아직 확인하지 않았습니다.
+[지원 조건 회귀 검사](docs/EVALUATION.md#regression-051)에서 규칙은 26개 범주를 모두 찾았고, 가상 프로필의 정책은 20건에서 기대값과 일치했습니다. 오류를 분석한 뒤 같은 발췌문으로 검사한 결과입니다.
 
-[현재 인용 검사기로 저장 응답 40건을 재생](docs/EVALUATION.md#citations-052)했습니다. 검증 후 Qwen3 4B는 14/26, Qwen3.5 4B는 22/26을 찾았고 두 모델 모두 추가 오탐은 없었습니다. 두 모델 모두 현재 규칙에 더한 정답은 없었습니다. [기존 실측의 대기 시간](docs/EVALUATION.md#models-051-results)과 미사용 표본 검증 필요성을 고려해 기본 모델은 Qwen3 4B입니다.
+[복합 자격과 예외가 있는 별도 공고 20건](docs/EVALUATION.md#holdout-053)에서 규칙은 27개 중 15개를 찾았고 오탐은 2개였습니다. 질문 집합은 10건, 가상 재학생 정책은 15건에서 일치했습니다. 편입생 이수 조건이 있는 공고 1건을 잘못 추천했습니다. 두 모델의 보완 효과는 이 표본에서 아직 실측하지 않았습니다.
+
+[현재 인용 검사기로 저장 응답 40건을 재생](docs/EVALUATION.md#citations-052)했습니다. 검증 후 Qwen3 4B는 14/26, Qwen3.5 4B는 22/26을 찾았고 두 모델 모두 추가 오탐은 없었습니다. 두 모델 모두 현재 규칙에 더한 정답은 없었습니다. [기존 실측의 대기 시간](docs/EVALUATION.md#models-051-results)과 복합 조건 실측 필요성을 고려해 기본 모델은 Qwen3 4B입니다.
 
 | 실행 | Windows | 신규 모델 호출 |
 | --- | --- | ---: |
+| 복합 자격 20건 · 규칙과 정책 검사 | [CHECK_053.cmd](scripts/CHECK_053.cmd) | 0회 |
+| 같은 공고 · Qwen3 4B 또는 Qwen3.5 4B 실측 | [COMPARE_053.cmd](scripts/COMPARE_053.cmd) | 모델별 최대 20회 |
 | 두 모델의 기존 인용과 현재 인용 검사 비교 | [CHECK_052.cmd](scripts/CHECK_052.cmd) | 0회 |
 | 기준 평가 · 규칙과 동결 규칙 비교 및 인용 재생 | [CHECK_051.cmd](scripts/CHECK_051.cmd) | 0회 |
 | 기준 평가 · 설치된 모델 한 종류로 근거 탐색 | [COMPARE_051.cmd](scripts/COMPARE_051.cmd) | 최대 20회 |
 
-웹앱 **평가 결과 → JSON 열기**에서 [인용 비교](docs/SERVICE.md#citations-052)는 `evaluation/results/CITATIONS_REPLAY_*.json`, 기준 평가는 `evaluation/results/CONDITIONS_*.json`을 선택하세요. [로컬 모델 비교 절차](docs/SERVICE.md#models-051)는 서비스의 기본 모델을 바꾸지 않습니다.
+웹앱 **평가 결과 → JSON 열기**에서 [복합 자격 검사](docs/SERVICE.md#holdout-053)는 `evaluation/results/GENERALIZATION_*.json`, [인용 비교](docs/SERVICE.md#citations-052)는 `evaluation/results/CITATIONS_REPLAY_*.json`, 기준 평가는 `evaluation/results/CONDITIONS_*.json`을 선택하세요. [로컬 모델 비교 절차](docs/SERVICE.md#models-051)는 서비스의 기본 모델을 바꾸지 않습니다.
 
 ### 처음 보는 공고에서 지원 조건 찾기
 
@@ -156,7 +160,9 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스와 인용 재생 | [v0.5.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
+| 현재 웹 서비스와 복합 자격 평가 | v0.5.3 · 검증 중 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
+| 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
+| 복합 자격 평가 엔진과 인용 재생 | [v0.5.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
 | 모델 비교 기준 | v0.5.1 | [분류](service/conditions.py) · [인용 검사](service/condition_evidence.py) · [실행기](scripts/evaluate_051.py) |
 | 신규 공고 평가 도구 | v0.5.0 | [실행기](scripts/evaluate_050.py) · [v0.4.9 엔진 고정](evaluation/engine-049.json) |
 | 신규 자격 평가 데이터셋 | [recruitment-kr v1.1.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.1.0/evaluation/datasets/v1.1.0) | [표본과 파일 명세](evaluation/datasets/v1.1.0/manifest.json) |

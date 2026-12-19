@@ -2,6 +2,11 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
+## v0.5.3 · 규칙 검사 완료 · 미배포
+
+- [복합 자격 평가 E26](docs/EVALUATION.md#holdout-053)에 recruitment-kr v1.2.0의 별도 공고 20건을 추가했습니다. 대상 엔진은 v0.5.2, 기본 모델은 Qwen3 4B입니다.
+- `scripts/CHECK_053.cmd`와 `scripts/COMPARE_053.cmd`로 규칙과 두 로컬 모델을 같은 입력에서 검사합니다. 웹 평가 화면에 추가 적중·오탐, 한정 구절과 단계별 시간을 표시합니다.
+
 ## [v0.5.2](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) · Pre-release (2026-12-19)
 
 - 모델이 공백이나 겹따옴표를 바꿔도 원문 한 줄에서 유일하게 대응하는 구절을 복원합니다. 원문 표기를 그대로 표시하고 숫자·단어가 달라지거나 다른 줄을 이어 붙인 인용은 거절합니다.
