@@ -869,7 +869,9 @@ function conditions() {
             "</select></label>",
         )
         .join("") +
-      '<label>소속 대학 · 선택<input name="school" maxlength="60" placeholder="대학교 정식 명칭" value="' + e(p.school || "") + '"></label>' +
+      '<label>소속 대학 · 선택<input name="school" maxlength="60" list="connectedSchools" placeholder="대학교 정식 명칭" value="' + e(p.school || "") + '">'+
+      '<datalist id="connectedSchools"><option value="단국대학교"></option><option value="경희대학교"></option></datalist>'+
+      (space==="mine"?'<small>'+(state.radar?.followSchool===false?"탐색 설정에서 대학을 직접 선택 중이에요.":"단국대·경희대는 저장하면 게시판이 연결돼요.")+'</small>':"")+'</label>' +
       '<label>졸업(예정)월 · 선택<input name="graduation_month" type="month" placeholder="YYYY-MM" value="' + e(p.graduation_month || "") + '"></label>' +
       commonFields(Object.keys(commonQuestions).filter(k => p[k] === "yes" || p[k] === "no")) +
       '</div><label>KDT 심화 과정<select name="advanced">' +

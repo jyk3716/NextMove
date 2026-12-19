@@ -12,6 +12,37 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from service import agent, board, context_review, linked, notice, public_examples, sources
 from service.url_input import same_url
 
+CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제")}
+
+
+def campus_site(school):
+    name = re.sub(r"\s+", "", school or "").lower()
+    for key, (name_ko, locations) in CAMPUS.items():
+        campus = rf"(?:{locations})(?:캠퍼스|캠)?"
+        if name == key or re.fullmatch(rf"{name_ko}대(?:학교)?(?:{campus}|\({campus}\))?", name):
+            return key
+    return ""
+
+
+def source_selection(sites, follow, campus):
+    if not follow:
+        return sorted(set(sites))
+    return sorted((set(sites) - CAMPUS.keys()) | ({campus} if campus else set()))
+
+
+def sync_sources(radar, profile):
+    """Keep legacy custom selections. Only the original all-sites default follows automatically."""
+    follow = radar.setdefault("followSchool", set(radar["sites"]) == set(sources.SITES))
+    radar["campusSite"] = campus_site(profile.get("school"))
+    sites = source_selection(radar["sites"], follow, radar["campusSite"])
+    if set(sites) == set(radar["sites"]):
+        return False
+    radar.update(sites=sites, last="", alerts=0, failed=False,
+                 reports=[r for r in radar["reports"] if r["site"] in sites])
+    if not sites:
+        radar["enabled"] = False
+    return True
+
 
 def identity(url):
     p = urlsplit(url)
@@ -340,14 +371,16 @@ class WatchBoard(board.Board):
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark")
         base = super().action(space, "state" if custom else op, data, rev, now)
-        if not custom and "radar" not in base:
+        if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
         if custom and op != "collected" and base["rev"] != rev:
             raise board.Conflict("탐색 결과가 변경됐어요. 다시 확인하세요.")
         s = {k: v for k, v in base.items() if k not in ("space", "now", "focus")}
+        existing = "radar" in s
         radar = s.setdefault("radar", initial())
+        changed_sources = space == "mine" and sync_sources(radar, s["profile"])
         cards = radar["cards"]
-        modified = custom or op != "state"
+        modified = custom or op != "state" or (changed_sources and existing)
         if op == "reset":
             s.pop("radar")
         elif op == "scenario":
@@ -369,7 +402,11 @@ class WatchBoard(board.Board):
         elif op == "settings":
             board.ensure(space == "mine" and type(data["enabled"]) is bool
                          and data["interval"] in (1, 3, 6, 12, 24), "탐색 설정을 확인하세요.")
-            sites = board.selection(data["sites"], sources.SITES)
+            follow = data.get("followSchool", False)
+            board.ensure(type(follow) is bool, "대학 자동 선택을 확인하세요.")
+            sites = source_selection(board.selection(data["sites"], sources.SITES), follow, radar["campusSite"])
+            board.ensure(sites, "탐색할 출처를 하나 이상 선택하세요.")
+            radar["followSchool"] = follow
             days = data.get("busyDays", [])
             board.ensure(isinstance(days, list) and len(days) <= 60, "참석 불가일은 60개까지 가능해요.")
             dates = sorted({datetime.strptime(v, "%Y-%m-%d").date().isoformat() for v in days})
@@ -380,7 +417,6 @@ class WatchBoard(board.Board):
             for c in cards.values():
                 if c["conflict"] != conflicts(c, dates):
                     evaluate(s, c, now, profile=True)
-            self.wake.set()
         elif op == "confirm_condition":
             card = cards.get(data["key"])
             board.ensure(card and card.get("question") and card.get("verified") and
@@ -447,6 +483,8 @@ class WatchBoard(board.Board):
                     raise board.Conflict("다른 창에서 변경됐어요.")
                 s["rev"] += int(custom or op == "state")
                 db.execute("UPDATE spaces SET data=? WHERE id=?", (json.dumps(s, ensure_ascii=False), space))
+        if op == "settings" or (changed_sources and radar["enabled"]):
+            self.wake.set()
         return dict(**s, space=space, now=now.isoformat(), focus=base["focus"])
 
     def scan(self, now=None, scheduled=False):
@@ -459,6 +497,7 @@ class WatchBoard(board.Board):
                 return before
             sites = due_sites(radar, stamp) if scheduled else radar["sites"]
             if not sites:
+                board.ensure(scheduled, "연결된 학교가 없어요. 탐색 설정에서 출처를 선택하세요.")
                 return before
             rows, reports = self.collector(sites, stamp, list(radar["cards"].values()))
             result = self.action("mine", "collected", dict(rows=rows, reports=reports,

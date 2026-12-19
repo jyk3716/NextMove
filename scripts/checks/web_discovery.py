@@ -53,7 +53,10 @@ def run(args, *, collector=None):
         db = scout.WatchBoard(Path(tmp)/"check.db", collect)
         init = db.action("mine", now=instant)
         profile = dict(init["profile"], name="검증용", graduation_month=args.graduation, adult=args.adult)
-        db.action("mine", "profile", profile, init["rev"], instant)
+        configured = db.action("mine", "profile", profile, init["rev"], instant)
+        # Health checks cover each connector, independently of a user's campus.
+        db.action("mine", "settings", dict(enabled=False, interval=6, sites=list(sources.SITES),
+                                           followSchool=False), configured["rev"], instant)
         result = db.scan(instant)
         initial = counts(result)
         first = result["radar"]["reports"]

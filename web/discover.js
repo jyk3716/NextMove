@@ -138,6 +138,11 @@ function watchHistory() {
 function watchOptions() {
   const r = state.radar || {}, demo = space==="demo";
   const sites = r.sites || Object.keys(channels);
+  const follow = r.followSchool !== false;
+  const campus = r.campusSite;
+  const hint = campus ? channels[campus]+" 게시판 연결" :
+    state.profile.school ? "현재 연결된 학교 게시판이 없어요. 단국대와 경희대를 지원해요." :
+    "내 조건에 소속 대학을 입력하면 지원하는 학교 게시판을 연결해요.";
   const controls = demo ? [["start",r.anchor?"처음부터":"세 공고 탐색"],["repeat","다시 탐색"],["earlier","마감 앞당김"],["lost","자격 상실"],["public","실제 공고 발췌 5건"]]
     .map(([v,label])=>btn("watchDemo",label,"",(!r.anchor && v==="start" || r.step===v)?"primary":"outline",
       'data-step="'+v+'"'+((!r.anchor || r.step==="public") && !["start","public"].includes(v)?" disabled":""))).join("") + btn("watchTrace","Deep Agents 기록","","soft") :
@@ -145,6 +150,8 @@ function watchOptions() {
   const reports = (r.reports||[]).map(x=>sourceReport(x,r.enabled)).join("");
   const dns = r.reports?.some(x=>x.error==="gaierror" || x.issues?.some(i=>i.kind==="dns"));
   const options = demo ? "" : '<div class="watch-config">'+
+    '<div class="watch-line"><label><input type="checkbox" id="followSchool" '+(follow?"checked":"")+'>소속 대학 자동 선택</label>'+
+    '<small id="campusHint"></small></div>'+
     '<div class="watch-line">'+Object.entries(channels).map(([v,t])=>'<label><input name="site" type="checkbox" value="'+v+'" '+
       (sites.includes(v)?"checked":"")+'>'+t+'</label>').join("")+
     '<label>반복 <select id="watchInterval">'+[1,3,6,12,24].map(v=>'<option value="'+v+'" '+(v===(r.interval||6)?"selected":"")+'>'+v+'시간마다</option>').join("")+
@@ -162,6 +169,19 @@ function watchOptions() {
     (reports?'<div class="watch-line">'+reports+'</div>':"")+
     '<div class="watch-line">'+btn("watchHistory","알림 이력 "+(r.history?.length||0),"history","outline small")+
     btn("profile","내 조건","sliders-horizontal","outline small")+'</div></section>',"",true);
+  if (!demo) {
+    const update = () => {
+      const auto = $("#followSchool").checked;
+      $("#campusHint").textContent = auto ? hint : "다른 대학 게시판도 직접 선택할 수 있어요.";
+      for (const input of $$('.watch input[name="site"]')) {
+        if (!["dku","khu"].includes(input.value)) continue;
+        input.disabled = auto;
+        input.checked = auto ? input.value===campus : sites.includes(input.value);
+      }
+    };
+    $("#followSchool").addEventListener("change", update);
+    update();
+  }
 }
 async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
@@ -217,7 +237,7 @@ async function watchAction(b) {
   }
   const enabled=act==="watchToggle"?!r.enabled:!!r.enabled;
   return change("settings",{enabled,interval:Number($("#watchInterval").value),
-    sites:$$('.watch input[name="site"]:checked').map(x=>x.value),
+    sites:$$('.watch input[name="site"]:checked').map(x=>x.value),followSchool:$("#followSchool").checked,
     autoReview:$("#watchReview").checked,busyDays:$("#watchDays").value.split(/[,\s]+/).filter(Boolean)},
     enabled?"앱이 열려 있는 동안 자동으로 탐색해요.":"탐색 설정을 저장했어요.");
 }
