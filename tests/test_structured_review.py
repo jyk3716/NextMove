@@ -119,6 +119,7 @@ class Structured(unittest.TestCase):
         with (
             patch.object(app.agent, "available", return_value="mock"),
             patch.object(app.agent, "review", side_effect=AssertionError),
+            patch.object(app.context_review, "review", side_effect=AssertionError),
             patch.object(review, "review", return_value=draft) as model,
         ):
             conn.request(

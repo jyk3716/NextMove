@@ -493,6 +493,9 @@ function detail(a) {
     } else if (guard.evidence === "unparsed") {
       statusMsg = "AI 설명을 대조할 수 없어 반영하지 않았어요. · " + final;
     } else statusMsg = "AI 제안과 정책의 행동이 같아요. · " + final;
+    if (a.ai.trace?.steps?.length === 2) {
+      statusMsg += "<br>공고와 이전 상태 조회 → AI 제안 → 정책 대조";
+    }
   }
   return (
     btn("back", "목록으로", "arrow-left", "back") +

@@ -13,7 +13,7 @@ from service import (
     clarify,
     citations,
     evidence_search,
-    review_guard,
+    context_review,
     structured_review,
 )
 from service.deadlines import resolve
@@ -247,8 +247,7 @@ class Handler(BaseHTTPRequestHandler):
                                 a, s["profile"], proposal, digest
                             )
                         else:
-                            proposal = agent.review(a, s["profile"], digest)
-                            result = review_guard.for_service(a, s["profile"], proposal)
+                            result = context_review.review(a, s["profile"], digest)
                     except Exception as exc:
                         print("Qwen3", type(exc).__name__, flush=True)
                         raise Bad(

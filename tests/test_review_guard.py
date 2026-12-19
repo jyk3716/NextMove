@@ -77,20 +77,13 @@ class Guard(unittest.TestCase):
         self.addCleanup(srv.shutdown)
         state = srv.db.action("demo")
         item = state["items"][0]
-        draft = {
-            "action": item["decision"],
-            "rationale": "미확인 90건",
-            "tasks": ["가짜"],
-            "digest": "mock",
-            "at": "now",
-            "model": "mock",
-            "source": "model_draft",
-        }
-        conn = http.client.HTTPConnection(*srv.server_address, timeout=4)
+        draft = dict(proposed_action=item["decision"], rationale="미확인 90건", checklist=["가짜"])
+        reply = dict(model="qwen3:4b", done=True, message=dict(content=json.dumps(draft)))
+        conn = http.client.HTTPConnection(*srv.server_address, timeout=15)
         self.addCleanup(conn.close)
         with (
             patch.object(app.agent, "available", return_value="mock"),
-            patch.object(app.agent, "review", return_value=draft) as model,
+            patch("nextmove.local_model.request", return_value=reply) as model,
         ):
             conn.request(
                 "POST",
@@ -108,6 +101,8 @@ class Guard(unittest.TestCase):
             self.assertEqual(response.status, 200)
             stored = json.loads(response.read())["items"][0]
             model.assert_called_once()
+        self.assertEqual([s["tool"] for s in stored["ai"]["trace"]["steps"]],
+                         ["read_context", "submit_assessment"])
         self.assertEqual(stored["ai"]["guard"]["evidence"], "conflict")
         self.assertNotIn("rationale", stored["ai"])
         self.assertEqual(stored["ai"]["verified_message"], item["message"])
