@@ -10,7 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
 from service import agent, clarify, evidence_search, review_guard, structured_review
 from service.deadlines import resolve
-from service.extraction import classify, selection_reason
+from service.extraction import selection_reason
+from service.conditions import classify, questions as current_questions
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -148,7 +149,9 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ensure(agent.available(), "로컬 Qwen3 연결을 확인해 주세요.")
                     try:
-                        draft = agent.extract(source)
+                        draft = agent.extract(source, diagnostics=True)
+                        validated = draft.pop("diagnostics")["validated"]
+                        draft.update(classify(source, validated))
                     except Bad:
                         raise
                     except Exception as exc:
@@ -171,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                     or item["applied"]
                 ):
                     raise Conflict("조건이 바뀌었어요. 공고를 다시 확인하세요.")
-                questions = clarify.questions(item)
+                questions = current_questions(item)
                 ensure(questions, "공고별로 확인할 조건이 없어요.")
                 if op == "questions":
                     return self.send(200, {"questions": questions})
@@ -306,7 +309,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.5.0 · 평가 엔진 0.4.9 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.5.1 · E21 평가 엔진 0.4.9 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     if not args.no_browser:

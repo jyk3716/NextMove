@@ -772,7 +772,7 @@ async function askNotice(a) {
       ai && a.source ? '<small>2,400자가 넘는 원문은 직접 확인해 주세요.</small>' : "") +
     questions.map(q=>'<label class="answerRow">'+e(q.label)+
       (q.quote ? '<small>원문 발췌 · '+e(q.quote)+'</small>' : "") +
-      '<select name="'+e(q.key)+'">'+opts(q.quote && q.key !== "prior_training_unknown" ? candidateChoices : choices, q.value)+'</select></label>').join("") +
+      '<select name="'+e(q.key)+'" data-covers="'+e((q.covers || []).join(","))+'">'+opts(q.quote && q.key !== "prior_training_unknown" ? candidateChoices : choices, q.value)+'</select></label>').join("") +
     (a.source?.includes("선착순") ? '<p class="note">선착순 공고예요. 모집처에서 남은 자리를 확인하세요.</p>' : "") +
     (a.approval === "approved" ? '<p class="note">답변이 바뀌면 앱 일정이 취소될 수 있어요.</p>' : ""),
     "저장하고 다시 판단");
@@ -1324,6 +1324,10 @@ modal.addEventListener("submit", async (ev) => {
       await change("save", v, "공고를 저장했어요.");
       if (v.auto && get() && get().reason !== "CLOSED") review(get());
     } else if (pending === "clarify") {
+      // One explicit answer applies to all fields named in the combined question.
+      for (const el of ev.target.querySelectorAll("select[data-covers]")) {
+        if (el.dataset.covers) for (const key of el.dataset.covers.split(",")) v[key] = el.value;
+      }
       await change("clarify", {id:edit.id,stamp:edit.stamp,answers:v}, "공고별 답변을 확인했어요.");
     } else if (pending === "common") {
       await change("profile", {...state.profile, ...v}, "지원 요건을 확인했어요.");
