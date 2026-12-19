@@ -18,7 +18,7 @@ from service import (
 )
 from service.deadlines import resolve
 from service.extraction import selection_reason
-from service.conditions import classify, questions as current_questions
+from service.intake import classify, for_save, questions as current_questions
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -282,6 +282,8 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 "허용되지 않은 요청입니다.",
             )
+            if op == "save":
+                data = for_save(data)
             self.send(200, db.action(space, op, data, req.get("rev")))
         except Conflict as e:
             self.send(409, {"error": str(e)})
