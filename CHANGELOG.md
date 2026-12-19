@@ -2,7 +2,13 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## v0.5.0 · 개발 중
+## v0.5.1 · 개발 중
+
+- 대상 대학, 운영교 제한, 전국 대학(원)생과 휴학생의 허용 학적을 구분합니다. 최소 참여 기간과 중복 참여 제한을 확인하고, 우대 조건과 과목 이수 경험의 중복 질문을 줄였습니다.
+- 참가 대상 문구만으로 일정 후보를 채택하지 않습니다. 과목명만 인용했다면 한 곳에 등장하는 원문과 바로 이어진 이수 요건을 대조합니다.
+- [회귀 검사와 모델 비교](docs/EVALUATION.md#regression-051)를 추가했습니다. `CHECK_051.cmd`는 규칙을 대조하고 저장된 후보를 재생합니다. `COMPARE_051.cmd`는 지정한 로컬 모델 한 종류로 측정합니다. 웹 평가 화면에서 결과를 확인할 수 있습니다.
+
+## v0.5.0 · 실측 완료 · 미배포
 
 - [E21](docs/EVALUATION.md#holdout-050)에서 평가 대상 엔진을 v0.4.9로 고정하고 [recruitment-kr v1.1.0](evaluation/datasets/v1.1.0/README.md)의 새로운 공고 20건을 검사합니다. 기존 회귀 데이터셋을 유지합니다.
 - `scripts/CHECK_050.cmd`와 `scripts/VERIFY_050.cmd`에서 규칙 기반 질문, Qwen3의 후보와 인용 검사, 합집합을 비교합니다. 키워드 분류와 정책의 오추천을 별도로 검사합니다.

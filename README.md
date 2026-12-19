@@ -60,6 +60,19 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 ## 실제 공고에서 어디까지 확인했나요?
 
+### 현재 서비스의 자격 검사와 모델 비교
+
+현재 분류기는 공고에 명시된 대상 대학과 허용 학적을 대조하고, 필수 참여 기간과 우대 항목을 구분합니다. 학교가 확인되지 않으면 소속 제한을 통과시키지 않습니다. AI가 찾은 구절은 검토용으로만 보여 줍니다.
+
+[지원 조건 회귀 검사](docs/EVALUATION.md#regression-051)에서 규칙은 26개 범주를 모두 찾았고, 가상 프로필의 정책은 20건에서 기대값과 일치했습니다. 오류를 분석한 뒤 같은 발췌문으로 검사한 결과입니다. 새로운 공고에서의 성능은 아직 확인하지 않았습니다.
+
+| 실행 | Windows | 신규 모델 호출 |
+| --- | --- | ---: |
+| 현재 규칙과 동결 규칙 비교 · 기준 파일이 있으면 인용 재생 | [CHECK_051.cmd](scripts/CHECK_051.cmd) | 0회 |
+| 설치된 모델 한 종류로 근거 탐색 | [COMPARE_051.cmd](scripts/COMPARE_051.cmd) | 최대 20회 |
+
+웹앱 **평가 결과 → JSON 열기**에서 `evaluation/results/CONDITIONS_*.json`을 선택하세요. [로컬 모델 비교 절차](docs/SERVICE.md#models-051)는 서비스의 기본 모델을 바꾸지 않습니다.
+
 ### 처음 보는 공고에서 지원 조건 찾기
 
 [신규 모집 공고 20건](evaluation/datasets/v1.1.0/README.md)의 지원 조건을 발췌해 [동결한 엔진으로 검사](docs/EVALUATION.md#holdout-050)했습니다. 규칙은 확인할 범주 26개 중 21개를 찾았고 3개를 불필요하게 물었습니다. 가상 프로필로 키워드 분류와 정책을 함께 검사한 결과, 학교 소속을 놓쳐 2건을 잘못 추천했습니다. [Qwen3 실측](docs/EVALUATION.md#holdout-050-results)에서 검증 후 후보를 합치면 누락 5개 중 2개를 보완하고 불필요한 질문 2개가 추가됐습니다. 20건 중 질문 범주가 모두 맞은 공고는 두 방식 모두 13건입니다. 후보는 정책에 자동 반영하지 않습니다. 이 평가는 발췌된 조건에 한정됩니다.
@@ -140,9 +153,10 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 신규 공고 평가 도구 | v0.5.0 개발 중 | [실행기](scripts/evaluate_050.py) · [v0.4.9 엔진 고정](evaluation/engine-049.json) |
+| 현재 웹 서비스와 모델 비교 | v0.5.1 개발 중 | [분류](service/conditions.py) · [인용 검사](service/condition_evidence.py) · [실행기](scripts/evaluate_051.py) |
+| 신규 공고 평가 도구 | v0.5.0 | [실행기](scripts/evaluate_050.py) · [v0.4.9 엔진 고정](evaluation/engine-049.json) |
 | 신규 자격 평가 데이터셋 | [recruitment-kr v1.1.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.1.0/evaluation/datasets/v1.1.0) | [표본과 파일 명세](evaluation/datasets/v1.1.0/manifest.json) |
-| 웹 서비스와 공고별 조건 확인 | [v0.4.9 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
+| 공고별 조건 확인 기준 버전 | [v0.4.9 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
 | 구조화 검토 | [v0.4.8 실험 기록](https://github.com/jyk3716/NextMove/tree/b6142a7f146359fc8fbc904f131f6eb7e75b8ad6) | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
 | 서술형 근거 검사 | [v0.4.7 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.7) | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
 | 20건 전체 회귀와 3건 통제 실험 | [v0.4.6 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.6) | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
