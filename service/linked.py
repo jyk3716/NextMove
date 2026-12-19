@@ -125,7 +125,8 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                 if devpost_host(host):
                     # Keep the official eligibility section without unrelated prize terms.
                     section = re.search(r"\b3\.\s*Eligibility\b(.{1,8500}?)\b4\.\s+[A-Z]", pages[1], re.S)
-                    pages[1] = "[Devpost eligibility]\n" + (section[1] if section else "")
+                    rules = section[1] if section else pages[1].partition("Join hackathon")[2]
+                    pages[1] = "[Devpost eligibility]\n" + rules
                 body = "\n".join(pages)
                 # Stop before the developer API, user gallery and unrelated collaboration form.
                 if host == "silsokplus.com" and "오픈 접수 —" in body:
@@ -323,35 +324,82 @@ def devpost_deadline(text):
     return (local + timedelta(hours=shift)).strftime("%Y-%m-%dT%H:%M")
 
 
+def _central_offset(rules):
+    for ha, ma, a, hb, mb, b in re.findall(
+            r"(\d{1,2}):(\d\d) (AM|PM) CST / (\d{1,2}):(\d\d) (AM|PM) UTC", rules):
+        start = int(ha) % 12 + 12 * (a == "PM")
+        end = int(hb) % 12 + 12 * (b == "PM")
+        if ma == mb and (end - start) % 24 == 6:
+            return True
+    return False
+
+
+def _student_deadline(main, rules):
+    """A build window only counts when a submission clause confirms the same time."""
+    end = re.search(r"submitted through Devpost by (\d{1,2}):(\d{2}) (AM|PM) CST on ([A-Z][a-z]+) (\d{1,2}), (20\d\d)", rules)
+    if not end:
+        return
+    hour, minute, period, month, day, year = end.groups()
+    proof = f"{month} {day}, {year} at {hour}:{minute} {period} CST"
+    if (not 1 <= int(hour) <= 12 or proof not in main or proof not in rules or not _central_offset(rules)
+            or re.search(r"registration (?:ends|closes|deadline)|early deadline", main + rules, re.I)):
+        return
+    mm = "January February March April May June July August September October November December".split().index(month) + 1
+    local = datetime(int(year), mm, int(day), int(hour) % 12 + 12 * (period == "PM"), int(minute))
+    return (local + timedelta(hours=15)).strftime("%Y-%m-%dT%H:%M"), proof
+
+
 def _devpost(text, lines):
     if text.count("[Devpost eligibility]") != 1:
         return
     main, _, rules = text.partition("[Devpost eligibility]")
     deadline = devpost_deadline(main)
-    if not deadline or not re.search(r"Online\s*\|?\s*Public", main) or "Join hackathon" not in main:
+    if not re.search(r"Online\s*\|?\s*Public", main) or "Join hackathon" not in main:
         return
     who = re.search(r"Who can participate\s*(.*?)\s*View full rules", main, re.S)
-    if not who or not re.fullmatch(r"Above legal age of majority in country of residence\s+"
-                                    r"All countries/territories, excluding standard exceptions",
-                                    re.sub(r"[•*]", "", who[1]).strip()):
+    if not who:
         return
+    scope = " ".join(re.sub(r"[•*]", "", who[1]).split())
     normalized = " ".join(rules.split())
-    if (not re.search(r"Hackathon IS open to: [*• ]*Individuals who are at least the age of majority where they reside as of the time of entry [(\"“]", normalized)
-            or "on an individual basis" not in normalized or "Hackathon IS NOT open to:" not in normalized
-            or re.search(r"\bKorea\b|\bKorean\b|\bROK\b", normalized.replace("North Korea", ""), re.I)
-            or re.search(r"invite.only|in.person attendance|students only|teams? (?:must|only)|mandatory (?:team|training)|registration (?:ends|deadline)|applications? (?:end|close)|residents? (?:of [^.]{1,40} )?only|must (?:reside|be a resident|be enrolled)", text, re.I)):
+    adult = "Above legal age of majority in country of residence "
+    worldwide = "All countries/territories, excluding standard exceptions"
+    student = scope == ("Ages 13+ only Students only Companies/professional organizations excluded from participation " + worldwide)
+    if (re.search(r"Korea|대한민국|\bROK\b", (scope + " " + normalized).replace("North Korea", "")
+                  .replace("Korea Democratic People's Republic of", ""), re.I)
+            or (not student and re.search(r"students only", text, re.I))
+            or re.search(r"invite.only|in.person attendance|teams? must (?:have|include|consist|be made)|"
+                         r"(?<!one )teams? only|teams? of [2-9]|mandatory (?:team|training)|"
+                         r"registration (?:ends|deadline|closes)|applications? (?:end|close)|"
+                         r"residents? (?:of [^.]{1,40} )?only|must (?:reside|be a resident|be enrolled)", text, re.I)):
         return
+    if student:
+        if (not re.search(r"undergraduate|college students", rules, re.I)
+                or not re.search(r"may compete individually|compete solo|teams of 1 to", rules, re.I)):
+            return
+    elif ((scope != adult + worldwide and not scope.startswith(adult + "Specific countries/territories excluded"))
+          or not re.search(r"Hackathon IS open to: [*• ]*Individuals who are at least the age of majority where they reside as of the time of entry [(\"“]", normalized)
+          or "on an individual basis" not in normalized or "Hackathon IS NOT open to:" not in normalized):
+        return
+    if deadline:
+        proof = next(l[:140] for l in lines if "Deadline:" in l)
+    elif student and "Deadline:" not in main and (window := _student_deadline(main, rules)):
+        deadline, proof = window
+    else:
+        return
+    main = main[:who.start()].rsplit("Sign up", 1)[-1] + main[who.end():]
     topics = []
-    if re.search(r"\bAI\b|\bLLMs?\b|agentic|machine learning", main, re.I):
+    if re.search(r"\bAI\b(?! hackathons)|\bLLMs?\b|agentic|machine learning", main, re.I):
         topics.append("ai_agent")
     if re.search(r"\bweb (?:apps?|applications?|development)\b|full.stack", main, re.I):
         topics.append("web_development")
     if not topics:
         return
-    return dict(proof=next(l[:140] for l in lines if "Deadline:" in l) + " → " + deadline + " KST",
-                eligibility=["온라인 공개 · 성인 개인 참가 가능", "거주지 및 주최 기관 관계자 제외 규정 확인 필요"],
+    eligibility = dict(study_options="student,expected") if student else dict(adult_only="required")
+    return dict(proof=proof + " → " + deadline + " KST",
+                eligibility=["온라인 공개 · 13세 이상 학생 개인 참가 가능" if student else "온라인 공개 · 성인 개인 참가 가능",
+                             "거주지 및 주최 기관 관계자 제외 규정 확인 필요"],
                 restrictions=signature(normalized), activity=[],
-                terms=dict(deadline=deadline, adult_only="required", topics=topics,
+                terms=dict(deadline=deadline, **eligibility, topics=topics,
                            docs=["Devpost 참가 등록", "공식 규정의 예외 조건 확인", "프로젝트 제출"]))
 
 
@@ -362,7 +410,7 @@ def inspect(row, original):
     closed = bool(BLOCK.search(text) or original["closed"])
     result = None
     reader = _devpost if devpost_host(host) else READERS.get(host)
-    if devpost_host(host) and re.search(r"submissions? (?:are )?closed|this hackathon has ended|winners announced", text, re.I):
+    if devpost_host(host) and re.search(r"(?im)^\s*(?:submissions? (?:are )?closed|this hackathon has ended|winners announced)[.!]?\s*$", text):
         closed = True
     if (reader and not row.get("truncated") and not UNSAFE.search(text)
             and row["links"] == routes(row["url"])):

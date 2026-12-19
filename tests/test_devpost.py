@@ -47,3 +47,25 @@ class DevpostTests(unittest.TestCase):
                      MAIN.replace("PST", "PT"), MAIN+"\nStudents only", MAIN+"\nRegistration deadline: tomorrow"]:
             self.assertFalse(parse(main=main).get("verified"))
         self.assertTrue(parse(main=MAIN+"\nSubmissions closed")["closed"])
+
+    def test_future_award_and_student_only(self):
+        main = MAIN.replace("Above legal age of majority in country of residence",
+                            "Ages 13+ only Students only Companies/professional organizations excluded from participation")
+        rules = ("Join hackathon\nCollege students may compete individually. "
+                 "Only one team per person. Projects must be new.")
+        card = parse(main+"\nJan 28: Winners announced", rules)
+        self.assertFalse(card["closed"])
+        self.assertEqual(card["fields"]["study_options"], "student,expected")
+        self.assertFalse(parse(main, rules.replace("college", "other").replace("College", "Other")).get("verified"))
+
+    def test_country_exclusion_and_offset(self):
+        scoped = MAIN.replace("All countries/territories, excluding standard exceptions",
+                              "Specific countries/territories excluded\nKorea Democratic People's Republic of")
+        self.assertTrue(parse(scoped).get("verified"))
+        self.assertFalse(parse(scoped+"\nSouth Korea", RULES.replace("North Korea", "Korea, Republic of")).get("verified"))
+        main = "January 18, 2027 at 4:00 PM CST"
+        rules = main + ". Entries must be submitted through Devpost by 4:00 PM CST on January 18, 2027."
+        self.assertIsNone(linked._student_deadline(main, rules))
+        rules += " 1:00 PM CST / 7:00 PM UTC"
+        self.assertEqual(linked._student_deadline(main, rules)[0], "2027-01-19T07:00")
+        self.assertIsNone(linked._student_deadline(main, rules + " Registration closes earlier."))
