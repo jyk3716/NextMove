@@ -34,6 +34,25 @@ class DevpostTests(unittest.TestCase):
                     "https://user@hack.devpost.com/", "https://api.devpost.com/", "http://hack.devpost.com"):
             self.assertFalse(linked.routes(bad))
 
+    def test_student_submission_with_pacific_clock(self):
+        from datetime import datetime
+        main = MAIN.split("\n", 1)[1].replace("Above legal age of majority in country of residence",
+                "Ages 13+ only Students only Companies/professional organizations excluded from participation")
+        main += "\nJan 31, 2027 (11:45 PM PT): Submissions due.\nUp to $2,500 for a team of 4"
+        rules = ("Join hackathon\nOpen to students aged 13 and up, anywhere in the world. Teams of 1 to 4. "
+                 "Submissions are accepted Jan 25, 2027 to Jan 31, 2027 at 11:45 PM PT.")
+        card = parse(main, rules)
+        self.assertEqual((card["zone"], card["until"]), ("PT", "2027-01-31"))
+        self.assertFalse(card["fields"]["deadline"])
+        self.assertEqual(linked.registration_date(card, datetime(2027, 1, 31, 16, 59)), "2027-01-30")
+        self.assertEqual(linked.registration_date(card, datetime(2027, 1, 31, 17)), "2027-01-31")
+        for extra in ("Registration ends Jan 20", "Must be a team of 4", "High school students only",
+                      "Jan 30, 2027 (11:45 PM PT): Submissions due."):
+            self.assertFalse(parse(main+"\n"+extra, rules).get("verified"), extra)
+        for conflict in ("", rules.replace("11:45", "11:40"), rules.replace("31,", "32,"),
+                         rules.replace("Teams of 1", "Teams of 2"), rules+" South Korea excluded"):
+            self.assertFalse(parse(main, conflict).get("verified"))
+
     def test_clock(self):
         self.assertEqual(parse()["fields"]["deadline"], "2027-01-12T01:00")
         self.assertEqual(linked.devpost_deadline("Deadline: Dec 31, 2026 @ 12:00pm EST"), "2027-01-01T02:00")

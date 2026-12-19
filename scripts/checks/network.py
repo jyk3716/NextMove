@@ -37,6 +37,7 @@ def snapshot(path, now):
     lock = Lock()
     with ZipFile(path, "x", ZIP_DEFLATED) as archive:
         archive.writestr("time", now.isoformat())
+        archive.writestr("listing-order", "balanced-v1")
         archive.writestr("sites", json.dumps(list(sources.SITES)))
 
         def save(url, body):
@@ -71,6 +72,11 @@ def replay(path, confirm=()):
         if not sites or len(set(sites)) != len(sites) or not set(sites) <= sources.SITES.keys():
             raise ValueError("unknown source set")
 
+        # Earlier snapshots contain only the bodies selected in page order.
+        balance = "listing-order" in archive.namelist()
+        if balance and archive.read("listing-order") != b"balanced-v1":
+            raise ValueError("unknown listing order")
+
         def cached(url):
             name = sha256(url.encode()).hexdigest()
             if name not in archive.namelist():
@@ -80,7 +86,7 @@ def replay(path, confirm=()):
                 raise ValueError("재생 자료 없음")
             return archive.read(name).decode()
 
-        result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None,
+        result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None, balance=balance,
                        extra=lambda kind, url: cached(kind + ":" + url)), confirm, sites=sites)
         result.update(experiment="E37", mode="offline-html", hashes=dict(zip=sha256(path.read_bytes()).hexdigest()))
         return result

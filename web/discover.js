@@ -121,6 +121,7 @@ function watchDetail(c) {
     '<pre>'+e(f.source)+'</pre>';
   const change = c.previous || c.review;
   return '<section class="watch">'+
+    (c.accessNote ? '<p class="notice">'+e(c.accessNote)+'</p>' : "")+
     (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(\d)/g,"$1 "))+'</div>':"")+
     (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+
     (questions && c.answer==="yes" ? '<details><summary>확인한 참여 조건 수정'+ic("chevron-down",15)+'</summary>'+questions+'</details>' : questions)+
@@ -139,12 +140,35 @@ function foundDetail(a) {
     (!c.closed && !c.expired ? btn("watchEdit","정보 보완","pencil","outline small",'data-key="'+e(c.key)+'"') : "")+
     '</div></div>';
 }
+function assessmentDetails(h) {
+  const a=h.assessment;
+  if (!a) return "";
+  const approval=({pending:"승인 대기",approved:"승인",rejected:"거절",none:"제안 없음"})[h.approval];
+  const prior=a.previous?.["이전 마감"];
+  const result=a.blocked ? "제안 차단" : a.source==="model_draft" ? "초안 채택" : "기존 판단 유지";
+  return '<p><b>AI '+e(acts[a.proposed] || a.proposed)+' → 최종 '+e(acts[a.final] || a.final)+'</b> · '+result+'</p>'+
+    (prior ? '<p>이전 마감 '+e(prior)+'</p>' : "")+
+    '<p>당시 일정 · '+e(approval || h.approval)+'　'+e((a.tasks || []).join(" · "))+'</p>'+
+    '<details><summary>'+e(a.steps.map(t=>t.tool).join(" → ") || "도구 기록 없음")+'</summary>'+
+    a.steps.map(t=>'<small>'+e(t.tool)+" · "+e(t.id)+'</small><br>').join("")+
+    '<small>입력 SHA-256 · '+e(a.context)+'</small></details>';
+}
+function autoTrace(report) {
+  const rows=report.agent.scans.map((s,i)=>{
+    const event=report.agent.history.find(h=>h.time===s.at);
+    return '<div class="watch-trace"><b>'+["신규 발견","동일 공고 재확인","마감 앞당김"][i]+
+      ' · 알림 '+s.alerts+'건</b><p>검토 끔 '+report.control.scans[i].seconds+'초 / 켬 '+s.seconds+'초</p>'+
+      (event ? '<p>'+e(event.reason)+'</p>'+assessmentDetails(event) : '<p>새 제안 없이 승인 유지 · 모델 호출 0회</p>')+'</div>';
+  });
+  return '<div class="notice">E43 · 가상 공고 3건을 자동 탐색한 Qwen3 4B 실측이에요. 저장 기록을 열어도 모델은 실행되지 않아요.</div>'+
+    rows.join("")+'<p>이후 심화 수강 이력만 바꾸자 추천을 철회했어요. 두 설정의 최종 판단과 준비물은 같았어요.</p>';
+}
 function watchHistory() {
   pending = null;
   const cards=state.radar?.cards || {}, history=state.radar?.history || [];
   openDialog("탐색 알림", (unreadCount()?btn("watchRead","모두 읽음","","soft small"):"")+
     (history.map(h=>'<div class="watch-trace"><small>'+e(watchDate(h.time))+" · "+e(acts[h.decision])+'</small><h3>'+
-      e(h.title)+'</h3><p>'+e(h.reason)+'</p>'+(cards[h.key]?btn("watchJump","공고 보기","","soft small",'data-key="'+e(h.key)+'"'):"")+
+      e(h.title)+'</h3><p>'+e(h.reason)+'</p>'+assessmentDetails(h)+(cards[h.key]?btn("watchJump","공고 보기","","soft small",'data-key="'+e(h.key)+'"'):"")+
       '</div>').join("") || "받은 알림이 없어요."));
 }
 function watchOptions() {
@@ -204,10 +228,10 @@ async function watchAction(b) {
   if (act==="watchJump") return focusOpportunity("",key);
   if (act==="watchStar") return change("bookmark",{key},r.cards[key].saved?"저장을 취소했어요.":"저장한 기회에 추가했어요.");
   if (act==="watchTrace") {
-    const trace = await api("trace");
+    const [trace,auto] = await Promise.all([api("trace"),api("auto_trace")]);
     if (space !== "demo") return;
     pending = "";
-    openDialog("Deep Agents 실행 기록",
+    openDialog("Deep Agents 실행 기록",autoTrace(auto)+
       '<div class="notice">E27 · 가상 공고에 대한 로컬 실측 기록을 재생해요. 지금 모델을 호출하지 않아요. Qwen3 4B 제안 5회, 중복 생략 1회.</div>'+
       trace.rows.map((row,i) => '<details class="watch-trace" '+(i===3?"open":"")+'><summary>'+
         (i+1)+". "+e(row.event)+"　"+(row.proposed? e(acts[row.proposed])+" → "+e(acts[row.final]):"호출 생략 · 새 알림 0건")+'</summary>'+

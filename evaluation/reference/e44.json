@@ -1,0 +1,30 @@
+{
+  "experiment": "E44",
+  "at": "2026-12-19T13:21:14+09:00",
+  "profile": "국내 성인 학부 재학생, 한국 거주, 운영·후원 관계 없음, 개인 참가, AI·웹 관심. 등록 가능한 미래 일정도 포함. 행사일과 접수 마감은 별도.",
+  "selection": "E38·E41 및 저장소의 기존 입력과 겹치지 않는 검색 결과 6건. 공개 행사 소개와 규정 본문을 별도로 조회. 검색과 HTTP 성공률은 채점하지 않음.",
+  "urls": [
+    "https://sunnyhacks-jan-2027.devpost.com/",
+    "https://interloop-ai-hackathon.devpost.com/",
+    "https://promptwarsxsyntaxsquad.devpost.com/",
+    "https://cognizant-agenticweb.devpost.com/",
+    "https://machineage.devpost.com/",
+    "https://csaic-hackaithon.devpost.com/"
+  ],
+  "labels": [
+    "yes",
+    "no",
+    "no",
+    "yes",
+    "yes",
+    "no"
+  ],
+  "reasons": [
+    "13세 이상 학생 개인 가능, 1월 31일 제출, 가입 가능",
+    "같은 대학 2~4인 팀만 허용",
+    "12월 7일 전 등록, 9일 제출 종료",
+    "성인 개인 참가 가능, 1월 11일 PST 마감",
+    "전 세계 학생 개인 참가 가능, 1~3월 AI 개발, 가입 가능",
+    "8~12학년 대상"
+  ]
+}

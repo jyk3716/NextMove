@@ -1,0 +1,103 @@
+{
+  "experiment": "E44",
+  "first": {
+    "metrics": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 2,
+      "tn": 3,
+      "unresolved": 0,
+      "unverified_alert": 0,
+      "missing": 0,
+      "precision": 1.0,
+      "recall": 0.3333333333333333,
+      "miss_rate": 0.6666666666666666,
+      "accuracy": 0.6666666666666666,
+      "errors": [
+        {
+          "key": "33056677e55ab23eb3572417",
+          "title": "sunnyhacks-jan-2027.devpost.com",
+          "outcome": "fn",
+          "stage": "decision"
+        },
+        {
+          "key": "2e4eaceb8515f3a0bab4eaf7",
+          "title": "machineage.devpost.com",
+          "outcome": "fn",
+          "stage": "decision"
+        }
+      ]
+    },
+    "bodies": 6,
+    "repeat": 0,
+    "decisions": {
+      "33056677e55ab23eb3572417": "DEFER",
+      "d45451e467a873ade53cf068": "DEFER",
+      "daec077c9609f4e38b1c3ae8": "SILENT",
+      "f3ddc8458d03c2df79f28780": "RECOMMEND",
+      "2e4eaceb8515f3a0bab4eaf7": "DEFER",
+      "da109b4847a2e37253ef3643": "DEFER"
+    },
+    "hashes": {
+      "https://sunnyhacks-jan-2027.devpost.com/": "297bacc61b446bfce0e9a1e4401d81a66c2005d5adc976af1909780a0fa9b05e",
+      "https://sunnyhacks-jan-2027.devpost.com/rules": "2cb1de768f89bb162b4d18145b7d88ef898a0f498e12098c3fa1e225c3b99c4a",
+      "https://interloop-ai-hackathon.devpost.com/": "16f0e60c87a3d51757c7034e6ad48f22d3cc0332896f7effabdd242bdf5a5f7b",
+      "https://interloop-ai-hackathon.devpost.com/rules": "dd3e0b5368946f8034491fc69cda96d90cc518eb2195a614e67c5386657162a3",
+      "https://promptwarsxsyntaxsquad.devpost.com/": "ebb32b3b1a01d719e2d05d5ee2b43d7f5da701a138fcc36bc6eaab62c55b8096",
+      "https://promptwarsxsyntaxsquad.devpost.com/rules": "d118774f4bed65d8f12429f027ec814cedc9440233f17a0d978f1db243000dc7",
+      "https://cognizant-agenticweb.devpost.com/": "4b50fa750cf7263942bbd8f5fab8442bb5812e88b06784083671458cc81346aa",
+      "https://cognizant-agenticweb.devpost.com/rules": "5e2c3eb9e91da79be8c1389d8b835f595add8f343a701806a180613b6bdfae4c",
+      "https://machineage.devpost.com/": "678a000d19153ff7c95eaf5ad93611ff28195cfbab3564ef0b44f4b4d97dc449",
+      "https://machineage.devpost.com/rules": "bcc70dcb9968b1c27ff3f2955c1d39ac3ada689f581f31575b2137b21a7bb88c",
+      "https://csaic-hackaithon.devpost.com/": "93b30f8128cdf9dd837ff121a5cbc55fac47b71cf53912c6efe7dd63cc427a11",
+      "https://csaic-hackaithon.devpost.com/rules": "e2e2b746e10b999e37cc46e8997e933d5d28be01a56578286c1b2798912ec3cc"
+    }
+  },
+  "regression": {
+    "metrics": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 1,
+      "tn": 3,
+      "unresolved": 0,
+      "unverified_alert": 0,
+      "missing": 0,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "miss_rate": 0.3333333333333333,
+      "accuracy": 0.8333333333333334,
+      "errors": [
+        {
+          "key": "2e4eaceb8515f3a0bab4eaf7",
+          "title": "machineage.devpost.com",
+          "outcome": "fn",
+          "stage": "decision"
+        }
+      ]
+    },
+    "bodies": 6,
+    "repeat": 0,
+    "decisions": {
+      "33056677e55ab23eb3572417": "RECOMMEND",
+      "d45451e467a873ade53cf068": "DEFER",
+      "daec077c9609f4e38b1c3ae8": "SILENT",
+      "f3ddc8458d03c2df79f28780": "RECOMMEND",
+      "2e4eaceb8515f3a0bab4eaf7": "DEFER",
+      "da109b4847a2e37253ef3643": "DEFER"
+    },
+    "hashes": {
+      "https://sunnyhacks-jan-2027.devpost.com/": "297bacc61b446bfce0e9a1e4401d81a66c2005d5adc976af1909780a0fa9b05e",
+      "https://sunnyhacks-jan-2027.devpost.com/rules": "2cb1de768f89bb162b4d18145b7d88ef898a0f498e12098c3fa1e225c3b99c4a",
+      "https://interloop-ai-hackathon.devpost.com/": "16f0e60c87a3d51757c7034e6ad48f22d3cc0332896f7effabdd242bdf5a5f7b",
+      "https://interloop-ai-hackathon.devpost.com/rules": "dd3e0b5368946f8034491fc69cda96d90cc518eb2195a614e67c5386657162a3",
+      "https://promptwarsxsyntaxsquad.devpost.com/": "ebb32b3b1a01d719e2d05d5ee2b43d7f5da701a138fcc36bc6eaab62c55b8096",
+      "https://promptwarsxsyntaxsquad.devpost.com/rules": "d118774f4bed65d8f12429f027ec814cedc9440233f17a0d978f1db243000dc7",
+      "https://cognizant-agenticweb.devpost.com/": "4b50fa750cf7263942bbd8f5fab8442bb5812e88b06784083671458cc81346aa",
+      "https://cognizant-agenticweb.devpost.com/rules": "5e2c3eb9e91da79be8c1389d8b835f595add8f343a701806a180613b6bdfae4c",
+      "https://machineage.devpost.com/": "678a000d19153ff7c95eaf5ad93611ff28195cfbab3564ef0b44f4b4d97dc449",
+      "https://machineage.devpost.com/rules": "bcc70dcb9968b1c27ff3f2955c1d39ac3ada689f581f31575b2137b21a7bb88c",
+      "https://csaic-hackaithon.devpost.com/": "93b30f8128cdf9dd837ff121a5cbc55fac47b71cf53912c6efe7dd63cc427a11",
+      "https://csaic-hackaithon.devpost.com/rules": "e2e2b746e10b999e37cc46e8997e933d5d28be01a56578286c1b2798912ec3cc"
+    }
+  }
+}

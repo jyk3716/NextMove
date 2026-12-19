@@ -389,6 +389,31 @@ def _student_deadline(main, rules):
     return (local + timedelta(hours=15)).strftime("%Y-%m-%dT%H:%M"), proof
 
 
+def _pacific_submission(main, rules):
+    """Cross-check one explicit submission clause. A build window alone is insufficient."""
+    if (not re.search(r"open to students aged 13 and up, anywhere in the world", rules, re.I)
+            or not re.search(r"Teams of 1 to \d+\b", rules)
+            or re.search(r"\bregistration\b|deadline:|early deadline|by invitation|residency|only open to|"
+                         r"high school students only|must attend|solo (?:entries )?not", main + rules, re.I)):
+        return
+    day = r"([A-Z][a-z]{2} \d{1,2}, 20\d\d)"
+    time = r"((?:1[0-2]|0?[1-9]):[0-5]\d [AP]M PT)"
+    deadlines = re.findall(day + r" \(" + time + r"\): Submissions due\b", main)
+    periods = re.findall(r"Submissions are accepted " + day + " to " + day + " at " + time, rules)
+    if (len(deadlines) != 1 or len(periods) != 1 or deadlines[0] != periods[0][1:]
+            or main.lower().count("submissions due") != 1 or rules.lower().count("submissions are accepted") != 1):
+        return
+
+    def parse(value):
+        month, number, year = value.replace(",", "").split()
+        return date(int(year), "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split().index(month)+1,
+                    int(number))
+
+    start, end, stamp = periods[0]
+    if parse(start) <= parse(end):
+        return parse(end), f"작품 제출 {end} {stamp} · 참가 등록 마감 별도 확인"
+
+
 def _registration_day(main, rules, adult_students):
     """Keep the organizer's local calendar date. Do not infer midnight or a UTC offset."""
     if adult_students:
@@ -437,6 +462,8 @@ def _devpost(text, lines):
     adult_students = scope == adult + student_scope
     student = adult_students or scope == "Ages 13+ only " + student_scope
     constraints = re.sub(r"(?:assuming|assumes) a team of \d+", "", text, flags=re.I)
+    # A prize total for a full team does not establish a minimum team size.
+    constraints = re.sub(r"\bup to \$[\d,]+ for a team of \d+\b", "", constraints, flags=re.I)
     if (re.search(r"Korea|대한민국|\bROK\b", (scope + " " + normalized).replace("North Korea", "")
                   .replace("Korea Democratic People's Republic of", ""), re.I)
             or (not student and re.search(r"students only", text, re.I))
@@ -448,6 +475,10 @@ def _devpost(text, lines):
     day = None
     if student and not deadline:
         day = _registration_day(main, normalized, adult_students)
+    pacific = None
+    if student and not adult_students and not deadline and not day:
+        pacific = _pacific_submission(main, normalized)
+        day = pacific
     if student and not day:
         if (not re.search(r"undergraduate|college students", rules, re.I)
                 or not re.search(r"may compete individually|compete solo|teams of 1 to", rules, re.I)):
@@ -478,7 +509,7 @@ def _devpost(text, lines):
     scope_label = "성인 학생" if adult_students else "13세 이상 학생" if student else "성인"
     window = dict(condition="international_student", until=day[0].isoformat()) if day else {}
     if day and not adult_students:
-        window["zone"] = "ET"
+        window["zone"] = "PT" if pacific else "ET"
     return dict(**window, proof=proof if day else proof + " → " + deadline + " KST",
                 eligibility=["온라인 공개 · " + scope_label + " 개인 참가 가능",
                              "거주지 및 주최 기관 관계자 제외 규정 확인 필요"],
@@ -540,11 +571,11 @@ def inspect(row, original):
 
 def registration_date(card, now):
     """Read a calendar day from the KST board clock, including at scan rollover."""
-    if card.get("zone") == "ET":
+    if card.get("zone") in ("ET", "PT"):
         # The Windows runtime has no tzdata. Use the earlier day boundary in
         # transition months to stop recommending before a possible closing day.
         hours = 14 if now.month in (12, 1, 2) else 13
-        now = now - timedelta(hours=hours)
+        now = now - timedelta(hours=hours + (3 if card["zone"] == "PT" else 0))
     return now.date().isoformat()
 
 

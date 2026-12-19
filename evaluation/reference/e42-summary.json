@@ -1,0 +1,278 @@
+{
+  "experiment": "E42",
+  "direct": {
+    "mode": "direct",
+    "now": "2026-12-19T15:19:36+09:00",
+    "hashes": {
+      "zip": "66c6fab4244d1face6388c3bb2a74ae1729e6ceddebec8e335ddb2ff703619e0"
+    },
+    "unique": 80,
+    "official": 56,
+    "repeat_alerts": 0,
+    "after": {
+      "SILENT": 36,
+      "DEFER": 42,
+      "RECOMMEND": 2
+    },
+    "complete": false,
+    "reports": [
+      {
+        "site": "af",
+        "label": "AIFactory",
+        "found": 118,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "daegu",
+        "label": "대구대 SW중심대학",
+        "found": 9,
+        "read": 5,
+        "failures": 4,
+        "status": "partial",
+        "issues": [
+          {
+            "stage": "detail",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "detail",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "detail",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "detail",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          }
+        ],
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "dev",
+        "label": "Dev Event",
+        "found": 41,
+        "read": 41,
+        "failures": 2,
+        "status": "partial",
+        "attempted": 17,
+        "details": 15,
+        "detail_errors": 2,
+        "dynamic": 2,
+        "issues": [
+          {
+            "stage": "detail",
+            "host": "www.genrank.com",
+            "kind": "http",
+            "code": 429,
+            "retrySeconds": 3600
+          },
+          {
+            "stage": "robots",
+            "host": "openapi.kiwoom.com",
+            "kind": "policy",
+            "code": 302,
+            "redirect": "other_path"
+          }
+        ],
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "dku",
+        "label": "단국대 SW중심대학사업단",
+        "found": 7,
+        "read": 7,
+        "failures": 0,
+        "status": "ok",
+        "posters": 4,
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "khu",
+        "label": "경희대 SW중심대학사업단",
+        "found": 15,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "posters": 2,
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "koreatech",
+        "label": "한국기술교육대 컴퓨터공학부",
+        "found": 30,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      }
+    ],
+    "model_calls": 0,
+    "personal_db": false
+  },
+  "dns": [
+    {
+      "host": "aifactory.space",
+      "kind": "ok"
+    },
+    {
+      "host": "cms.dankook.ac.kr",
+      "kind": "ok"
+    },
+    {
+      "host": "swedu.khu.ac.kr",
+      "kind": "ok"
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "kind": "ok"
+    },
+    {
+      "host": "aisw.daegu.ac.kr",
+      "kind": "ok"
+    },
+    {
+      "host": "www.koreatech.ac.kr",
+      "kind": "ok"
+    }
+  ],
+  "seconds": 32.08,
+  "replay": {
+    "mode": "offline-html",
+    "now": "2026-12-19T15:19:36+09:00",
+    "hashes": {
+      "zip": "66c6fab4244d1face6388c3bb2a74ae1729e6ceddebec8e335ddb2ff703619e0"
+    },
+    "unique": 84,
+    "official": 60,
+    "repeat_alerts": 0,
+    "after": {
+      "SILENT": 38,
+      "DEFER": 44,
+      "RECOMMEND": 2
+    },
+    "complete": false,
+    "reports": [
+      {
+        "site": "af",
+        "label": "AIFactory",
+        "found": 118,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "daegu",
+        "label": "대구대 SW중심대학",
+        "found": 9,
+        "read": 9,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "dev",
+        "label": "Dev Event",
+        "found": 41,
+        "read": 41,
+        "failures": 2,
+        "status": "partial",
+        "attempted": 17,
+        "details": 15,
+        "detail_errors": 2,
+        "dynamic": 2,
+        "issues": [
+          {
+            "stage": "detail",
+            "host": "www.genrank.com",
+            "kind": "http",
+            "code": 429,
+            "retrySeconds": 3600
+          },
+          {
+            "stage": "robots",
+            "host": "openapi.kiwoom.com",
+            "kind": "policy",
+            "code": 302,
+            "redirect": "other_path"
+          }
+        ],
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "dku",
+        "label": "단국대 SW중심대학사업단",
+        "found": 7,
+        "read": 7,
+        "failures": 0,
+        "status": "ok",
+        "posters": 4,
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "khu",
+        "label": "경희대 SW중심대학사업단",
+        "found": 15,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "posters": 2,
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      },
+      {
+        "site": "koreatech",
+        "label": "한국기술교육대 컴퓨터공학부",
+        "found": 30,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-19T15:19:36+09:00",
+        "lastRead": "2026-12-19T15:19:36+09:00"
+      }
+    ],
+    "model_calls": 0,
+    "personal_db": false
+  },
+  "regression": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 1,
+    "tn": 45,
+    "unresolved": 16,
+    "unverified_alert": 0,
+    "missing": 0,
+    "precision": 1.0,
+    "recall": 0.75,
+    "miss_rate": 0.25,
+    "accuracy": 0.9795918367346939,
+    "errors": [
+      {
+        "key": "3071689558ab904195d42f29",
+        "title": "제1회 키움증권 AI 트레이딩 에이전트 해커톤",
+        "outcome": "fn",
+        "stage": "no_body"
+      }
+    ]
+  },
+  "archive_sha256": "66c6fab4244d1face6388c3bb2a74ae1729e6ceddebec8e335ddb2ff703619e0"
+}

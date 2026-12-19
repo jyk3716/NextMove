@@ -8,6 +8,17 @@ from service.evaluation import signature
 
 
 class ReviewFlow(unittest.TestCase):
+    def test_recorded_demo(self):
+        data = json.loads((board.ROOT/"evaluation/reference/e43-demo.json").read_bytes())
+        self.assertTrue(data["complete"] and data["synthetic"])
+        flow.validate(data)
+        for arm in ("agent", "control"):
+            run = data[arm]
+            self.assertEqual([v["alerts"] for v in run["scans"]], [1, 0, 1])
+            self.assertEqual([v["approval"] for v in run["history"]], ["approved", "rejected"])
+            self.assertTrue(run["stale_approval_refused"])
+            self.assertEqual(run["after_profile"], "RETRACT")
+
     def test_graph_and_rejected_action(self):
         report = dict(requests=[], control=flow.exercise(False, []))
 

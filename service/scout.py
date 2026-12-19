@@ -297,6 +297,8 @@ def ingest(s, records, reports, now):
     radar = s["radar"]
     radar.update(alerts=0, inScan=True)
     seen = set()
+    unavailable = {issue.get("host"): issue for report in reports for issue in report.get("issues", [])
+                   if issue.get("redirect") or issue.get("code") == 429}
     for row in sorted(records, key=lambda x: not x["official"]):
         key = identity(row["url"])
         old = radar["cards"].get(key)
@@ -307,6 +309,12 @@ def ingest(s, records, reports, now):
             extracted = notice.extract(row)
             if row.get("links"):
                 extracted = linked.inspect(row, extracted)
+            if not row["official"] and row["site"] == "dev":
+                issue = unavailable.get(urlsplit(row["url"]).hostname)
+                if issue and issue.get("redirect"):
+                    extracted["accessNote"] = "수집 정책이 다른 주소로 이동해 원문 조회를 멈췄어요. 주최 측에서 직접 확인하세요."
+                elif issue:
+                    extracted["accessNote"] = "주최 측이 요청을 제한했어요. 대기 시간이 지난 뒤 다음 탐색에서 다시 확인하세요."
             if row.get("dynamic"):
                 extracted["dynamic"] = True
             if row.get("ocr") or (row.get("poster") and row.get("posterHash")):

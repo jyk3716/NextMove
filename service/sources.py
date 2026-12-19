@@ -39,6 +39,7 @@ class Page(HTMLParser):
         self.separate_inline = separate_inline
         self.links, self.parts, self.headings = [], [], {}
         self.message_links = []
+        self.pinned, self.in_notice = set(), False
         self.skipping = self.href = self.heading = None
         self.feed(html)
         self.close()
@@ -51,6 +52,8 @@ class Page(HTMLParser):
         if tag in SKIP:
             self.skipping = tag
             return
+        if tag == "tr":
+            self.in_notice = "tr-notice" in (dict(attrs).get("class") or "").split()
         if tag == "a":
             attributes = dict(attrs)
             self.href, self.link_text = attributes.get("href") or "", []
@@ -84,10 +87,14 @@ class Page(HTMLParser):
             if self.skipping == tag:
                 self.skipping = None
             return
+        if tag == "tr":
+            self.in_notice = False
         if tag == "a" and self.href is not None:
             label = clean(" ".join(self.link_text))
             if self.href:
                 self.links.append((self.href, label))
+                if self.in_notice:
+                    self.pinned.add(self.href)
             if re.fullmatch(r"[0-9]{1,10}", self.message_id):
                 self.message_links.append(("?_dku_bbs_web_BbsPortlet_bbsMessageId=" + self.message_id, label))
             self.href = None
@@ -130,8 +137,8 @@ def detail_url(site, href):
     return None
 
 
-def listing(site, html):
-    found = {}
+def listing(site, html, *, balance=True):
+    found, pinned = {}, set()
     page = Page(html)
     for href, title in page.links + (page.message_links if site == "dku" else []):
         try:
@@ -140,6 +147,17 @@ def listing(site, html):
             continue
         if link and title and (link not in found or len(found[link]) < len(title)):
             found[link] = title
+        if link and href in page.pinned:
+            pinned.add(link)
+    if balance and site == "koreatech" and pinned:
+        # Four regular posts and one pinned notice per batch of five new URLs.
+        regular = [url for url in found if url not in pinned]
+        notices = [url for url in found if url in pinned]
+        order = []
+        for i in range(max((len(regular)+3)//4, len(notices))):
+            order.extend(regular[4*i:4*i+4])
+            order.extend(notices[i:i+1])
+        return {url: found[url] for url in order}
     return found
 
 
@@ -166,7 +184,14 @@ def detail(site, link, title, html):
         else:
             title = re.sub(r"\s*\d{4}-\d\d-\d\d$", "", title)
         lines = lines[idx+1:]
-        stop = next((i for i,s in enumerate(lines) if re.match(r"^(?:이전글|다음글|첨부파일|목록$)", s)), len(lines))
+        # The Daegu template lists downloads before the article, unlike the footer.
+        # Skip filenames only. A sentence about attachment requirements is evidence.
+        attachment = re.compile(r"첨부파일.{1,240}\.(?:hwpx?|pdf|docx?|xlsx?|zip|pptx?)", re.I)
+        if site == "daegu":
+            while lines and attachment.fullmatch(lines[0]):
+                lines = lines[1:]
+        stop = next((i for i, s in enumerate(lines) if re.match(r"^(?:이전글|다음글|첨부파일$|목록$)", s)
+                     or attachment.fullmatch(s) or (site == "koreatech" and s.startswith("첨부파일"))), len(lines))
         lines = lines[:stop]
     if site == "dku":
         title = campus_title(lines, title)
@@ -332,7 +357,7 @@ class UnreadablePoster(ValueError):
     """An approved image is available for local review, but OCR has failed."""
 
 
-def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=None):
+def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=None, balance=True):
     label, base = SITES[site]
     report = dict(site=site, label=label, found=0, read=0, failures=0, status="ok")
     records = []
@@ -354,7 +379,7 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
                 records, stats = linked.enrich(records, previous, fetch, pause, issues=issues, extra=extra)
                 report.update(stats, failures=stats["detail_errors"])
         else:
-            indexed = listing(site, content)
+            indexed = listing(site, content, balance=balance)
             report["found"] = len(indexed)
             watched = sorted((x for x in previous if x["site"] == site and not x.get("archived")),
                              key=lambda x: x.get("checked", ""))
@@ -431,9 +456,9 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
     return records, report
 
 
-def collect(sites, now, previous, *, fetch=download, pause=sleep, extra=None):
+def collect(sites, now, previous, *, fetch=download, pause=sleep, extra=None, balance=True):
     if fetch is download and extra is None:
         extra = public_media.extra
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda key: collect_site(key, now.date(), previous, fetch, pause, extra=extra), sites))
+        results = list(pool.map(lambda key: collect_site(key, now.date(), previous, fetch, pause, extra=extra, balance=balance), sites))
     return [x for rows, _ in results for x in rows], [info for _, info in results]

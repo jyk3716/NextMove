@@ -117,9 +117,9 @@ class Handler(BaseHTTPRequestHandler):
             if op == "url_preview":
                 from service.url_input import preview
                 return self.send(200, preview(db.action(space), data))
-            if op == "trace":
+            if op in ("trace", "auto_trace"):
                 ensure(space == "demo", "예시 기록만 열 수 있어요.")
-                path = ROOT / "evaluation" / "reference" / "e27-demo.json"
+                path = ROOT / "evaluation" / "reference" / ("e27-demo.json" if op == "trace" else "e43-demo.json")
                 return self.send(200, json.loads(path.read_text(encoding="utf-8")))
             if op == "reports":
                 from service.evaluation import latest
@@ -330,7 +330,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.7.2 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.8.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     threading.Thread(target=srv.db.run, daemon=True).start()
