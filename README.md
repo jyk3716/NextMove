@@ -66,14 +66,15 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 [지원 조건 회귀 검사](docs/EVALUATION.md#regression-051)에서 규칙은 26개 범주를 모두 찾았고, 가상 프로필의 정책은 20건에서 기대값과 일치했습니다. 오류를 분석한 뒤 같은 발췌문으로 검사한 결과입니다. 새로운 공고에서의 성능은 아직 확인하지 않았습니다.
 
-[로컬 4B 모델 비교](docs/EVALUATION.md#models-051-results)에서 Qwen3.5가 더 많은 정답 범주를 제안했습니다. 인용 검사 후에는 Qwen3가 14개, Qwen3.5가 13개를 맞혔습니다. 요청 중앙값도 각각 4.29초와 6.53초여서 기본 모델은 Qwen3를 유지합니다. [표기 차이 분석](docs/EVALUATION.md#citation-051-replay)에서 공백과 따옴표를 대조하면 정답과 오탐이 함께 늘었습니다.
+[현재 인용 검사기로 저장 응답 40건을 재생](docs/EVALUATION.md#citations-052)했습니다. 검증 후 Qwen3 4B는 14/26, Qwen3.5 4B는 22/26을 찾았고 두 모델 모두 추가 오탐은 없었습니다. 두 모델 모두 현재 규칙에 더한 정답은 없었습니다. [기존 실측의 대기 시간](docs/EVALUATION.md#models-051-results)과 미사용 표본 검증 필요성을 고려해 기본 모델은 Qwen3 4B입니다.
 
 | 실행 | Windows | 신규 모델 호출 |
 | --- | --- | ---: |
-| 현재 규칙과 동결 규칙 비교 · 기준 파일이 있으면 인용 재생 | [CHECK_051.cmd](scripts/CHECK_051.cmd) | 0회 |
-| 설치된 모델 한 종류로 근거 탐색 | [COMPARE_051.cmd](scripts/COMPARE_051.cmd) | 최대 20회 |
+| 두 모델의 기존 인용과 현재 인용 검사 비교 | [CHECK_052.cmd](scripts/CHECK_052.cmd) | 0회 |
+| 기준 평가 · 규칙과 동결 규칙 비교 및 인용 재생 | [CHECK_051.cmd](scripts/CHECK_051.cmd) | 0회 |
+| 기준 평가 · 설치된 모델 한 종류로 근거 탐색 | [COMPARE_051.cmd](scripts/COMPARE_051.cmd) | 최대 20회 |
 
-웹앱 **평가 결과 → JSON 열기**에서 `evaluation/results/CONDITIONS_*.json`을 선택하세요. [로컬 모델 비교 절차](docs/SERVICE.md#models-051)는 서비스의 기본 모델을 바꾸지 않습니다.
+웹앱 **평가 결과 → JSON 열기**에서 [인용 비교](docs/SERVICE.md#citations-052)는 `evaluation/results/CITATIONS_REPLAY_*.json`, 기준 평가는 `evaluation/results/CONDITIONS_*.json`을 선택하세요. [로컬 모델 비교 절차](docs/SERVICE.md#models-051)는 서비스의 기본 모델을 바꾸지 않습니다.
 
 ### 처음 보는 공고에서 지원 조건 찾기
 
@@ -155,7 +156,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스와 모델 비교 | v0.5.1 개발 중 | [분류](service/conditions.py) · [인용 검사](service/condition_evidence.py) · [실행기](scripts/evaluate_051.py) |
+| 현재 웹 서비스와 인용 재생 | v0.5.2 개발 중 | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
+| 모델 비교 기준 | v0.5.1 | [분류](service/conditions.py) · [인용 검사](service/condition_evidence.py) · [실행기](scripts/evaluate_051.py) |
 | 신규 공고 평가 도구 | v0.5.0 | [실행기](scripts/evaluate_050.py) · [v0.4.9 엔진 고정](evaluation/engine-049.json) |
 | 신규 자격 평가 데이터셋 | [recruitment-kr v1.1.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.1.0/evaluation/datasets/v1.1.0) | [표본과 파일 명세](evaluation/datasets/v1.1.0/manifest.json) |
 | 공고별 조건 확인 기준 버전 | [v0.4.9 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
