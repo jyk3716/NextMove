@@ -66,6 +66,8 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 [지원 조건 회귀 검사](docs/EVALUATION.md#regression-051)에서 규칙은 26개 범주를 모두 찾았고, 가상 프로필의 정책은 20건에서 기대값과 일치했습니다. 오류를 분석한 뒤 같은 발췌문으로 검사한 결과입니다. 새로운 공고에서의 성능은 아직 확인하지 않았습니다.
 
+[로컬 4B 모델 비교](docs/EVALUATION.md#models-051-results)에서 Qwen3.5가 더 많은 정답 범주를 제안했습니다. 인용 검사 후에는 Qwen3가 14개, Qwen3.5가 13개를 맞혔습니다. 요청 중앙값도 각각 4.29초와 6.53초여서 기본 모델은 Qwen3를 유지합니다. [표기 차이 분석](docs/EVALUATION.md#citation-051-replay)에서 공백과 따옴표를 대조하면 정답과 오탐이 함께 늘었습니다.
+
 | 실행 | Windows | 신규 모델 호출 |
 | --- | --- | ---: |
 | 현재 규칙과 동결 규칙 비교 · 기준 파일이 있으면 인용 재생 | [CHECK_051.cmd](scripts/CHECK_051.cmd) | 0회 |
