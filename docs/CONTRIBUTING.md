@@ -44,7 +44,7 @@ gh release list --repo jyk3716/NextMove --limit 10
 | 문서 | `docs(workflow): 배포 점검 절차 정리` | 실제 경로, 명령, 링크와 수치 대조 |
 
 - 문서만 바꾸면 상대 링크·제목·버전·근거 수치를 대조한다. 코드 변경은 관련 테스트부터 실행한다. 정책·공통 경로 변경과 배포 후보는 [세 테스트 모음과 회귀 검사](EVALUATION.md)를 실행한다. 화면은 예시 공간에서 승인·거절·마감 변경·오래된 요청을 확인한다.
-- `python -B -S -m scripts.evaluate_049`는 공고별 질문과 가상 답변 검사, `python -B -S -m scripts.evaluate_048`은 정상 차단 재생과 검토 방식 비교 계획, `python -B -S -m scripts.evaluate_047`은 근거 검사와 반복 계획, `python -B -S -m scripts.evaluate_046`은 20건 재생, `python -B -S evaluation/assess_eval.py`는 고정 기준 검사다. 다섯 명령 모두 결과 파일을 만든다. 신규 추론은 별도 실행한다. 병행 실행 중인 다른 결과를 덮어쓰거나 최신 파일명만으로 선택하지 않는다.
+- `python -B -S -m scripts.evaluate_050`은 동결한 v0.4.9의 신규 공고 검사, `python -B -S -m scripts.evaluate_049`는 공고별 질문과 가상 답변 검사, `python -B -S -m scripts.evaluate_048`은 정상 차단 재생과 검토 방식 비교 계획, `python -B -S -m scripts.evaluate_047`은 근거 검사와 반복 계획, `python -B -S -m scripts.evaluate_046`은 20건 재생, `python -B -S evaluation/assess_eval.py`는 고정 기준 검사다. 여섯 명령 모두 결과 파일을 만든다. 신규 추론은 별도 실행한다. 병행 실행 중인 다른 결과를 덮어쓰거나 최신 파일명만으로 선택하지 않는다.
 - `git add -- <관련 경로>` 후 `git diff --cached --check`, `git diff --cached`와 `git status --short`를 확인한다. GitHub 연결 도구라면 부모 대비 변경 파일과 내용을 확인한다.
 
 ## 3. 어느 문서에 기록할까?
@@ -91,6 +91,7 @@ gh release list --repo jyk3716/NextMove --limit 10
 - `evaluation/release.json`이 식별하는 v0.4.3 평가기와 v0.4.2 기준 엔진을 구분한다. `recruitment-kr`는 독립 버전으로 관리한다. 표본·정답·프로필 수정은 새 데이터셋과 명세·해시로 남긴다. v1.0.0의 20건은 회귀용으로 보존한다.
 - 새 결과는 실행 모드, 해시, 사례 ID와 완결성을 확인한다. `complete=false`인 실행은 중단 기록으로 남긴다. 완료율과 채점 가능 건수를 구분한다. 채점 가능 건수가 0이면 정확도는 미정이다. 잘못된 입력을 조용히 분모에서 빼지 않는다.
 - 현 표본에서는 마감 14건·보류 6건·오입력 20건, 행동 14건, 오추천과 추천 누락을 구분한다. 기준 마감·수동 분류·확장 프로필 제공 여부를 명시한다. 판단과 승인 검사를 합산해 모델 점수로 표시하지 않는다.
+- [E21](EVALUATION.md#holdout-050)은 엔진 파일을 변경하면 중단한다. 해당 비교는 고정한 평가 커밋에서 재현한다. 현행 엔진을 실험하려면 다른 실험으로 등록하고 E21의 해시와 기존 표본을 유지한다.
 - 일반화 검증은 개선에 사용하지 않은 표본으로 한다. 추론 전에 선정·제외 기준과 정답을 고정하고 중복을 확인한다. 검증에 쓴 새 표본도 튜닝에 재사용하면 회귀용으로 분류한다.
 
 ## 5. 태그·릴리스·공개

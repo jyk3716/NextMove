@@ -2,6 +2,12 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
+## v0.5.0 · 개발 중
+
+- [E21](docs/EVALUATION.md#holdout-050)에서 평가 대상 엔진을 v0.4.9로 고정하고 [recruitment-kr v1.1.0](evaluation/datasets/v1.1.0/README.md)의 새로운 공고 20건을 검사합니다. 기존 회귀 데이터셋을 유지합니다.
+- `scripts/CHECK_050.cmd`와 `scripts/VERIFY_050.cmd`에서 규칙 기반 질문, Qwen3의 후보와 인용 검사, 합집합을 비교합니다. 키워드 분류와 정책의 오추천을 별도로 검사합니다.
+- 웹 평가 화면에서 HOLDOUT 파일의 공고별 원문, 거절된 인용과 사유, 추가·누락 질문, 처리 시간을 볼 수 있습니다.
+
 ## [v0.4.9](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) · Pre-release (2026-12-19)
 
 - 보류된 공고에서 공통 요건과 공고별 질문을 구분합니다. 원문을 확인해 답변을 저장하거나 수정하면 정책이 다시 판단합니다. 추가 요건을 충족해도 KDT 과정별 수강 제한 검사는 유지합니다.

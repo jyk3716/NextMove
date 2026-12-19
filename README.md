@@ -60,6 +60,19 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 ## 실제 공고에서 어디까지 확인했나요?
 
+### 처음 보는 공고에서 지원 조건 찾기
+
+[신규 모집 공고 20건](evaluation/datasets/v1.1.0/README.md)의 지원 조건을 발췌해 [동결한 엔진으로 검사](docs/EVALUATION.md#holdout-050)했습니다. 규칙은 확인할 범주 26개 중 21개를 찾았고 3개를 불필요하게 물었습니다. 가상 프로필로 키워드 분류와 정책을 함께 검사한 결과, 학교 소속을 놓쳐 2건을 잘못 추천했습니다. 모델의 추가 효과는 실측 대기 중입니다. 이 평가는 발췌된 조건에 한정됩니다.
+
+| 실행 | Windows | 로컬 Qwen3 |
+| --- | --- | ---: |
+| 규칙과 정책 검사 | [CHECK_050.cmd](scripts/CHECK_050.cmd) | 호출 없음 |
+| 규칙·모델·합집합 비교 | [VERIFY_050.cmd](scripts/VERIFY_050.cmd) | 최대 20회 |
+
+웹앱 **평가 결과 → JSON 열기**에서 `evaluation/results`에 저장된 `HOLDOUT_CHECK_*.json`과 `HOLDOUT_날짜_시각_식별자.json`을 각각 선택하세요. [결과 읽는 법](docs/SERVICE.md#holdout-report)
+
+### 기존 20건에서 마감과 행동 확인하기
+
 국내 모집 공고 발췌 20건과 가상 프로필로 [전체 회귀 검사](docs/EVALUATION.md#regression-046-results)를 진행했습니다. 추출 20회와 독립 검토 14회에 총 408.5초가 걸렸습니다. 확인된 입력을 받은 Qwen3는 14건 중 11건의 행동을 맞혔고 추천 6건 중 3건이 오추천이었습니다. 같은 입력에서 정책은 14건 모두 맞혔습니다. 서비스의 최종 행동은 정책이 결정합니다.
 
 아래 표는 원문을 자동 분류한 뒤 입력 정보에 따라 정책 결과가 어떻게 달라지는지 보여 줍니다. 같은 표본을 반복 사용한 회귀 검사라 새로운 공고에서의 정확도는 별도로 검증해야 합니다.
@@ -127,13 +140,15 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
+| 신규 공고 평가 도구 | v0.5.0 개발 중 | [실행기](scripts/evaluate_050.py) · [v0.4.9 엔진 고정](evaluation/engine-049.json) |
+| 신규 자격 평가 데이터셋 | [recruitment-kr v1.1.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.1.0/evaluation/datasets/v1.1.0) | [표본과 파일 명세](evaluation/datasets/v1.1.0/manifest.json) |
 | 웹 서비스와 공고별 조건 확인 | [v0.4.9 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
 | 구조화 검토 | [v0.4.8 실험 기록](https://github.com/jyk3716/NextMove/tree/b6142a7f146359fc8fbc904f131f6eb7e75b8ad6) | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
 | 서술형 근거 검사 | [v0.4.7 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.7) | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
 | 20건 전체 회귀와 3건 통제 실험 | [v0.4.6 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.6) | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
-| 동결된 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
-| 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
-| 모집 공고 데이터셋 | recruitment-kr v1.0.0 | [표본과 파일 명세](evaluation/datasets/v1.0.0/manifest.json) |
+| 초기 비교 기준 | v0.4.2 | [원본 ZIP](evaluation/NextMove-v0.4.2.zip) |
+| 초기 평가 도구 | v0.4.3 | [고정 버전 및 SHA-256](evaluation/release.json) |
+| 기존 회귀 데이터셋 | recruitment-kr v1.0.0 | [표본과 파일 명세](evaluation/datasets/v1.0.0/manifest.json) |
 
 이전 버전의 실행 파일과 경로는 [해당 태그](https://github.com/jyk3716/NextMove/tags)에서 확인하세요. 최근 실험의 [소스 해시와 재현 방법](docs/EVALUATION.md#layout-reproduction)을 함께 기록했습니다.
 
