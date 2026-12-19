@@ -14,7 +14,7 @@ from uuid import uuid4
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from scripts.checks.web_discovery import run
-from service import board, sources
+from service import board, public_media, sources
 
 
 def resolve(url):
@@ -37,15 +37,23 @@ def snapshot(path, now):
     with ZipFile(path, "x", ZIP_DEFLATED) as archive:
         archive.writestr("time", now.isoformat())
 
-        def capture(url):
-            body = sources.download(url)
+        def save(url, body):
             name = sha256(url.encode()).hexdigest()
             with lock:
                 if name not in archive.namelist():
                     archive.writestr(name, body)
             return body
 
-        return check(now, lambda *a: sources.collect(*a, fetch=capture))
+        def capture(url):
+            return save(url, sources.download(url))
+
+        def supplement(kind, url):
+            if kind == "poster":
+                raw = save("image:" + url, public_media.image_bytes(url))
+                return save("poster:" + url, public_media.ocr(raw))
+            return save(kind + ":" + url, public_media.extra(kind, url))
+
+        return check(now, lambda *a: sources.collect(*a, fetch=capture, extra=supplement))
 
 
 def replay(path, confirm=()):
@@ -58,8 +66,9 @@ def replay(path, confirm=()):
                 raise ValueError("재생 자료 없음")
             return archive.read(name).decode()
 
-        result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None), confirm)
-        result.update(experiment="E35", mode="offline-html", hashes=dict(zip=sha256(path.read_bytes()).hexdigest()))
+        result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None,
+                       extra=lambda kind, url: cached(kind + ":" + url)), confirm)
+        result.update(experiment="E37", mode="offline-html", hashes=dict(zip=sha256(path.read_bytes()).hexdigest()))
         return result
 
 
@@ -87,7 +96,7 @@ def main():
     cache = path.with_suffix(".zip")
     result = snapshot(cache, now)
     result["hashes"]["zip"] = sha256(cache.read_bytes()).hexdigest()
-    result.update(experiment="E35", dns=dns, sandbox_flag=os.getenv("CODEX_SANDBOX_NETWORK_DISABLED") == "1",
+    result.update(experiment="E37", dns=dns, sandbox_flag=os.getenv("CODEX_SANDBOX_NETWORK_DISABLED") == "1",
                   elapsed_seconds=round(monotonic() - started, 2), profile="sample-adult-student")
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     for row in result["reports"]:

@@ -128,8 +128,9 @@ def evaluate(s, card, now, changed=False, profile=False):
     active = card.get("decision") in board.ACTIVE
     hidden = radar["feedback"].get(card["key"]) == "hide"
     clash = conflicts(card, radar["busyDays"])
-    if card.get("months"):
+    if card.get("months") or card.get("condition") == "solo_prototype":
         f["attendance"] = card.get("answer", "unknown")
+    before_open = card.get("startsAt", card.get("opens", "")) > now.isoformat()[:16]
     card["conflict"] = clash
     if item and item["applied"]:
         action, why = "SILENT", "이미 지원한 공고예요."
@@ -142,11 +143,15 @@ def evaluate(s, card, now, changed=False, profile=False):
             "SILENT", "이미 보드에서 관리하고 있어요.")
     elif hidden and not item:
         action, why = "SILENT", "직접 숨긴 공고예요."
-    elif card["closed"] or not f["deadline"] or not card["official"] or clash:
+    elif card["closed"] or not f["deadline"] or not card["official"] or clash or before_open or card.get("poster"):
         if card["closed"]:
             action, why = "SILENT", "원문에 접수 종료·정원 마감·취소가 표시됐어요."
         elif clash:
             action, why = "DEFER", "참석 불가일과 행사 날짜가 겹쳐요. " + ", ".join(clash)
+        elif before_open:
+            action, why = "SILENT", "접수 시작 전이에요."
+        elif card.get("poster") or card.get("inviteOnly"):
+            action, why = "DEFER", card["flags"][0]
         elif card.get("until") and card["official"] and card.get("verified"):
             action, why = linked.day_decision(card, s["profile"], now)
         elif not set(f["topics"]) & set(s["profile"]["goals"]):
@@ -176,6 +181,8 @@ def evaluate(s, card, now, changed=False, profile=False):
                         item["saved"] = True
             result = item or sample
             action, why = result["decision"], result["message"]
+            if card.get("condition") == "solo_prototype" and action == "DEFER":
+                why = card["question"]
             if card.get("months") and action == "RECOMMEND":
                 why = "학부 재학·졸업 예정월과 확인한 인턴십 일정이 맞아요. AI 에이전트와 언어 모델 연구 과정이에요."
             if card.get("months") and action == "DEFER":
@@ -263,6 +270,16 @@ def ingest(s, records, reports, now):
             extracted = notice.extract(row)
             if row.get("links"):
                 extracted = linked.inspect(row, extracted)
+            if row.get("dynamic"):
+                extracted["dynamic"] = True
+            if row.get("ocr"):
+                text = row["ocr"]
+                extracted.update(poster=row["poster"],
+                                 version=hashlib.sha256((extracted["version"] + text).encode()).hexdigest())
+                extracted["posterLines"] = [l[:160] for l in text.splitlines() if re.search(
+                    r"모집|자격|대상|접수|신청|마감|일시|기간|20\d\d[.년]|\d[./]\d.+[~∼]", l)][:8]
+                extracted["flags"] = ["포스터 인식 결과 · 자격과 마감 원문 확인 필요"]
+                extracted["fields"]["source"] = (row["source"] + "\n[포스터 OCR · 확인 필요]\n" + text).strip()
         except (ValueError, KeyError, TypeError, OverflowError):
             for report in reports:
                 if report["site"] == row["site"]:
@@ -277,7 +294,7 @@ def ingest(s, records, reports, now):
         changed = bool(old and old["version"] != card["version"])
         if changed and (old.get("question") != card.get("question") or old["eligibility"] != card["eligibility"]):
             card.pop("answer", None)
-        if card.get("months"):
+        if card.get("months") or card.get("condition") == "solo_prototype":
             card["fields"]["attendance"] = card.get("answer", "unknown")
         if not old or changed:
             card.pop("expired", None)
@@ -285,7 +302,8 @@ def ingest(s, records, reports, now):
             if old:
                 card["previous"] = {k: old[k] for k in ("activity", "eligibility", "proof", "checked")}
         radar["cards"][key] = card
-        if not old or changed:
+        start = card.get("startsAt", card.get("opens", ""))
+        if not old or changed or (start and old["checked"] < start <= now.isoformat()):
             evaluate(s, card, now, changed)
     radar.pop("inScan", None)
     record_attempt(radar, reports, now)

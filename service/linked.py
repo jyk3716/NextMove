@@ -19,6 +19,13 @@ PATHS = {
     "daker.ai": r"/public/hackathons/[a-z0-9-]{1,120}",
     "hackon.kr": r"/e/[a-zA-Z0-9]{4,30}",
     "luma.com": r"/[a-zA-Z0-9_-]{4,60}",
+    "speeddemon.dev": r"/20[0-9]{2}/kr/",
+    "aicommunitydays.ai": r"/hackathon/south-korea",
+    "www.genrank.com": r"/ko-kr/contest",
+    "selectstar.ai": r"/redteamchallenge/",
+    "challenge.deepx.ai": r"/",
+    "developeracademy.postech.ac.kr": r"/apply",
+    "openapi.kiwoom.com": r"/m/hackathon/hackathonIntro",
 }
 FAIL = (ValueError, OSError, HTTPException)
 BLOCK = re.compile(r"접수\s*(?:조기\s*)?종료|모집\s*취소|등록\s*마감됨|Event Full|Registration Closed|Sold Out|Applications? Closed", re.I)
@@ -32,6 +39,10 @@ def routes(url):
             or parsed.fragment or (parsed.query and not (host == "silsokplus.com" and parsed.query == "ref=devevent"))):
         return []
     base = "https://" + host + path
+    if host == "challenge.deepx.ai":
+        return [base + "2027/en/"]
+    if host == "openapi.kiwoom.com":
+        return [base + "?dummyVal=0"]
     return [base, base + "?section=faq&tab=overview"] if host == "bdai.co.kr" else [base]
 
 
@@ -55,7 +66,7 @@ def plan(leads, previous):
     return groups
 
 
-def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=None, issues=None):
+def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=None, issues=None, extra=None):
     """A supplied mapping replays text from a separate public reader without issuing HTTP."""
     groups = plan(leads, previous)
 
@@ -77,6 +88,7 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
             if monotonic() - start > 45:
                 errors.append(sources.problem(TimeoutError(), "detail", urls[0]))
                 break
+            dynamic = False
             try:
                 pages = []
                 for url in urls:
@@ -85,6 +97,14 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                             raise ValueError("수집 제한")
                         pause(delay)
                         page = sources.Page(fetch(url), separate_inline=host == "aifellowship.krafton.com").text
+                        if not page and host == "daker.ai" and extra:
+                            pause(delay)
+                            dynamic = True
+                            page = sources.Page(extra("dynamic", url)).text
+                            words = re.findall(r"[가-힣A-Za-z0-9]{3,}", lead["title"].lower())
+                            if (not any(w in page.lower() for w in words)
+                                    or not re.search(r"참가|접수|신청", page) or len(page) < 200):
+                                raise ValueError("정적 본문 없음")
                         if not page:
                             raise ValueError("정적 본문 없음")
                     else:
@@ -101,9 +121,9 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                     if not years or not all(re.search(y + r"\s+KRAFTON AI FELLOWSHIP", body, re.I) for y in years):
                         raise ValueError("다른 기수")
                 out.append(dict(lead, links=urls, listing=lead["source"], source=body[:20000],
-                                official=True, truncated=len(body) > 20000))
+                                official=True, dynamic=dynamic, truncated=len(body) > 20000))
             except FAIL as exc:
-                errors.append(sources.problem(exc, "detail", url))
+                errors.append(sources.problem(exc, "dynamic" if dynamic else "detail", url))
         return out, errors
 
     rows = []
@@ -114,9 +134,12 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                 issues.extend(errors)
     wanted = sum(len(jobs) for jobs in groups.values())
     complete = {r["url"] for r in rows}
-    return rows + [l for l in leads if l["url"] not in complete], {
+    stats = {
         "attempted": wanted, "details": len(rows), "detail_errors": wanted - len(rows)
     }
+    if extra:
+        stats["dynamic"] = sum(bool(r.get("dynamic")) for r in rows)
+    return rows + [l for l in leads if l["url"] not in complete], stats
 
 
 def _fellowship(text, lines):
@@ -197,7 +220,79 @@ def _student_event(text, lines):
                                                docs=["참가 신청과 팀 구성", "서비스 데모 준비"]))
 
 
-READERS = {"aifellowship.krafton.com": _fellowship, "silsokplus.com": _exhibition,
+def _solo_prototype(text, lines):
+    """Cross-check the yearless registration window with the dated first deliverable."""
+    if not all(mark in text for mark in ("모집중", "데이커라면 누구나", "1인 팀으로만", "오프라인 발표",
+                                         "서비스 기획서 PDF", "UX/UI 설계서", "프로토타입", "AI")):
+        return
+    if re.search(r"비공개|초대 코드|지원 불가|참가 제한|학생만|접수 마감|모집 종료|유료|거주자", text):
+        return
+    windows = re.findall(r"참가 신청 기간\s*(\d+)/([0-9]+) (\d+:\d+) ~ (\d+)/(\d+) (\d+:\d+)", text)
+    first = re.search(r"제출 기한:\s*(20\d\d)년 (\d+)월 (\d+)일 (\d+:\d+)\s*필수 제출물:[^\n]*서비스 기획서 PDF", text)
+    if len(windows) != 1 or not first:
+        return
+    month, day, start_time, mm, dd, clock = windows[0]
+    if (int(mm), int(dd), clock) != (int(first[2]), int(first[3]), first[4]):
+        return
+    end = datetime.strptime(f"{first[1]}-{mm}-{dd} {clock}", "%Y-%m-%d %H:%M")
+    start = datetime.strptime(f"{end.year-(int(month)>end.month)}-{month}-{day} {start_time}", "%Y-%m-%d %H:%M")
+    if not 0 < (end-start).days <= 180:
+        return
+    proof = next(l for l in lines if l.startswith("제출 기한:"))
+    return dict(proof="참가 신청 기간 " + month + "/" + day + " " + start_time +
+                " ~ " + mm + "/" + dd + " " + clock + " · 1차 " + proof,
+                eligibility=[l for l in lines if "데이커라면 누구나" in l or "1인 팀으로만" in l or "결격사유" in l],
+                opens=start.date().isoformat(), startsAt=start.strftime("%Y-%m-%dT%H:%M"), condition="solo_prototype",
+                question="데이커 계정으로 개인 참가가 가능하고 최종 선발 시 오프라인 발표에 참석할 수 있나요?",
+                activity=[l for l in lines if "발표 대상자로 선정" in l][:1],
+                terms=dict(deadline=end.strftime("%Y-%m-%dT%H:%M"), attendance="unknown",
+                           topics=["ai_agent", "web_development"], docs=["1인 참가 신청", "1차 서비스 기획서 PDF 제출"]))
+
+
+def _campus_agent(text, lines):
+    plain = re.sub(r"[\s|]+", "", text)
+    dates = re.findall(r"참가신청(\d{2}\.\d{2}\.\d{2})~(\d{2}\.\d{2}\.\d{2})", plain)
+    if len(dates) != 1 or not all(v in plain for v in (
+            "국내대학(원)재학생·휴학생", "개인또는팀", "1차서류(기획서)", "모의투자", "에이전트설계서",
+            "키움증권RESTAPI", "팀원전원대학(원)재학·휴학생", "본선진출시")):
+        return
+    if re.search("참가불가|참가제한|접수종료|신청마감|참가신청시계좌|유료|초대전용", plain):
+        return
+    start, end = [datetime.strptime(v, "%y.%m.%d").date() for v in dates[0]]
+    if not 0 < (end-start).days <= 180:
+        return
+    return dict(proof="참가 신청 " + " ~ ".join(dates[0]), opens=start.isoformat(), until=end.isoformat(),
+                condition="domestic_student", question="국내 대학 또는 대학원에 재학 중이거나 휴학 중인가요?",
+                eligibility=[l for l in lines if "재학생" in l or "팀원 전원" in l][:3], activity=[],
+                terms=dict(deadline="", topics=["ai_agent", "backend"],
+                           docs=["개인 또는 팀 참가 신청", "1차 기획서 작성", "본선 진출 시 모의투자 계정 준비"]))
+
+
+def _programming_race(text, lines):
+    """Require the local registration time, solo team size and age, independently of race dates."""
+    plain = " ".join(lines)
+    times = re.findall(
+        r"접수\s*마감\s*[:：]\s*(20\d\d)년\s*(\d{1,2})월\s*(\d{1,2})일"
+        r"\s*(?:\([월화수목금토일]\))?\s*(\d{1,2}):(\d{2})\s*\(한국 시간\)", plain)
+    if len(times) != 1 or plain.count("접수 마감") != 1:
+        return
+    if not all(re.search(pattern, plain, re.I) for pattern in (
+            r"만\s*18세 이상", r"1\s*[~–-]\s*4명이 한 팀", r"AI 에이전트",
+            "팀 등록", "GitHub", "저장소", "언어 선택", "Hackathon Raptors")):
+        return
+    if re.search(r"참가 불가|대학생만|거주자|국적|선발된|초대 전용|팀만|개인 불가|참가 제한|신청 종료|등록 마감|만\s*(?!18세)\d+세", plain):
+        return
+    end = datetime(*map(int, times[0]))
+    return dict(proof=next(l for l in lines if "접수 마감" in l),
+                eligibility=[l for l in lines if "18세 이상" in l or "명이 한 팀" in l],
+                activity=[l for l in lines if l.startswith("개막 ")][:1],
+                terms=dict(deadline=end.strftime("%Y-%m-%dT%H:%M"), adult_only="required",
+                           topics=["ai_agent"], docs=["1~4인 팀 등록", "GitHub 저장소 연결", "트랙별 언어 선택"]))
+
+
+READERS = {"speeddemon.dev": _programming_race, "daker.ai": _solo_prototype,
+           "openapi.kiwoom.com": _campus_agent,
+           "aifellowship.krafton.com": _fellowship, "silsokplus.com": _exhibition,
            "bdai.co.kr": _student_event}
 
 
@@ -211,13 +306,34 @@ def inspect(row, original):
             and row["links"] == routes(row["url"])):
         try:
             result = READERS[host](text, lines)
+            if result and host == "daker.ai" and row.get("listing"):
+                listed = re.search(r"접수:.*?~\s*(\d+)\.\s*(\d+)\s*\(.\)\s*(\d+:\d+)", row["listing"])
+                end = datetime.fromisoformat(result["terms"]["deadline"])
+                if not listed or (int(listed[1]), int(listed[2]), listed[3]) != (end.month, end.day, end.strftime("%H:%M")):
+                    result = None
+            if result and host == "speeddemon.dev":
+                end = datetime.fromisoformat(result["terms"]["deadline"])
+                if not urlsplit(row["url"]).path.startswith(f"/{end.year}/"):
+                    result = None
+                elif row.get("listing"):
+                    match = re.search(r"접수:\s*(\d+)\.\s*(\d+)\s*\(.\).*?~\s*(\d+)\.\s*(\d+)\s*\(.\)\s*(\d+:\d+)", row["listing"])
+                    if not match or (int(match[3]), int(match[4]), match[5]) != (end.month, end.day, end.strftime("%H:%M")):
+                        result = None
+                    else:
+                        start = date(end.year - (int(match[1]) > end.month), int(match[1]), int(match[2]))
+                        result["opens"] = start.isoformat()
         except (ValueError, StopIteration):
-            pass
+            result = None
     original.update(links=row["links"], listing=row["listing"], closed=closed)
+    if host == "daker.ai" and re.search(r"초대받은 사용자만|초대 코드|비공개 해커톤", text):
+        result = None
+        original["inviteOnly"] = True
     if not result:
         fields = original["fields"]
         fields["rules"] = sorted(set(fields["rules"]) | {"other_unknown"})
         original["flags"] = ["공식 페이지의 자격·접수 조건 추가 확인 필요", *original["flags"]]
+        if original.get("inviteOnly"):
+            original["flags"] = ["초대 전용 · 초대 링크나 코드가 있어야 신청할 수 있어요."]
         original["version"] = signature([original["version"], closed, row["links"]])
         return original
     terms = result.pop("terms")
@@ -239,6 +355,12 @@ def day_decision(card, profile, now):
         return "SILENT", "접수 시작 전이에요."
     if not set(profile["goals"]).intersection(card["fields"]["topics"]):
         return "SILENT", "관심 분야가 달라요."
+    if card["condition"] == "domestic_student":
+        if card.get("answer") == "no":
+            return "SILENT", "국내 대학 재학·휴학 조건이 맞지 않아요."
+        if card.get("answer") != "yes" or profile["education"] not in ("student", "leave"):
+            return "DEFER", card["question"]
+        return "RECOMMEND", "국내 대학 재학·휴학 조건을 확인했어요. 개인 신청 가능하며 마감 시각은 원문에서 확인하세요."
     if profile["education"] != "student":
         return "DEFER", "재학생 외 지원 경로는 별도 확인이 필요해요."
     if card["condition"] == "adult_student":

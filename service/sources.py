@@ -7,6 +7,7 @@ from http.client import HTTPSConnection
 import re
 import socket
 import ssl
+from service import public_media
 from time import monotonic, sleep
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -131,6 +132,13 @@ def listing(site, html):
     return found
 
 
+def campus_title(lines, fallback):
+    for index, line in enumerate(lines[:-1]):
+        if line == "게시판 상세 내용을 볼 수 있는 페이지":
+            return lines[index+1][:100]
+    return fallback
+
+
 def detail(site, link, title, html):
     page = Page(html)
     if site == "af":
@@ -139,7 +147,7 @@ def detail(site, link, title, html):
         title = page.headings.get("title", title).split(" > ")[0]
     lines = page.lines
     if site == "dku":
-        title = next((s for s in lines if "참여안내" in s or s == title), title)
+        title = campus_title(lines, title)
         idx = next((i for i, s in enumerate(lines) if "조회수" in s), -1)
         lines = lines[idx+1:]
     if site == "khu":
@@ -192,13 +200,22 @@ def developer_events(markdown, today):
                        org=fields["주최"][:72], source=text[:1600], official=False)
 
 
-def download(url):
+def download(url, *, redirects=2):
     addr = urlsplit(url)
     conn = HTTPSConnection(addr.hostname, timeout=7)
     try:
         path = addr.path + ("?" + addr.query if addr.query else "")
         conn.request("GET", path, headers={"User-Agent": BOT, "Accept-Encoding": "identity"})
         res = conn.getresponse()
+        if addr.path == "/robots.txt" and res.status in (301, 302, 303, 307, 308) and redirects:
+            target = urljoin(url, res.getheader("Location") or "")
+            dest = urlsplit(target)
+            if (target != url and dest.scheme == "https" and dest.netloc == addr.netloc
+                    and dest.path == "/robots.txt" and not dest.fragment
+                    and re.fullmatch(r"[A-Za-z0-9_=&.-]{0,100}", dest.query)):
+                conn.close()
+                return download(target, redirects=redirects-1)
+            raise ValueError("수집 제한")
         if res.status == 404 and addr.path == "/robots.txt":
             return ""
         if res.status != 200:
@@ -208,6 +225,8 @@ def download(url):
         raw = res.read(LIMIT + 1)
         if len(raw) > LIMIT:
             raise ValueError("크기 초과")
+        if addr.path == "/robots.txt" and re.search(br"<(?:html|!doctype|body)\b", raw[:2048], re.I):
+            raise ValueError("수집 제한")
         try:
             return raw.decode("utf-8-sig")
         except UnicodeDecodeError:
@@ -237,10 +256,12 @@ def problem(exc, stage, url):
         info.update(kind="external")
     elif str(exc) == "정적 본문 없음":
         info.update(kind="no_text")
+    elif str(exc) in ("ocr unavailable", "poster budget", "browser unavailable"):
+        info.update(kind={"ocr unavailable":"ocr", "poster budget":"limit", "browser unavailable":"renderer"}[str(exc)])
     return info
 
 
-def collect_site(site, today, previous, fetch=download, pause=sleep):
+def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=None):
     label, base = SITES[site]
     report = dict(site=site, label=label, found=0, read=0, failures=0, status="ok")
     records = []
@@ -259,7 +280,7 @@ def collect_site(site, today, previous, fetch=download, pause=sleep):
             records = list(developer_events(content, today))[:100]
             report.update(found=len(records), read=len(records))
             if records or previous:
-                records, stats = linked.enrich(records, previous, fetch, pause, issues=issues)
+                records, stats = linked.enrich(records, previous, fetch, pause, issues=issues, extra=extra)
                 report.update(stats, failures=stats["detail_errors"])
         else:
             indexed = listing(site, content)
@@ -275,6 +296,7 @@ def collect_site(site, today, previous, fetch=download, pause=sleep):
                     indexed.setdefault(link, row["title"])
             links.extend(link for link in indexed if link not in links)
             start = monotonic()
+            posters = 0
             for link in links[:10]:
                 if monotonic() - start > 55:
                     issues.append(problem(TimeoutError(), "detail", link))
@@ -286,7 +308,37 @@ def collect_site(site, today, previous, fetch=download, pause=sleep):
                     continue
                 pause(delay)
                 try:
-                    records.append(detail(site, link, indexed[link], fetch(link)))
+                    html = fetch(link)
+                    images = public_media.Posters(link, html).urls if extra and site in ("dku", "khu") else []
+                    try:
+                        row = detail(site, link, indexed[link], html)
+                    except ValueError as exc:
+                        if not images or str(exc) not in ("본문 확인 실패", "별도 안내"):
+                            raise
+                        row = dict(site=site, title=indexed[link][:100], url=link, source="",
+                                   official=False, org=label)
+                    if images and len(row["source"]) < 400:
+                        image = images[0]
+                        try:
+                            if not robots.can_fetch(BOT, image):
+                                raise ValueError("수집 제한")
+                            if posters >= 4:
+                                raise ValueError("poster budget")
+                            posters += 1
+                            pause(delay)
+                            text = extra("poster", image).replace("\r\n", "\n").strip()
+                            if len(text) < 24:
+                                raise ValueError("ocr unavailable")
+                            row.update(poster=image, ocr=text)
+                            report["posters"] = report.get("posters", 0) + 1
+                        except (OSError, ValueError, http.client.HTTPException) as exc:
+                            issues.append(problem(exc, "poster", image))
+                            report["failures"] += 1
+                            if any(c["url"] == link and c.get("poster") for c in watched):
+                                continue
+                            if not row["source"]:
+                                continue
+                    records.append(row)
                 except (OSError, ValueError, http.client.HTTPException) as exc:
                     issues.append(problem(exc, "detail", link))
                     report["failures"] += 1
@@ -304,7 +356,9 @@ def collect_site(site, today, previous, fetch=download, pause=sleep):
     return records, report
 
 
-def collect(sites, now, previous, *, fetch=download, pause=sleep):
+def collect(sites, now, previous, *, fetch=download, pause=sleep, extra=None):
+    if fetch is download and extra is None:
+        extra = public_media.extra
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda key: collect_site(key, now.date(), previous, fetch, pause), sites))
+        results = list(pool.map(lambda key: collect_site(key, now.date(), previous, fetch, pause, extra=extra), sites))
     return [x for rows, _ in results for x in rows], [info for _, info in results]

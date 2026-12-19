@@ -3,9 +3,11 @@ from http.client import HTTPConnection, HTTPSConnection, HTTPException
 from ipaddress import ip_address, ip_network
 import re
 import socket
+from time import sleep
 from urllib.parse import parse_qsl, quote, urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
 
-from service import sources
+from service import public_media, sources
 
 
 def canonical(url):
@@ -148,8 +150,11 @@ class NoticePage(sources.Page):
 def draft(url, html):
     from service import board, linked, notice
     page = NoticePage(html, separate_inline=urlsplit(url).hostname == "aifellowship.krafton.com")
+    daker = (urlsplit(url).hostname == "daker.ai" and linked.routes(url) == [url]
+             and all(mark in page.lines[:-1] for mark in ("주최", "참가 신청 기간", "공유", "[참가 자격]")))
+    visible = page.text.replace("참가하려면 로그인이 필요합니다", "") if daker else page.text
     board.ensure(len(page.text) >= 35 and not re.search(
-        r"Just a moment|Access Denied|페이지를 찾을 수 없|로그인이 필요합니다|접근 권한이 없", page.text, re.I),
+        r"Just a moment|Access Denied|페이지를 찾을 수 없|로그인이 필요합니다|접근 권한이 없(?!는 운영 데이터)", visible, re.I),
         "본문을 읽지 못했어요. 로그인이나 화면 로딩이 필요한 공고는 본문을 붙여 넣어 주세요.")
     title = (page.meta.get("og:title") or page.headings.get("h1") or page.headings.get("title")
              or page.headings.get("h2") or page.lines[0])
@@ -157,6 +162,9 @@ def draft(url, html):
     record = dict(title=re.sub(r"^(?:제목|공고명)\s*[:：]\s*", "", title)[:100],
                   org=org[1].strip()[:72] if org else "", source=page.text[:20000],
                   truncated=len(page.text) > 20000, official=True, url=url)
+    if daker:
+        record.update(title=page.lines[page.lines.index("공유")+1][:100],
+                      org=page.lines[page.lines.index("주최")+1][:72])
     for site in ("af", "dku", "khu"):
         if sources.detail_url(site, url):
             try:
@@ -164,12 +172,15 @@ def draft(url, html):
                 record.update(specific)
                 if org:
                     record["org"] = org[1].strip()[:72]
-            except ValueError:
-                pass
+            except ValueError as exc:
+                if site == "dku" and str(exc) == "별도 안내":
+                    record.update(title=sources.campus_title(page.lines, title), source="[안내 페이지 바로가기]",
+                                  org=sources.SITES[site][0], truncated=False)
             break
     card = notice.extract(record)
-    if linked.routes(url) == [url]:
-        card = linked.inspect(dict(record, links=[url], listing=""), card)
+    routes = linked.routes(url)
+    if len(routes) == 1:
+        card = linked.inspect(dict(record, links=routes, listing=""), card)
     fields = card["fields"]
     warnings = list(card["flags"])
     if not fields["org"]:
@@ -183,6 +194,47 @@ def draft(url, html):
     return dict(fields=fields, warnings=warnings, proof=card["proof"])
 
 
+def public_draft(url, html):
+    """The single-URL importer may use the same fixed media routes as discovery."""
+    from service import linked
+    from service.board import Bad
+    host = urlsplit(url).hostname
+    kind, target_url = None, None
+    if host == "daker.ai" and linked.routes(url) == [url] and not sources.Page(html).text:
+        kind, target_url = "dynamic", url
+    elif host in public_media.POSTERS:
+        site = "dku" if host == "cms.dankook.ac.kr" else "khu"
+        if sources.detail_url(site, url):
+            images = public_media.Posters(url, html).urls
+            if images:
+                kind, target_url = "poster", images[0]
+    if not kind:
+        return draft(url, html)
+    try:
+        robots = RobotFileParser()
+        robots.parse(sources.download("https://" + host + "/robots.txt").splitlines())
+        delay = max(1, robots.crawl_delay(sources.BOT) or 0)
+        if delay > 15 or not all(robots.can_fetch(sources.BOT, u) for u in (url, target_url)):
+            raise ValueError("수집 제한")
+        sleep(delay)
+        text = public_media.extra(kind, target_url)
+    except (OSError, ValueError, HTTPException) as exc:
+        if kind == "dynamic":
+            raise Bad("동적 페이지를 읽지 못했어요. 공고 본문을 붙여 넣어 주세요.") from exc
+        result = draft(url, html)
+        result["warnings"].append("포스터를 읽지 못했어요. 원본에서 조건을 확인하세요.")
+        return result
+    if kind == "dynamic":
+        if "초대받은 사용자만" in text or "초대 코드" in text:
+            raise Bad("초대 전용 공고예요. 공개된 참가 조건을 확인할 수 없어요.")
+        return draft(url, text)
+    result = draft(url, html)
+    fields = result["fields"]
+    fields["source"] = fields["source"][:9800] + "\n[포스터 OCR · 확인 필요]\n" + text[:10000]
+    result["warnings"].insert(0, "포스터 인식 결과를 본문에 추가했어요. 원본과 대조하세요.")
+    return result
+
+
 def preview(state, data):
     from service.board import txt, Bad
     url = txt(data["url"], 1500, True)
@@ -193,7 +245,7 @@ def preview(state, data):
             return dict(duplicate=duplicate)
         nxt, html = read_page(url)
         if not nxt:
-            result = draft(url, html)
+            result = public_draft(url, html)
             f = result["fields"]
             duplicate = existing(state, url, title=f["title"], org=f["org"])
             return dict(duplicate=duplicate) if duplicate else result

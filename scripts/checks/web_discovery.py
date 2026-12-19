@@ -99,6 +99,7 @@ def run(args, *, collector=None):
         return dict(experiment="E31-E32", mode=mode, now=instant.isoformat(), hashes=hashes,
                     recommendation_verified=verified, all_sources_ok=coverage,
                     cases=[dict(key=c["key"], site=c["site"], official=c["official"],
+                                dynamic=bool(c.get("dynamic")), poster=bool(c.get("poster")),
                                 decision=c["decision"]) for c in cards],
                     complete=complete, official=official, reports=first, previous=len(extra), unique=len(cards),
                     initial=initial, after=after, recommended=alerts, repeat_alerts=duplicate,
