@@ -2,9 +2,13 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## v0.6.0 · 미배포
+## v0.6.1 · 통합 기회 보드 · 미배포
 
 - 기회 보드에 탐색 결과와 설정을 통합하고 추천을 먼저 보여 줍니다. 날짜만 있는 후보도 저장하고, 공개 URL로 초안을 채우거나 같은 공고를 바로 열 수 있습니다.
+- 탐색 상태와 마지막 조회 시각을 상단에 작게 표시합니다. 알림 이력과 출처별 상태는 탐색 설정에서 확인합니다.
+- [통합 화면 기준 커밋](https://github.com/jyk3716/NextMove/commit/581da00f453ce2b28516cc25b4d2805260a64267) · [직전 개발본과 비교](https://github.com/jyk3716/NextMove/compare/cbf1f52eff4151ca33af4312bd53aef8c410fb73...581da00f453ce2b28516cc25b4d2805260a64267) · [E33 검증](docs/EVALUATION.md#board-033)
+
+## v0.6.0 · 자율 탐색 · 미배포
 
 - Dev Event에서 지원하는 주최 측 페이지를 찾아 읽습니다. 일정·연령·현직 여부 등 공고별 질문에 답하면 즉시 재판정합니다. 날짜만 확인한 추천과 시각까지 확인한 일정 제안을 구분합니다.
 
