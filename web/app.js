@@ -88,20 +88,19 @@ const fields = {
 };
 const nav = {
   board: ["layout-grid", "기회 보드"],
-  discover: ["search", "자동 탐색"],
   saved: ["bookmark", "저장한 기회"],
   calendar: ["calendar-days", "내 일정"],
   history: ["history", "활동 기록"],
   reports: ["target", "평가 결과"],
 };
-const tabs = { all: "전체", good: "추천", check: "확인 필요", rest: "기타" };
+const tabs = { good:"추천", check:"확인 필요", changed:"변경", rest:"기타", all:"전체", hide:"숨김" };
 const images = ["orbit", "braces", "blocks", "zap", "database", "network"];
 const demoKey = "nextmove-workspace";
 let space = localStorage.getItem(demoKey) || "demo",
   page = "board",
   state,
   active = "",
-  tab = "all",
+  tab = "good",
   query = "",
   order = "basic",
   online = false,
@@ -122,7 +121,7 @@ const days = (a) =>
     (Date.parse(a.deadline.slice(0, 10)) - Date.parse(nowDay())) / 86400000,
   );
 const dd = (a) =>
-  days(a) < 0 || a.reason === "CLOSED"
+  !a.deadline ? "마감 미확인" : days(a) < 0 || a.reason === "CLOSED"
     ? "마감"
     : days(a)
       ? "D-" + days(a)
@@ -230,7 +229,7 @@ async function review(a, format = "text") {
   }
 }
 function list() {
-  let set = state.items
+  let set = opportunities()
     .filter((a) => page !== "saved" || a.saved)
     .filter((a) =>
       [a.title, a.org, ...a.topics.map((t) => topics[t]), kinds[a.kind]]
@@ -239,20 +238,21 @@ function list() {
         .includes(query.toLowerCase().trim()),
     );
   if (order === "date")
-    set.sort((a, b) => a.deadline.localeCompare(b.deadline));
+    set.sort((a, b) => (a.deadline||"z").localeCompare(b.deadline||"z"));
   if (order === "recent")
     set.sort((a, b) => b.updated.localeCompare(a.updated));
+  if (order === "basic") set.sort(compareRows);
   return set;
 }
 const group = (a) =>
-  a.artifact ? "good" : status(a) === "DEFER" ? "check" : "rest";
+  (a.artifact && !a.applied) || (a.discovered && ["RECOMMEND","UPDATE"].includes(a.decision)) ? "good" : status(a) === "DEFER" ? "check" : "rest";
 const star = (a) =>
   ib(
-    "star",
+    a.discovered ? "watchStar" : "star",
     a.saved ? "저장 취소" : "기회 저장",
     "bookmark",
     a.saved ? "selected" : "",
-    'data-id="' + a.id + '"',
+    a.discovered ? 'data-key="'+e(a.watch.key)+'"' : 'data-id="' + a.id + '"',
   );
 function sidebar() {
   let p = state.profile;
@@ -275,10 +275,8 @@ function sidebar() {
         btn(
           "nav",
           label +
-            (k === "discover" && unreadCount()
-              ? '<span class="count">' + unreadCount() + '</span>'
-              : k === "board"
-              ? '<span class="count">' + state.items.length + "</span>"
+            (k === "board"
+              ? '<span class="count">' + opportunities().filter(a=>matchesTab(a,"all")).length + "</span>"
               : ""),
           icon,
           page === k ? "current" : "",
@@ -312,7 +310,7 @@ function render() {
     ib("menu", "메뉴", "menu", "menu") +
     '<div class="title"><h1>' +
     nav[page][1] +
-    "</h1><p>" +
+    "</h1>" + (page==="board" ? watchStatus() : "<p>" +
     (page === "reports"
       ? "공고 평가 · "
       : space === "demo"
@@ -323,7 +321,7 @@ function render() {
     shortDate(state.now, false) +
     " (" +
     "일월화수목금토"[new Date(nowDay() + "T00:00:00Z").getUTCDay()] +
-    ')</p></div><div class="tools">' +
+    ')</p>') + '</div><div class="tools">' +
     (["board", "saved"].includes(page)
       ? '<label class="search">' +
         ic("search", 17) +
@@ -333,31 +331,30 @@ function render() {
       : "") +
     (page === "reports"
       ? btn("reloadReports", "새로고침", "refresh-cw", "outline")
-      : page === "discover" ? btn("profile", "내 조건", "sliders-horizontal", "outline")
-      : (page === "board" ? btn("nav", "자동 탐색", "search", "soft", 'data-page="discover"') : "") + btn("add", "공고 추가", "plus", "primary")) +
+      : (page === "board" ? watchTools() : "") + btn("add", "공고 추가", "plus", "primary")) +
     '</div></header><div id="stage"></div></main>';
   stage();
   if ($(".stack")) $(".stack").scrollTop = currentScroll;
 }
 function stage() {
   const area = $("#stage");
-  if (page === "discover") return showDiscovery(area);
   if (page === "reports") return showReports(area);
   if (page === "calendar" || page === "history") {
     area.innerHTML = other();
     return;
   }
   const all = list(),
-    rows = all.filter((a) => tab === "all" || group(a) === tab);
+    rows = all.filter((a) => matchesTab(a,tab));
   if (!rows.some((a) => a.id === active)) active = rows[0]?.id || "";
-  let a = get();
+  const a = rows.find(x=>x.id===active);
   const filters =
     '<div class="filters">' +
     Object.entries(tabs)
+      .filter(([k]) => k!=="hide" || tab==="hide" || all.some(a=>matchesTab(a,k)))
       .map(([k, t]) =>
         btn(
           "tab",
-          t + (k === "all" ? " <b>" + all.length + "</b>" : ""),
+          t + (k === "good" || k===tab ? " <b>" + all.filter(a=>matchesTab(a,k)).length + "</b>" : ""),
           "",
           tab === k ? "current" : "",
           'data-tab="' + k + '"',
@@ -400,7 +397,8 @@ function stage() {
           '">' +
           mark(a) +
           '<div class="cardbody"><small>' +
-          e(a.org) +
+          (a.watch?.unread ? '<span class="new-dot">새 소식</span>' : "")+
+          e(a.org || channels[a.watch?.site] || "주최 미확인") +
           "</small><h3>" +
           e(a.title) +
           '</h3><div class="row">' +
@@ -410,7 +408,7 @@ function stage() {
           '">' +
           dd(a) +
           '</span><span class="sd">' +
-          shortDate(a.deadline, false) +
+          (a.deadline?shortDate(a.deadline, false):"") +
           "</span></div></div></button>" +
           star(a) +
           "</div>",
@@ -420,15 +418,15 @@ function stage() {
         query
           ? "검색 결과가 없어요"
           : page === "saved"
-            ? "저장한 기회가 없어요"
-            : "표시할 기회가 없어요",
-        query || tab !== "all"
-          ? btn("clear", "필터 초기화", "rotate-ccw")
+            ? (all.length?"이 필터에 저장한 기회가 없어요":"저장한 기회가 없어요")
+            : tab==="good" ? "지금 추천할 기회가 없어요" : "표시할 기회가 없어요",
+        query || (all.length && tab !== "all")
+          ? btn("clear", "전체 보기", "rotate-ccw")
           : btn("add", "공고 추가", "plus"),
       )) +
     '</div></section><section class="right">' +
     (a
-      ? detail(a)
+      ? (a.discovered ? foundDetail(a) : detail(a))
       : empty(
           "공고를 선택하면 판단 근거가 표시돼요",
           space === "mine"
@@ -445,6 +443,16 @@ const empty = (text, button = "") =>
   "</p>" +
   button +
   "</div>";
+function hero(a) {
+  return '<div class="hero"><div class="hero-top">' +
+    badge(a) +
+    "<span>" +
+    e(a.org) +
+    "</span></div><h2>" +
+    e(a.title) +
+    "</h2><p>" +
+    a.topics.map((t) => "<span># " + topics[t] + "</span>").join("") + '</p></div>';
+}
 function detail(a) {
   let art = a.artifact,
     tasks = art?.checklist || [],
@@ -504,15 +512,7 @@ function detail(a) {
   }
   return (
     btn("back", "목록으로", "arrow-left", "back") +
-    '<div class="panel"><div class="hero"><div class="hero-top">' +
-    badge(a) +
-    "<span>" +
-    e(a.org) +
-    "</span></div><h2>" +
-    e(a.title) +
-    "</h2><p>" +
-    a.topics.map((t) => "<span># " + topics[t] + "</span>").join("") +
-    '</p></div><div class="inside"><div class="dates"><div>' +
+    '<div class="panel">' + hero(a) + '<div class="inside"><div class="dates"><div>' +
     ic("calendar-days", 17) +
     "<span>" +
     due +
@@ -526,12 +526,12 @@ function detail(a) {
     '</div><div class="why"><h3>' +
     ic("sparkles", 18) +
     "판단 근거</h3><p>" +
-    e(a.message) +
+    e(a.watch?.verified && !a.watch.manual && !a.applied ? a.watch.reason : a.message) +
     '</p><div class="evidence">' +
     reason +
     (neededAnswers(a).length ? btn("confirmCommon", "공통 요건 확인", "", "soft small") : "") +
     (profileMissing(a) ? btn("profile","내 조건 확인","","soft small") : "") +
-    (canClarify(a) ? btn("questions", a.answers ? "공고별 답변 수정" : "공고별 조건 확인","","soft small") : "") +
+    (canClarify(a) && (!a.watch?.question || a.watch.manual) ? btn("questions", a.answers ? "공고별 답변 수정" : "공고별 조건 확인","","soft small") : "") +
     (Object.keys(a.checks).some(k=>k.endsWith("_missing")) ? btn("edit","수강 제한 확인","","soft small") : "") +
     (good.length
       ? '<div class="condition">' +
@@ -567,6 +567,7 @@ function detail(a) {
       : '<section class="prep"><h3>제출물</h3><p>' +
         a.docs.map(e).join(" · ") +
         "</p></section>") +
+    (a.watch ? watchDetail(a.watch) : "") +
     '<div class="modelrow">' +
     ic(pendingAI ? "refresh-cw" : "bot", 18) +
     "<span>" +
@@ -908,6 +909,49 @@ function personalConditions(a) {
       return '<label>'+label+'<select name="'+key+'">'+opts(options,a?.[key] || "")+'</select></label>';
     }).join("") + '</div></fieldset>';
 }
+// Only a complete pasted address, Enter or an explicit click starts a request.
+function addOpportunity() {
+  pending = "url";
+  openDialog("공고 추가",
+    '<label>공고 URL<input id="importUrl" name="url" type="url" maxlength="1500" placeholder="https://" required autocomplete="off"></label>'+
+    '<p class="url-note" role="status">공개 주소를 붙여 넣으면 자동으로 정보를 가져와요. 로그인 링크나 비공개 주소는 사용하지 마세요.</p>'+
+    '<div id="duplicate"></div>'+btn("manual","본문 붙여넣기 또는 직접 입력","pencil","soft small"),"가져오기");
+  const input = $("#importUrl");
+  input.focus();
+  input.addEventListener("input", ev=>{
+    $("#duplicate").textContent = "";
+    $("#formError").textContent = "";
+    if (ev.inputType==="insertFromPaste" && input.value && input.validity.valid) importUrl();
+  });
+}
+let importSerial = 0;
+async function importUrl() {
+  const form = $("#form"), url = form.elements.url.value.trim();
+  const token = ++importSerial, button=form.querySelector('[type="submit"]');
+  const current = () => token===importSerial && modal.open && form===$("#form");
+  $("#formError").textContent = "";
+  $("#duplicate").textContent = "";
+  button.disabled=true;
+  button.textContent="가져오는 중…";
+  try {
+    const result = await api("url_preview",{url});
+    if (!current() || form.elements.url.value.trim()!==url) return;
+    if (result.duplicate) {
+      const d = result.duplicate;
+      $("#duplicate").innerHTML='<div class="notice"><strong>이미 있는 공고예요.</strong><p>'+e(d.title)+'</p>'+
+        btn("existing","기존 공고 보기","arrow-up-down","outline small",'data-id="'+e(d.item)+'" data-key="'+e(d.key)+'"')+'</div>';
+      return;
+    }
+    editor(result.fields);
+    const hint = $("#parsed");
+    hint.classList.toggle("manual",result.warnings.length>0);
+    hint.textContent = ["URL에서 공고 정보를 가져왔어요.",...result.warnings,result.proof].filter(Boolean).join("\n");
+  } catch (err) {
+    if (current() && form.elements.url.value.trim()===url) fail(err);
+  } finally {
+    if (current()) {button.disabled=false; button.textContent="가져오기";}
+  }
+}
 function editor(a) {
   edit = a || null;
   pending = "save";
@@ -916,7 +960,7 @@ function editor(a) {
     '<div class="notice">' +
       (space === "demo"
         ? "예시 체험 공간에 저장돼요. 실제 공고는 왼쪽 <b>내 공고</b>에서 추가하세요."
-        : "공고를 붙여 넣고 자동으로 채운 조건을 원문과 대조해 주세요.") +
+        : a?.source ? "마감과 지원 조건을 원문과 대조하고 누락된 내용을 보완해 주세요." : "공고를 붙여 넣고 자동으로 채운 조건을 원문과 대조해 주세요.") +
       '</div><label>공고 원문 <small>선택</small><textarea name="source" maxlength="20000" rows="3" placeholder="모집 공고 본문을 복사해 붙여 넣으세요.">' +
       e(a?.source) +
       '</textarea></label><div class="formrow">' +
@@ -931,7 +975,7 @@ function editor(a) {
       e(a?.org) +
       '"></label><label>마감 시각 · 한국 시간<input type="datetime-local" name="deadline" required value="' +
       e(a?.deadline) +
-      '"></label></div><label>원문 주소 <small>선택 · 링크만 저장</small><input type="url" name="url" maxlength="1500" placeholder="https://" value="' +
+      '"></label></div><label>원문 주소 <small>선택</small><input type="url" name="url" maxlength="1500" placeholder="https://" value="' +
       e(a?.url) +
       '"></label><label>과정 유형<select name="kind">' +
       opts(kinds, a?.kind || "non_kdt") +
@@ -955,7 +999,7 @@ function editor(a) {
         ? "저장 후 로컬 Qwen3로 추가 검토"
         : "Qwen3 미연결 · 정책으로 즉시 판정") +
       "</label>",
-    a ? "변경 저장" : "등록 및 판정",
+    a?.id ? "변경 저장" : "등록 및 판정",
     true,
   );
 }
@@ -1011,7 +1055,7 @@ function parse(draft, deadline) {
   ).slice(0, 100);
   f.org.value =
     capture(/(?:주최(?: 기관)?|주관|기관)\s*[:：]\s*([^\n]+)/) || f.org.value;
-  f.url.value = capture(/(https?:\/\/[^\s<>]+)/) || f.url.value;
+  f.url.value = f.url.value || capture(/(https?:\/\/[^\s<>]+)/) || "";
   f.deadline.value = deadline.value;
   const detail = [
     deadline.message,
@@ -1065,7 +1109,7 @@ function help() {
   pending = null;
   openDialog(
     "사용 가이드",
-    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>원문을 붙여 넣거나 직접 작성하세요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 웹사이트를 자동 조회하지 않아요. 보류된 공고에서 공고별 조건 확인을 열면 원문을 보고 답할 수 있어요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 구조화 검토는 사유와 불충족·미확인·관심 주제 목록을 각각 확인하는 실험 기능이에요. 두 버튼은 각각 한 번씩 로컬 검토를 요청해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
+    '<div class="guide"><h3>1. 내 공고로 전환</h3><p>예시는 가상 자료예요. 내 공고로 옮긴 뒤 내 조건 설정에서 수료 이력과 선호를 확인하세요.</p><h3>2. 공고 추가와 판정</h3><p>공개 URL을 붙여 넣으면 공고 초안을 가져와요. 본문 붙여넣기와 직접 입력도 가능해요. 키워드 또는 Qwen3로 양식을 채우고 원문과 대조하세요. AI 초안은 로컬 Ollama에 원문을 보내요. 개인정보는 지우고 붙여 넣으세요. 내용이 변경되면 연필 아이콘에서 수정하세요. 기회 보드의 탐색 설정에서 출처와 주기를 지정하세요. 보류된 공고에서 공고별 조건 확인을 열면 원문을 보고 답할 수 있어요.</p><h3>3. Qwen3와 정책</h3><p>로컬 정책은 확인된 조건을 대조합니다. AI 검토를 선택하면 PC의 Qwen3가 별도 제안을 하고 정책이 최종 행동을 정해요. 제안이 정책과 다르거나 설명에서 조건 충돌이 감지되면 기존 준비 목록을 유지해요. 설명의 일부 표현만 대조하므로 판단 근거는 확인된 조건으로 표시해요. 구조화 검토는 사유와 불충족·미확인·관심 주제 목록을 각각 확인하는 실험 기능이에요. 두 버튼은 각각 한 번씩 로컬 검토를 요청해요. 외부 API 키가 필요 없어요.</p><p>Ollama에서 <code>ollama pull qwen3:4b</code>를 실행한 뒤 연결을 확인하세요.</p>' +
       btn("connect", "연결 확인", "refresh-cw", "outline") +
       "<h3>4. 일정과 데이터</h3><p>승인하면 앱에 마감 일정을 저장해요. .ics 파일을 외부 캘린더에서 가져올 수 있어요. 외부 일정은 자동 갱신되지 않아요. 기록은 앱 폴더의 data/nextmove.db에 보관돼요.</p>" +
       (space === "demo"
@@ -1081,7 +1125,7 @@ function confirmOp(op, title, body, cta, a) {
 }
 function gotoPage(k) {
   page = k;
-  tab = "all";
+  tab = k==="board" ? "good" : "all";
   query = "";
   mobileDetail = false;
   active = "";
@@ -1147,6 +1191,18 @@ async function action(b) {
     return;
   }
   document.body.classList.remove("menuopen");
+  if (op==="manual") {
+    const url = $("#importUrl").value.trim();
+    editor(null);
+    $("#form").elements.url.value = url;
+    return;
+  }
+  if (op==="existing") {
+    const form = $("#form");
+    await load();
+    if (modal.open && form===$("#form")) focusOpportunity(id,b.dataset.key);
+    return;
+  }
   if (op === "star")
     return change(
       "star",
@@ -1157,7 +1213,8 @@ async function action(b) {
   if (op === "evidence") return searchEvidence(b);
   if (op === "profile") return conditions();
   if (op === "confirmCommon" && a && neededAnswers(a).length) return confirmCommon(a);
-  if (op === "add" || op === "edit") return editor(op === "edit" ? a : null);
+  if (op==="add") return addOpportunity();
+  if (op==="edit") return editor(a);
   if (op === "selective") return draftForm(b, false, true);
   if (op === "parse") return draftForm(b, false);
   if (op === "extract") return draftForm(b, true);
@@ -1315,6 +1372,7 @@ modal.addEventListener("submit", async (ev) => {
   const f = new FormData(ev.target),
     v = Object.fromEntries(f),
     submit = ev.submitter;
+  if (pending === "url") return importUrl();
   if (submit) submit.disabled = true;
   try {
     if (pending === "save") {
@@ -1380,7 +1438,7 @@ setInterval(async () => {
       const before = unreadCount();
       state = s;
       render();
-      if (unreadCount() > before) toast("자동 탐색에서 새 소식이 있어요.");
+      if (unreadCount() > before) toast("기회 보드에 새 소식이 있어요.");
     }
   } catch {}
 }, 30000);

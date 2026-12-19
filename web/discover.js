@@ -1,12 +1,65 @@
 "use strict";
 const channels = {af:"AIFactory", dku:"단국대 SW", khu:"경희대 SW", dev:"Dev Event"};
-let watchFilter = "all";
 const unreadCount = () => Object.values(state?.radar?.cards || {}).filter(c => c.unread).length;
 const watchDate = d => d ? d.slice(0,16).replace("T"," ") : "미확인";
-const watchGroup = c => c.feedback === "hide" ? "hide" :
-  ["RECOMMEND","UPDATE","RETRACT"].includes(c.decision) ? "focus" :
-  c.decision === "DEFER" ? "wait" : "quiet";
-function watchCard(c) {
+// A linked discovery and its preparation record occupy one row, with one detail view.
+function opportunities() {
+  const cards = Object.values(state.radar?.cards || {});
+  const byItem = new Map(cards.filter(c => c.item).map(c => [c.item, c]));
+  const items = state.items.map(a => ({...a, watch:byItem.get(a.id)}));
+  for (const c of cards) {
+    if (c.item && get(c.item)) continue;
+    items.push({...c.fields, id:"found-"+c.key, art:parseInt(c.key.slice(0,2),16)%images.length,
+      watch:c, discovered:true, deadline:c.fields.deadline || c.until || "",
+      saved:!!c.saved, updated:c.checked, decision:c.decision});
+  }
+  return items;
+}
+function matchesTab(a, key) {
+  if (a.watch?.feedback === "hide") return key === "hide";
+  if (key === "all") return true;
+  if (key === "changed") return ["UPDATE","RETRACT"].includes(status(a)) ||
+    ["UPDATE","RETRACT"].includes(a.watch?.decision) || !!a.watch?.review || !!a.watch?.previous;
+  return group(a) === key;
+}
+function compareRows(a,b) {
+  return Number(!!b.watch?.unread)-Number(!!a.watch?.unread) ||
+    (b.watch?.weight||0)-(a.watch?.weight||0) ||
+    Number(!!b.watch?.practical)-Number(!!a.watch?.practical) ||
+    (a.deadline || "z").localeCompare(b.deadline || "z");
+}
+function focusOpportunity(id, key, prefer="all") {
+  const a = opportunities().find(x => key ? x.watch?.key === key : x.id === id);
+  if (!a) return;
+  page = "board";
+  query = "";
+  tab = a.watch?.feedback==="hide" ? "hide" : matchesTab(a,prefer) ? prefer : group(a);
+  active = a.id;
+  mobileDetail = true;
+  modal.close();
+  render();
+  window.scrollTo(0,0);
+  $(".card.active")?.scrollIntoView({block:"nearest"});
+}
+function watchStatus() {
+  const r = state.radar || {};
+  const failed = r.reports?.some(x => ["partial","error"].includes(x.status));
+  const error = failed && r.reports.every(x=>x.status==="error") ? "연결 실패" : "일부 실패";
+  const label = space==="demo" ? (r.step==="public" ? "공개 발췌 재생" : "예시 체험") :
+    r.enabled ? "자동 탐색 중" : "자동 탐색 꺼짐";
+  return '<button type="button" class="scan-state '+(r.enabled?"on":"")+'" data-act="watchOptions">'+
+    '<i></i>'+label+(r.last ? " · 최근 "+watchDate(r.last).slice(5).replace("-","/") :
+    space==="mine" ? " · 탐색 전" : "")+
+    (failed ? '<b>'+error+'</b>' : "")+'</button>';
+}
+function watchTools() {
+  const demo = space==="demo", unread = unreadCount();
+  return '<div class="scan-tools">'+(unread ? btn("watchHistory","새 소식 "+unread,"","soft small") : "")+
+    (demo ? btn("watchOptions","탐색 체험","refresh-cw","outline") :
+      btn("watchScan","지금 탐색","refresh-cw","outline")+
+      ib("watchOptions","탐색 설정","settings","outline"))+'</div>';
+}
+function watchDetail(c) {
   const f = c.fields, key = ' data-key="'+e(c.key)+'"';
   const link = /^https:\/\//i.test(c.url) && c.site !== "demo" ?
     '<a target="_blank" rel="noopener noreferrer" href="'+e(c.url)+'">원문 열기 ↗</a>' : "";
@@ -30,62 +83,68 @@ function watchCard(c) {
     detail("이전 원문", c.previous ? [c.previous.proof,...c.previous.activity,...c.previous.eligibility].filter(Boolean).join("\n") : "") +
     detail("마지막 조회",watchDate(c.checked)) +
     '<pre>'+e(f.source)+'</pre>';
-  const item = c.item && get(c.item);
-  return '<article class="watch-card'+(c.unread?" fresh":"")+'"><div class="watch-line">'+
-    badge(c)+(c.unread?'<b class="watch-new">새 소식</b>':"")+
-    '<span>'+e(f.org)+(c.official?"":" · 목록 정보")+'</span>'+link+'</div><h3>'+e(c.title)+'</h3>'+
-    '<div class="watch-meta">접수 마감 '+e(c.until ? c.until+" · 시각 미확인" : watchDate(f.deadline))+
-    (c.practical?"　·　실습·프로젝트":"")+(c.weight?"　·　선호 "+(c.weight>0?"+":"")+c.weight:"")+'</div>'+
-    (c.previous?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(\d)/g,"$1 $2"))+"</div>":"")+
-    '<p>'+e(c.reason)+'</p>'+questions+'<details><summary>근거와 원문 비교</summary>'+proof+'</details>'+
-    '<div class="watch-line">'+(item ? btn("jump","기회 보드에서 보기","","soft small",'data-id="'+e(c.item)+'"') :
-    !c.closed && !c.expired ? btn("watchEdit","내용 확인 후 추가","","soft small",key) : "")+feedback+'</div></article>';
+  const change = c.previous || c.review;
+  return '<section class="watch">'+
+    (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(\d)/g,"$1 "))+'</div>':"")+
+    (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+
+    (questions && c.answer==="yes" ? '<details><summary>확인한 참여 조건 수정'+ic("chevron-down",15)+'</summary>'+questions+'</details>' : questions)+
+    '<details><summary>'+ic("file-text",16)+'탐색 근거와 원문 비교'+ic("chevron-down",15)+'</summary>'+
+    proof+'</details><div class="watch-line">'+feedback+link+'</div></section>';
 }
-function showDiscovery(area) {
+function foundDetail(a) {
+  const c = a.watch;
+  const date = a.deadline ? shortDate(a.deadline,!!a.watch.fields.deadline) + (c.until ? " · 시각 미확인" : "") : "미확인";
+  return btn("back","목록으로","arrow-left","back")+
+    '<div class="panel">'+hero(a)+'<div class="inside"><div class="dates"><div>'+
+    ic("calendar-days",17)+'<span>접수 마감</span><b>'+e(date)+'</b></div></div>'+
+    '<div class="why"><h3>'+ic("sparkles",18)+'판단 근거</h3><p>'+e(c.reason)+'</p></div>'+
+    watchDetail(c)+(c.verified ? '<section class="prep"><h3>준비할 일</h3><p>'+a.docs.map(e).join(" · ")+'</p></section>' : "")+
+    '</div><div class="bottom">'+star(a)+'<span class="spacer"></span>'+
+    (!c.closed && !c.expired ? btn("watchEdit","정보 보완","pencil","outline small",'data-key="'+e(c.key)+'"') : "")+
+    '</div></div>';
+}
+function watchHistory() {
+  pending = null;
+  const cards=state.radar?.cards || {}, history=state.radar?.history || [];
+  openDialog("탐색 알림", (unreadCount()?btn("watchRead","모두 읽음","","soft small"):"")+
+    (history.map(h=>'<div class="watch-trace"><small>'+e(watchDate(h.time))+" · "+e(acts[h.decision])+'</small><h3>'+
+      e(h.title)+'</h3><p>'+e(h.reason)+'</p>'+(cards[h.key]?btn("watchJump","공고 보기","","soft small",'data-key="'+e(h.key)+'"'):"")+
+      '</div>').join("") || "받은 알림이 없어요."));
+}
+function watchOptions() {
   const r = state.radar || {}, demo = space==="demo";
   const sites = r.sites || Object.keys(channels);
-  const cards = Object.values(r.cards || {}).sort((a,b) =>
-    Number(!!b.unread)-Number(!!a.unread) ||
-    ["focus","wait","quiet","hide"].indexOf(watchGroup(a))-["focus","wait","quiet","hide"].indexOf(watchGroup(b)) ||
-    b.weight-a.weight || Number(b.practical)-Number(a.practical) ||
-    (a.fields.deadline || "z").localeCompare(b.fields.deadline || "z"));
   const controls = demo ? [["start",r.anchor?"처음부터":"세 공고 탐색"],["repeat","다시 탐색"],["earlier","마감 앞당김"],["lost","자격 상실"],["public","실제 공고 발췌 5건"]]
     .map(([v,label])=>btn("watchDemo",label,"",(!r.anchor && v==="start" || r.step===v)?"primary":"outline",
       'data-step="'+v+'"'+((!r.anchor || r.step==="public") && !["start","public"].includes(v)?" disabled":""))).join("") + btn("watchTrace","Deep Agents 기록","","soft") :
-    btn("watchScan","지금 탐색","refresh-cw","primary")+
-    btn("watchToggle",r.enabled?"자동 탐색 중지":"자동 탐색 켜기","","outline");
+    btn("watchToggle",r.enabled?"자동 탐색 중지":"자동 탐색 켜기","","soft");
   const status = {ok:"확인",partial:"일부 실패",empty:"목록 없음",error:"연결 실패"};
   const reports = (r.reports||[]).map(x => '<span class="watch-site '+x.status+'">'+e(x.label)+" · "+
     (x.error==="gaierror"?"DNS 연결 실패":status[x.status])+" · 목록 "+x.read+'건'+
     (x.attempted?' · 원문 '+x.details+'/'+x.attempted+'건':"")+'</span>').join("");
-  const options = demo ? "" : '<details class="watch-config"><summary>탐색 출처 · 간격 · 참석 불가일</summary>'+
+  const options = demo ? "" : '<div class="watch-config">'+
     '<div class="watch-line">'+Object.entries(channels).map(([v,t])=>'<label><input name="site" type="checkbox" value="'+v+'" '+
       (sites.includes(v)?"checked":"")+'>'+t+'</label>').join("")+
     '<label>반복 <select id="watchInterval">'+[1,3,6,12,24].map(v=>'<option value="'+v+'" '+(v===(r.interval||6)?"selected":"")+'>'+v+'시간마다</option>').join("")+
     '</select></label></div><div class="watch-line"><label>참석 불가일 <input id="watchDays" placeholder="2026-12-21, 2027-01-12" value="'+e((r.busyDays||[]).join(", "))+'"></label>'+
     '<label><input id="watchReview" type="checkbox" '+(r.autoReview?"checked":"")+'>새 추천·변경 중 한 건을 로컬 Qwen3로 추가 검토</label>'+
-    btn("watchSettings","설정 저장","","soft small")+'</div><p>행사에 명시된 날짜와 비교해요. 대회 종료일은 참석일로 보지 않아요. 시간대는 직접 확인해 주세요. 프로필은 PC에만 저장해요.</p></details>';
-  const tabs = [["all","전체"],["focus","추천·변경"],["wait","확인 필요"],["quiet","알림 제외"],["hide","숨김"]];
-  const filtered = k => cards.filter(c=> k==="all" ? watchGroup(c)!=="hide" : watchGroup(c)===k);
-  area.innerHTML = '<section class="watch"><div class="watch-hero"><div class="watch-eyebrow">'+
-    (demo?(r.step==="public"?"공식 일정 발췌 재생 · 2026.12.19 기준":"시연용 가상 공고"):r.enabled?"자동 탐색 중 · "+r.interval+"시간마다":"자동 탐색 꺼짐")+
-    (r.last?"　·　최근 탐색 "+watchDate(r.last)+" KST":"")+'</div><h2>'+
-    (r.last ? "최근 탐색에서 새 알림 "+r.alerts+"건" : demo?"세 공고 중 어떤 기회를 알릴까요?":"관심 분야에 맞는 기회를 먼저 찾아볼게요.")+
-    '</h2><p>'+(demo?(r.step==="public"?"시각을 비교하는 자료예요. 지원 자격을 생략했으므로 추천하지 않아요.":"가상 공고를 읽고 내 조건에 맞춰 판단해요. 반복 탐색과 마감 변경, 자격 상실을 순서대로 시험해 보세요."):
-    "앱 실행 중 공개 목록과 원문을 확인해요. 목록에만 있는 정보는 추천하지 않아요. 일정 저장은 승인 후에만 가능해요.")+
-    '</p><div class="watch-line">'+controls+'</div>'+options+
-    (reports?'<div class="watch-line">'+reports+'</div>':"")+'</div>'+
-    '<div class="watch-line watch-tabs">'+tabs.map(([k,t])=>btn("watchFilter",t+" "+filtered(k).length,"",
-      watchFilter===k?"soft small":"outline small",'data-value="'+k+'"')).join("")+
-    (unreadCount()?btn("watchRead","모두 읽음","","small outline"):"")+'</div>'+
-    (r.history?.length?'<details class="watch-trace"><summary>알림 이력 '+r.history.length+'건</summary>'+
-      r.history.map(h=>'<p>'+e(watchDate(h.time))+' · '+e(acts[h.decision])+" · "+e(h.title)+"<br>"+e(h.reason)+'</p>').join("")+'</details>':"")+
-    '<div class="watch-grid">'+(filtered(watchFilter).map(watchCard).join("")||
-      '<p class="watch-empty">'+(r.last?"여기에 표시할 기회가 없어요.":"탐색을 시작하면 공고별 판단과 근거가 여기에 표시돼요.")+'</p>')+'</div></section>';
+    btn("watchSettings","설정 저장","","soft small")+'</div><p>행사에 명시된 날짜와 비교해요. 대회 종료일은 참석일로 보지 않아요. 시간대는 직접 확인해 주세요. 프로필은 PC에만 저장해요.</p></div>';
+  pending = null;
+  openDialog(demo?"탐색 체험":"탐색 설정",'<section class="watch">'+
+    (demo ? '<p>가상 공고의 추천과 변경을 확인하세요. 실제 공고 발췌는 접수 마감을 확인하는 별도 예시예요.</p>' :
+    '<p>앱 실행 중 선택한 출처를 주기적으로 확인해요. 프로필은 PC에만 저장돼요.</p>')+
+    '<div class="watch-line">'+controls+'</div>'+options+
+    (r.last?'<p>최근 탐색 '+e(watchDate(r.last))+' KST · 새 알림 '+r.alerts+'건</p>':"")+
+    (reports?'<div class="watch-line">'+reports+'</div>':"")+
+    '<div class="watch-line">'+btn("watchHistory","알림 이력 "+(r.history?.length||0),"history","outline small")+
+    btn("profile","내 조건","sliders-horizontal","outline small")+'</div></section>',"",true);
 }
 async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
-  if (act==="watchFilter") { watchFilter=value; stage(); return; }
+  if (act==="watchOptions") return watchOptions();
+  if (act==="watchHistory") return watchHistory();
+  if (act==="watchJump") return focusOpportunity("",key);
+  if (act==="watchStar") return change("bookmark",{key},r.cards[key].saved?"저장을 취소했어요.":"저장한 기회에 추가했어요.");
   if (act==="watchTrace") {
     const trace = await api("trace");
     if (space !== "demo") return;
@@ -107,20 +166,27 @@ async function watchAction(b) {
     const c = r.cards[key];
     await change("confirm_condition",{key,version:c.version,answer:value});
     const updated = state.radar.cards[key];
-    if (watchFilter !== "all" && watchFilter !== watchGroup(updated)) {
-      watchFilter = watchGroup(updated);
-      stage();
-    }
+    focusOpportunity("",key,"good");
     toast("저장한 답변으로 다시 판단했어요. " + acts[updated.decision]);
     return;
   }
   if (act==="watchEdit") return editor(r.cards[key].fields);
   if (act==="watchVote") return change("feedback",{key,value},"탐색 선호를 저장했어요. 지원 자격은 그대로예요.");
-  if (act==="watchDemo") { if (["start","public"].includes(step) && r.anchor && !confirm("이전 자동 탐색 예시와 해당 예시 일정을 초기화할까요?")) return; watchFilter="all"; return change("scenario",{step}); }
+  if (act==="watchDemo") {
+    if (["start","public"].includes(step) && r.anchor && !confirm("이전 자동 탐색 예시와 해당 예시 일정을 초기화할까요?")) return;
+    await change("scenario",{step});
+    const candidate = Object.values(state.radar.cards).find(c=>["RECOMMEND","RETRACT","UPDATE"].includes(c.decision)) || Object.values(state.radar.cards)[0];
+    if (candidate) focusOpportunity("",candidate.key,step==="public"?"all":["earlier","lost"].includes(step)?"changed":"good");
+    toast("새 알림 "+state.radar.alerts+"건");
+    return;
+  }
   if (act==="watchScan") {
     const html=b.innerHTML;
-    b.disabled=true; b.textContent="공고 확인 중…"; watchFilter="all";
-    try { await change("scan"); } finally { b.disabled=false; b.innerHTML=html; }
+    b.disabled=true; b.textContent="공고 확인 중…";
+    try { await change("scan");
+      if (space!=="mine" || !state.radar) return;
+      const r = state.radar;
+      toast(r.reports.every(x=>x.status==="error")?"탐색 연결 실패 · 탐색 설정에서 출처를 확인하세요.":"탐색 완료 · 새 알림 "+r.alerts+"건"); } finally { b.disabled=false; b.innerHTML=html; }
     return;
   }
   const enabled=act==="watchToggle"?!r.enabled:!!r.enabled;

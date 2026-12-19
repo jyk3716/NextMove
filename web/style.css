@@ -1,20 +1,7 @@
 .watch-question { background: var(--surface); padding: 13px; margin: 12px 0; border-radius: 12px; font-size: 14px; }
 .watch-question .watch-line { margin-top: 10px; }
-.watch { max-width: 1210px; margin: auto; }
-.watch-hero, .watch-card, .watch-trace {
-  border: 1px solid var(--line);
-  background: white;
-  border-radius: 18px;
-  padding: clamp(17px, 2vw, 27px);
-  min-width: 0;
-}
-.watch-hero {
-  background: radial-gradient(circle at 95% 8%, #dbf6f1, transparent 34%),
-    linear-gradient(105deg, white, #f0efff);
-}
-.watch-hero h2 { font-size: clamp(21px, 2.2vw, 29px); margin: 9px 0; letter-spacing: -.045em; }
-.watch-hero p, .watch-card p, .watch-trace p { color: #51596d; margin: 8px 0 16px; font-size: 14px; }
-.watch-eyebrow, .watch-new { color: var(--accent); font-size: 13px; font-weight: 700; }
+.watch-trace { padding:14px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.watch-trace p, .watch p { font-size:14px; margin:8px 0 13px; color:var(--soft); }
 .watch-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--soft); }
 .watch-line + .watch-line, .watch details + .watch-line { margin-top: 16px; }
 .watch-config { margin-top: 18px; }
@@ -24,20 +11,14 @@
 .watch-config input:not([type]) { width: min(220px, 48vw); }
 .watch-site { padding: 4px 9px; background: #fff; border-radius: 7px; }
 .watch-site.error, .watch-site.partial { color: #aa4519; }
-.watch-tabs { margin: 21px 0 16px; }
-.watch-trace { padding: 13px 19px; margin-bottom: 16px; }
-.watch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
-.watch-card.fresh { border-color: #a6a0f8; box-shadow: 0 4px 18px #5047c708; }
-.watch-card h3 { margin: 13px 0 3px; font-size: 19px; line-height: 1.4; }
-.watch-meta { color: var(--soft); font-size: 13px; margin: 4px 0 13px; }
 .watch-diff { background: #f2f1ff; color: #4138aa; padding: 9px 12px; border-radius: 9px; font-size: 13px; }
-.watch-card a { margin-left: auto; color: var(--accent); }
+.watch a { margin-left: auto; color: var(--accent); }
 .watch summary { font-size: 14px; font-weight: 650; cursor: pointer; }
 .watch details[open] summary { margin-bottom: 12px; }
 .watch details p { white-space: pre-line; }
 .watch strong { display: block; color: var(--ink); }
 .watch pre { max-height: 235px; white-space: pre-wrap; overflow: auto; padding: 14px; background: var(--surface); font: inherit; font-size: 13px; }
-.watch-empty { color: var(--soft); padding: 34px 0; text-align: center; }
+
 @font-face {
   font-family: Pretendard;
   src: url(font.woff2) format("woff2");
@@ -1568,4 +1549,72 @@ legend {
   .holdout .rScroll td:first-child { min-width: 3.8rem; white-space: nowrap; }
   .holdout .rScroll td:nth-child(2) { width: 30%; min-width: 15rem; }
   .holdout .rScroll td:last-child { min-width: 9rem; }
+}
+/* Discovery controls share the board header. Keep the detail view in one column. */
+.scan-state, .scan-tools { display:flex; align-items:center; gap:7px; }
+.scan-state { background:none; color:var(--soft); white-space:nowrap; font:inherit;
+  font-size:13px; padding:2px 0; border:0; cursor:pointer; }
+.scan-state i { width:7px; height:7px; background:#9ca4b9; border-radius:50%; }
+.scan-state.on i { background:#169b79; box-shadow:0 0 0 3px #e1f4ee; }
+.scan-state b { color:#a44615; font-size:12px; }
+.scan-tools .btn, .tools [data-act=add], .tools .search { height:38px; font-size:14px; }
+.scan-tools .icon { width:38px; padding:0; }
+.scan-tools .btn:not(.icon), .tools [data-act=add] { padding-inline:13px; }
+.tools { gap:8px; }
+.filters { gap:clamp(8px,1vw,18px); }
+.filters .btn { white-space:nowrap; font-size:14px; gap:4px; }
+.filters .order { flex:none; width:24px; }
+.left, .stack, .card, .cardbody, .right { min-width:0; }
+.cardbody, .panel { overflow-wrap:anywhere; }
+.cardbody .row, .hero-top { flex-wrap:wrap; }
+.new-dot { color:var(--accent); font-weight:700; margin-right:7px; }
+.inside .watch { padding:6px 0 16px; border-bottom:1px solid var(--line); }
+.watch a { font-weight:600; }
+.watch .btn.small { padding-inline:10px; }
+.watch-config .watch-line + .watch-line { margin-top:12px; }
+.watch-config label { flex-direction:row; word-break:keep-all; }
+.watch-config #watchInterval { width:auto; }
+.watch .watch-config input[type=checkbox] { width:16px; height:16px; }
+.watch-config #watchDays { width:min(200px,45vw); }
+.watch .watch-line { overflow-wrap:anywhere; }
+.url-note { color:var(--soft); font-size:14px; }
+#duplicate:empty { display:none; }
+#duplicate p { margin:7px 0 12px; overflow-wrap:anywhere; }
+#duplicate .notice { color:var(--ink); }
+@media (min-width:781px) {
+  .stack { max-height:max(235px,calc(100vh - 190px)); overflow:auto; scrollbar-width:thin; padding-right:3px; }
+  .left { position:sticky; top:12px; }
+}
+@media (max-width:1250px) {
+  .scan-tools .btn, .tools [data-act=add] { font-size:13px; }
+  .search input { width:120px; }
+  .search kbd { display:none; }
+  .filters { gap:7px; }
+  .filters .btn { font-size:13px; padding-inline:0; gap:2px; }
+  .scan-state { font-size:12px; gap:4px; flex-wrap:wrap; max-width:200px; }
+}
+@media (min-width:781px) and (max-width:1110px) {
+  .scan-tools .btn:not(.icon), .tools [data-act=add] { padding-inline:9px; }
+  .scan-tools .btn:not(.icon) svg { display:none; }
+  .tools { gap:5px; }
+  .search input { width:98px; }
+  .tools .search { padding:0 6px; gap:3px; }
+}
+@media (max-width:780px) {
+  header { gap:6px; }
+  .scan-state { max-width:none; }
+  .scan-tools { order:5; gap:5px; }
+  .scan-tools .btn:not(.icon), .tools [data-act=add] { padding-inline:9px; }
+  .scan-tools .btn:not(.icon) svg { display:none; }
+  .tools .search { flex:1; min-width:87px; padding:0 8px; margin:0; gap:4px; }
+  .tools .search input { width:100%; min-width:0; }
+  .filters { justify-content:space-between; }
+  .filters .order { margin-left:0; }
+  body:has(.detailonly) .scan-tools { display:none; }
+  .tools::before { content:""; flex-basis:100%; order:3; }
+}
+@media (max-width:380px) {
+  .filters { gap:4px; }
+  .scan-tools .btn:not(.icon) { padding-inline:6px; }
+  .scan-state { max-width:155px; }
 }
