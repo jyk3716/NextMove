@@ -8,7 +8,7 @@ NextMove는 등록한 모집 공고를 내 자격·관심사·지원 이력과 �
 
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
-**프로젝트 문서** · [사용 가이드](docs/SERVICE.md) · [설계와 권한](docs/ARCHITECTURE.md) · [평가 결과](docs/EVALUATION.md) · [개발·배포 원칙](docs/CONTRIBUTING.md)
+**프로젝트 문서** · [개발 인수인계](docs/HANDOFF.md) · [진행 상황](docs/PROGRESS.md) · [사용 가이드](docs/SERVICE.md) · [설계와 권한](docs/ARCHITECTURE.md) · [평가 결과](docs/EVALUATION.md) · [개발·배포 원칙](docs/CONTRIBUTING.md)
 
 **바로 시작** · Windows에서 `START_BASIC.cmd`를 실행하면 모델 설치 없이 예시 공고를 체험할 수 있습니다. [3분 체험](#3분-안에-체험하기)
 
