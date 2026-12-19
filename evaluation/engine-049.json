@@ -1,0 +1,22 @@
+{
+  "version": "0.4.9",
+  "commit": "800bd54dc5f62161b6b9e9b8e9279f9202546fa4",
+  "files": {
+    "service/__init__.py": "2328010b0cd5123edaf8d65e2c55837071ff2858033c848f5b07a12ec35f3763",
+    "service/board.py": "c7f425a4e656d15c0a2fa86a1362b2e2607f28d2a087943f595fe5c9b34c8c96",
+    "service/clarify.py": "0c58167999c3b8f989097a07b6e78f9940114319a992058c0dc70300b404adcf",
+    "service/eligibility.py": "4cdbb6b0b7bba3a1a3b52e9a44da228094d3c457235c7a5650c6646e9775c8f1",
+    "service/evidence_search.py": "e0031fd2919246d160b0adf67ca5738b21c4e87d2734863bdf82b1b7bd6fc6e8",
+    "service/evaluation.py": "1f9690bd1a2c6bc7aad5f37dc349f08abe7f0163fcc5d4abf253c7259b3e9659",
+    "service/extraction.py": "6093a366dd8f18603e89db935a992705008e6980fb71e4069166df8a39f6a521",
+    "engine/nextmove/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "engine/nextmove/policy.py": "c872da7b7dbcc40cffd282a802ba2b1a5587f588418f5fe43d07156bcccb1976",
+    "engine/nextmove/feedback.py": "e2f4a43f607f5de324aa9942d2399a5a91b5a3ee8b88b7ac52caeae248219048",
+    "engine/nextmove/evidence.py": "854ffa9453d43bc0a8dc4f9d3eca413755e449f61733ef2921952a138fd8d38e",
+    "engine/nextmove/local_model.py": "f1db84d31ec8b46480d8dab1409644f3d9e7b592899e6eacfb4c600e3a4c9284",
+    "scripts/inference_timing.py": "caf76714e3ad01345e90009847f810a5130863d8c72463a6e3628642bd5ca5fb",
+    "scripts/__init__.py": "2ade34aef9fe4c8b0ad0e35fe08973ba8bf516ef9cd88f18fc935b046ff13557"
+  },
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+}
