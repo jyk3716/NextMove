@@ -53,8 +53,10 @@ function sourceReport(x, enabled) {
     policy:"수집 제한",content:"본문 확인 실패",external:"별도 안내 페이지 확인 필요",no_text:"정적 본문 없음",
     ocr:"한국어 OCR 확인 필요",limit:"조회 한도 도달",renderer:"Edge·Node.js 실행 확인 필요"};
   const status = {ok:"확인",partial:"일부 실패",empty:"목록 미확인",error:"실패"};
+  const redirects = {origin:"다른 사이트로 이동",loop:"반복 이동",other_path:"다른 경로로 이동",parameters:"허용 범위 밖 이동"};
   const issues = new Set((x.issues||[]).map(i=>
-    [i.host,stages[i.stage],causes[i.kind],i.code].filter(Boolean).join(" ")));
+    [i.host,stages[i.stage],causes[i.kind],i.code,redirects[i.redirect],
+      i.retrySeconds ? "조회 당시 약 "+Math.ceil(i.retrySeconds/60)+"분 대기" : ""].filter(Boolean).join(" ")));
   const lines = [x.label+" · "+(x.error==="gaierror" && !issues.size?"DNS 오류":status[x.status]),
     "목록 "+x.found+"건 · 읽음 "+x.read+"건"+(x.attempted?" · 원문 "+x.details+"/"+x.attempted+"건":""),
     ...(x.dynamic ? ["동적 페이지 "+x.dynamic+"건"] : []),

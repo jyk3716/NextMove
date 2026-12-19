@@ -1,6 +1,7 @@
 """Read-only public sources. No credentials, form posts, arbitrary downloads or JS."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import http.client
 from http.client import HTTPSConnection
@@ -8,6 +9,7 @@ import re
 import socket
 import ssl
 from service import public_media
+from threading import Lock
 from time import monotonic, sleep
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -200,22 +202,63 @@ def developer_events(markdown, today):
                        org=fields["주최"][:72], source=text[:1600], official=False)
 
 
+_cooldowns = {}
+_guard = Lock()
+
+
+class Limited(ValueError):
+    def __init__(self, seconds):
+        super().__init__("HTTP 429")
+        self.seconds = seconds
+
+
+class PolicyRedirect(ValueError):
+    def __init__(self, status, category):
+        super().__init__("수집 제한")
+        self.status, self.category = status, category
+
+
+def retry_delay(value):
+    value = (value or "").strip()
+    if re.fullmatch("[0-9]{1,10}", value):
+        return max(60, int(value))
+    try:
+        seconds = (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+        return max(60, int(seconds) + 1)
+    except (TypeError, ValueError, OverflowError):
+        return 3600
+
+
 def download(url, *, redirects=2):
     addr = urlsplit(url)
+    with _guard:
+        remaining = _cooldowns.get(addr.hostname, 0) - monotonic()
+        if remaining > 0:
+            raise Limited(int(remaining) + 1)
+        _cooldowns.pop(addr.hostname, None)
     conn = HTTPSConnection(addr.hostname, timeout=7)
     try:
         path = addr.path + ("?" + addr.query if addr.query else "")
         conn.request("GET", path, headers={"User-Agent": BOT, "Accept-Encoding": "identity"})
         res = conn.getresponse()
-        if addr.path == "/robots.txt" and res.status in (301, 302, 303, 307, 308) and redirects:
+        if res.status == 429:
+            delay = retry_delay(res.getheader("Retry-After"))
+            with _guard:
+                _cooldowns[addr.hostname] = max(_cooldowns.get(addr.hostname, 0), monotonic() + delay)
+            raise Limited(delay)
+        if addr.path == "/robots.txt" and res.status in (301, 302, 303, 307, 308):
             target = urljoin(url, res.getheader("Location") or "")
             dest = urlsplit(target)
-            if (target != url and dest.scheme == "https" and dest.netloc == addr.netloc
-                    and dest.path == "/robots.txt" and not dest.fragment
-                    and re.fullmatch(r"[A-Za-z0-9_=&.-]{0,100}", dest.query)):
-                conn.close()
-                return download(target, redirects=redirects-1)
-            raise ValueError("수집 제한")
+            if target == url or not redirects:
+                raise PolicyRedirect(res.status, "loop")
+            if dest.scheme != "https" or dest.netloc != addr.netloc:
+                raise PolicyRedirect(res.status, "origin")
+            if dest.path != "/robots.txt":
+                raise PolicyRedirect(res.status, "other_path")
+            if dest.fragment or not re.fullmatch(r"[A-Za-z0-9_=&.-]{0,100}", dest.query):
+                raise PolicyRedirect(res.status, "parameters")
+            conn.close()
+            return download(target, redirects=redirects-1)
         if res.status == 404 and addr.path == "/robots.txt":
             return ""
         if res.status != 200:
@@ -238,7 +281,11 @@ def download(url, *, redirects=2):
 def problem(exc, stage, url):
     """Keep enough context to diagnose failures without logging URLs or response bodies."""
     info = dict(stage=stage, host=urlsplit(url).hostname, kind="content")
-    if isinstance(exc, socket.gaierror):
+    if isinstance(exc, PolicyRedirect):
+        info.update(kind="policy", code=exc.status, redirect=exc.category)
+    elif isinstance(exc, Limited):
+        info.update(kind="http", code=429, retrySeconds=exc.seconds)
+    elif isinstance(exc, socket.gaierror):
         info.update(kind="dns", code=exc.errno)
     elif isinstance(exc, ssl.SSLError):
         info.update(kind="tls")
