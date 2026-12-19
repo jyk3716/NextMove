@@ -40,7 +40,7 @@ function showDiscovery(area) {
     (a.fields.deadline || "z").localeCompare(b.fields.deadline || "z"));
   const controls = demo ? [["start",r.anchor?"처음부터":"세 공고 탐색"],["repeat","다시 탐색"],["earlier","마감 앞당김"],["lost","자격 상실"],["public","실제 공고 발췌 5건"]]
     .map(([v,label])=>btn("watchDemo",label,"",(!r.anchor && v==="start" || r.step===v)?"primary":"outline",
-      'data-step="'+v+'"'+((!r.anchor || r.step==="public") && !["start","public"].includes(v)?" disabled":""))).join("") :
+      'data-step="'+v+'"'+((!r.anchor || r.step==="public") && !["start","public"].includes(v)?" disabled":""))).join("") + btn("watchTrace","Deep Agents 기록","","soft") :
     btn("watchScan","지금 탐색","refresh-cw","primary")+
     btn("watchToggle",r.enabled?"자동 탐색 중지":"자동 탐색 켜기","","outline");
   const status = {ok:"확인",partial:"일부 실패",empty:"목록 없음",error:"연결 실패"};
@@ -74,6 +74,22 @@ function showDiscovery(area) {
 async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
   if (act==="watchFilter") { watchFilter=value; stage(); return; }
+  if (act==="watchTrace") {
+    const trace = await api("trace");
+    if (space !== "demo") return;
+    pending = "";
+    openDialog("Deep Agents 실행 기록",
+      '<div class="notice">E27 · 가상 공고에 대한 로컬 실측 기록을 재생해요. 지금 모델을 호출하지 않아요. Qwen3 4B 제안 5회, 중복 생략 1회.</div>'+
+      trace.rows.map((row,i) => '<details class="watch-trace" '+(i===3?"open":"")+'><summary>'+
+        (i+1)+". "+e(row.event)+"　"+(row.proposed? e(acts[row.proposed])+" → "+e(acts[row.final]):"호출 생략 · 새 알림 0건")+'</summary>'+
+        '<p>'+e(row.steps.map(t=>t.tool).join(" → ")||"동일한 공고와 이전 판단 유지")+'</p>'+
+        '<p>'+e(row.result || "기존 추천을 유지했어요.")+'</p><b>일정 · '+
+        e(({pending:"승인 대기",none:"제안 없음",rejected:"거절"})[row.approval] || row.approval)+'</b>'+
+        (row.reference?'<p>'+e(row.reference).replace(/\n/g,"<br>")+'</p>':"")+
+        row.steps.map(t=>'<small>'+e(t.tool)+" · "+e(t.id)+'</small><br>').join("")+
+        '</details>').join(""),"",true);
+    return;
+  }
   if (act==="watchRead") return change("read");
   if (act==="watchEdit") return editor(r.cards[key].fields);
   if (act==="watchVote") return change("feedback",{key,value},"탐색 선호를 저장했어요. 지원 자격은 그대로예요.");

@@ -114,6 +114,10 @@ class Handler(BaseHTTPRequestHandler):
             space = req["space"]
             data = req.get("data", {})
             db = self.server.db
+            if op == "trace":
+                ensure(space == "demo", "예시 기록만 열 수 있어요.")
+                path = ROOT / "evaluation" / "reference" / "e27-demo.json"
+                return self.send(200, json.loads(path.read_text(encoding="utf-8")))
             if op == "reports":
                 from service.evaluation import latest
                 from scripts.checks.clock_test import conditions
