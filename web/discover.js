@@ -90,7 +90,9 @@ function watchDetail(c) {
     .map(([v,label]) => btn("watchVote",c.feedback===v ? label+" 취소" : label,"",
        "small "+(c.feedback===v?"soft":"outline"),key+' data-value="'+(c.feedback===v?"":v)+'"')).join("");
   const detail = (label, text) => text ? '<p><strong>'+label+'</strong>'+e(text)+'</p>' : "";
-  const needsAnswer = c.condition !== "adult_student" || state.profile.adult !== "yes" || c.answer === "no";
+  const known = (c.condition==="adult_student" && state.profile.adult==="yes") ||
+    (c.condition==="domestic_student" && state.radar?.campusSite && ["student","leave"].includes(state.profile.education));
+  const needsAnswer = !known || c.answer==="no";
   const questions = c.question && needsAnswer && !c.manual && !c.closed && !c.expired && !get(c.item || "-")?.applied ?
     '<div class="watch-question"><strong>'+e(c.question)+'</strong><div class="watch-line">'+
     [["yes","예"],["no","아니요"],["unknown","미확인"]].map(([v,t])=>btn("watchConfirm",t,"",

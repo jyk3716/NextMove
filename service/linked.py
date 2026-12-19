@@ -305,7 +305,47 @@ def _programming_race(text, lines):
                            topics=["ai_agent"], docs=["1~4인 팀 등록", "GitHub 저장소 연결", "트랙별 언어 선택"]))
 
 
+def _development_track(text, lines):
+    compact = re.sub(r"\s+", "", text)
+    years = set(re.findall(r"GenRank\.com개발·영상공모전(20\d\d)", compact))
+    terms = re.search(r"참가자격(.+?)제출물", compact)
+    if len(years) != 1 or not terms or not all(fragment in terms[1] for fragment in (
+            "만14세이상국내거주자", "개인또는2~4인팀", "트랙마다1작품", "운영사임직원과가족제외")):
+        return
+    if not all(fragment in compact for fragment in (
+            "개발트랙", "배포한주소", "GitHub공개저장소의커밋주소", "작품이름과설명", "GenRank.comAPI")):
+        return
+    year = int(years.pop())
+
+    def endpoint(label, year):
+        matches = set(re.findall(label + r"(\d\d)\.(\d\d)\(([월화수목금토일])\)(\d\d):(\d\d)", compact))
+        if len(matches) != 1:
+            raise ValueError("접수 시각 미확인")
+        mm, dd, weekday, hour, minute = matches.pop()
+        stamp = datetime(year, int(mm), int(dd), int(hour), int(minute))
+        if "월화수목금토일"[stamp.weekday()] != weekday:
+            raise ValueError("요일 불일치")
+        return stamp
+
+    end = endpoint("접수마감", year)
+    first = re.search(r"접수시작(\d\d)\.", compact)
+    if not first:
+        return
+    start = endpoint("접수시작", year - (int(first[1]) > end.month))
+    if not 0 < (end-start).days <= 120:
+        return
+    return dict(proof=f"접수 시작 {start:%Y.%m.%d %H:%M} · 접수 마감 {end:%Y.%m.%d %H:%M}",
+                opens=start.date().isoformat(), startsAt=start.isoformat(timespec="minutes"),
+                condition="domestic_developer", question="만 14세 이상 국내 거주자이며 운영사 임직원이나 그 가족이 아닌가요?",
+                eligibility=["만 14세 이상 국내 거주자 · 개인 또는 2~4인", "운영사 임직원과 가족 제외"],
+                restrictions=signature(terms[1]), activity=[],
+                terms=dict(deadline=end.isoformat(timespec="minutes"), attendance="unknown",
+                           topics=["web_development", "backend"],
+                           docs=["참가 등록", "GenRank API를 활용한 서비스 배포", "공개 GitHub 커밋 주소와 작품 설명 제출"]))
+
+
 READERS = {"speeddemon.dev": _programming_race, "daker.ai": _solo_prototype,
+           "www.genrank.com": _development_track,
            "openapi.kiwoom.com": _campus_agent,
            "aifellowship.krafton.com": _fellowship, "silsokplus.com": _exhibition,
            "bdai.co.kr": _student_event}
@@ -454,7 +494,7 @@ def inspect(row, original):
     return original
 
 
-def day_decision(card, profile, now):
+def day_decision(card, profile, now, *, domestic_campus=False):
     """Recommend preparation during a dated window. Never manufacture a timed deadline."""
     day = now.date().isoformat()
     if day > card["until"]:
@@ -468,7 +508,7 @@ def day_decision(card, profile, now):
     if card["condition"] == "domestic_student":
         if card.get("answer") == "no":
             return "SILENT", "국내 대학 재학·휴학 조건이 맞지 않아요."
-        if card.get("answer") != "yes" or profile["education"] not in ("student", "leave"):
+        if (card.get("answer") != "yes" and not domestic_campus) or profile["education"] not in ("student", "leave"):
             return "DEFER", card["question"]
         return "RECOMMEND", "국내 대학 재학·휴학 조건을 확인했어요. 개인 신청 가능하며 마감 시각은 원문에서 확인하세요."
     if profile["education"] != "student":

@@ -159,7 +159,7 @@ def evaluate(s, card, now, changed=False, profile=False):
     active = card.get("decision") in board.ACTIVE
     hidden = radar["feedback"].get(card["key"]) == "hide"
     clash = conflicts(card, radar["busyDays"])
-    if card.get("months") or card.get("condition") == "solo_prototype":
+    if card.get("months") or card.get("condition") in ("solo_prototype", "domestic_developer"):
         f["attendance"] = card.get("answer", "unknown")
     before_open = card.get("startsAt", card.get("opens", "")) > now.isoformat()[:16]
     card["conflict"] = clash
@@ -184,7 +184,8 @@ def evaluate(s, card, now, changed=False, profile=False):
         elif card.get("poster") or card.get("inviteOnly"):
             action, why = "DEFER", card["flags"][0]
         elif card.get("until") and card["official"] and card.get("verified"):
-            action, why = linked.day_decision(card, s["profile"], now)
+            action, why = linked.day_decision(card, s["profile"], now,
+                                              domestic_campus=bool(campus_site(s["profile"].get("school"))))
         elif not set(f["topics"]) & set(s["profile"]["goals"]):
             action, why = "SILENT", "관심 분야와 일치하지 않아요."
         else:
@@ -212,7 +213,7 @@ def evaluate(s, card, now, changed=False, profile=False):
                         item["saved"] = True
             result = item or sample
             action, why = result["decision"], result["message"]
-            if card.get("condition") == "solo_prototype" and action == "DEFER":
+            if card.get("condition") in ("solo_prototype", "domestic_developer") and action == "DEFER":
                 why = card["question"]
             if card.get("months") and action == "RECOMMEND":
                 why = "학부 재학·졸업 예정월과 확인한 인턴십 일정이 맞아요. AI 에이전트와 언어 모델 연구 과정이에요."
@@ -325,7 +326,7 @@ def ingest(s, records, reports, now):
         changed = bool(old and old["version"] != card["version"])
         if changed and (old.get("question") != card.get("question") or old["eligibility"] != card["eligibility"]):
             card.pop("answer", None)
-        if card.get("months") or card.get("condition") == "solo_prototype":
+        if card.get("months") or card.get("condition") in ("solo_prototype", "domestic_developer"):
             card["fields"]["attendance"] = card.get("answer", "unknown")
         if not old or changed:
             card.pop("expired", None)

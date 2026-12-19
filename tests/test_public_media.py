@@ -133,6 +133,35 @@ class Media(unittest.TestCase):
         self.assertEqual(c["decision"], "RECOMMEND")
         self.assertEqual(c["until"], "2027-01-22")
         self.assertFalse(s["items"])
+        c.pop("answer")
+        s["profile"]["school"] = "단국대학교"
+        scout.evaluate(s, c, NOW, profile=True)
+        self.assertEqual(c["decision"], "RECOMMEND")
+        s["profile"]["education"] = "graduate"
+        scout.evaluate(s, c, NOW, profile=True)
+        self.assertNotIn(c["decision"], board.ACTIVE)
+
+    def test_development_track_window(self):
+        url = "https://www.genrank.com/ko-kr/contest"
+        text = """GenRank.com 개발·영상 공모전 2027
+        접수 시작 12.21 (월) 00:00
+        접수 마감 01.11 (월) 23:59
+        개발 트랙 참가 자격 만 14세 이상 국내 거주자 개인 또는 2~4인 팀
+        트랙마다 1작품 운영사 임직원과 가족 제외
+        제출물 배포한 주소 GitHub 공개 저장소의 커밋 주소 작품 이름과 설명 GenRank.com API"""
+        row = make(url, text)
+        s, c = process([row])
+        self.assertEqual(c["decision"], "SILENT")
+        self.assertEqual(c["fields"]["deadline"], "2027-01-11T23:59")
+        start = NOW.replace(day=21, hour=0, minute=0)
+        scout.ingest(s, [row], [], start)
+        c = next(iter(s["radar"]["cards"].values()))
+        self.assertEqual(c["decision"], "DEFER")
+        c["answer"] = "yes"
+        scout.evaluate(s, c, start, profile=True)
+        self.assertEqual(c["decision"], "RECOMMEND")
+        for body in (text.replace("월", "화"), text.replace("14세", "19세"), text.replace("개인 또는", "")):
+            self.assertFalse(process([make(url, body)])[1].get("verified"))
 
     def test_policy_redirect(self):
         first, second = Mock(status=302), Mock(status=200)
