@@ -12,6 +12,8 @@ NextMove는 공개 모집 공고를 주기적으로 찾아 원문을 확인하�
 
 **자동 탐색 실측** · [제안과 승인 비교](docs/EXECUTION.md) · [예약 탐색 3회 × 두 설정](evaluation/reference/e43-demo.json) · [개별 검토 기록 6건](evaluation/reference/e27-demo.json)
 
+[공고 검토 실험](docs/SERVICE.md#trial)에서는 가상 공고 24건을 직접 읽거나 NextMove 요약으로 읽고, 정답률과 응답 시간을 따로 확인할 수 있습니다. [측정 범위와 한계](docs/EVALUATION.md#trial-046)
+
 [Windows 직접 조회](docs/EVALUATION.md#autonomy-045)에서 6개 출처의 고유 공고 80건을 찾았습니다. 2건을 추천하고 42건은 추가 확인을 기다리며 36건은 알림에서 제외했습니다. 반복 알림은 0건입니다. 2개 출처에서 일부 조회가 실패했습니다. 수정 후 같은 저장 응답에서 84건을 확인했습니다. 신규 해외 공고 6건의 첫 평가에서는 지원 가능한 3건 중 1건을 찾아냈습니다. 전체 수집량과 적격 공고를 찾은 비율은 따로 평가합니다.
 
 **프로젝트 문서** · [개발 인수인계](docs/HANDOFF.md) · [진행 상황](docs/PROGRESS.md) · [사용 가이드](docs/SERVICE.md) · [설계와 권한](docs/ARCHITECTURE.md) · [평가 결과](docs/EVALUATION.md) · [개발·배포 원칙](docs/CONTRIBUTING.md)
