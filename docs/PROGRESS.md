@@ -4,7 +4,9 @@
 
 ## 현재 상태 · 2026-12-19 KST
 
-- 원격 `fe7006d`와 로컬 `04677de`의 파일 트리가 같다. [제품 버전 기준](CONTRIBUTING.md#product-versions)에 따라 v0.5.3~v0.7.1의 검증 커밋 7개와 v0.7.2 후보를 구분했다. 이 단계에서 발행 결과는 아직 확인 전이다. 정식 Latest는 v0.4.3을 유지한다.
+- [v0.7.2](https://github.com/jyk3716/NextMove/releases/tag/v0.7.2) 기준 커밋 [5c0b8f8](https://github.com/jyk3716/NextMove/commit/5c0b8f8fd545b90a304a1dc1ec1cc795f02064be). [사전 배포 작업](https://github.com/jyk3716/NextMove/actions/runs/50451916919)에서 v0.5.3부터 v0.7.2까지 8개 주석 태그와 Pre-release를 발행했다. 8개 대상 SHA, 비교 링크, 릴리스 본문과 정식 Latest v0.4.3을 대조했다. 비공개 상태를 유지했다.
+- 버전별 Git 사본에서 서비스·엔진·평가 테스트를 각각 실행했다. 버전 순서대로 총 222·230·257·265·277·286·301·317개와 사본별 마감 3건을 통과했다. 임시 DB에서 기본 서버 HTTP 200을 확인했다. 새 모델 호출은 0회다.
+- [제품 버전 기준](CONTRIBUTING.md#product-versions)에 따라 다음 기능 검증 시 실행 창·README·변경 이력을 맞추고 발행 범위를 확인한다. E26 평가 엔진은 v0.5.2로 고정한다.
 - 아래 기록의 미배포 표기는 각 실험 시점의 상태다. 현재 버전별 발행 여부는 [변경 이력](../CHANGELOG.md)을 기준으로 확인한다.
 
 ## E39~E41 검증 · 2026-12-19 KST

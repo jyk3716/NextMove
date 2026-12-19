@@ -2,39 +2,51 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## 개발 중
-
-새 변경 사항은 다음 버전을 정할 때 이곳에 기록합니다.
-
 v0.5.3부터 v0.7.1까지는 각 단계의 검증을 마친 커밋을 기준으로 소급해 구분했습니다. v0.6.2, v0.7.0, v0.7.1의 당시 실행 창은 0.6.1로 표시됩니다. 재현할 때는 태그와 커밋을 기준으로 확인하세요.
 
-## v0.7.2 · 포스터 보조 판독과 해외 등록 마감 구분 · 발행 준비
+## 개발 중
+
+아직 발행하지 않은 변경 사항이 없습니다.
+
+## [v0.7.2](https://github.com/jyk3716/NextMove/releases/tag/v0.7.2) · 포스터 보조 판독과 해외 등록 마감 구분 · Pre-release (2026-12-19)
+
+[기준 커밋 5c0b8f8](https://github.com/jyk3716/NextMove/commit/5c0b8f8fd545b90a304a1dc1ec1cc795f02064be) · [v0.7.1와 비교](https://github.com/jyk3716/NextMove/compare/v0.7.1...v0.7.2)
 
 - 단국대·경희대에 이어 대구대와 한국기술교육대 게시판을 소속 대학에 연동합니다. 해외 행사에서는 참가 등록과 작품 제출 마감을 구분하고, 정확한 시각이 없으면 일정을 만들지 않습니다.
 - 포스터 원본 한 장을 탐색 후 로컬 Qwen3.5 4B로 추가 판독할 수 있습니다. [OCR 및 두 모델의 검증 결과](docs/EVALUATION.md#vision-039)를 참고하세요.
 - 해외 공고의 현지 마감일이 지나면 기존 추천을 철회하고 만료 여부를 다시 판단합니다. 포스터 보조 판독은 추천과 일정 승인을 바꾸지 않습니다.
 
-## v0.7.1 · 소속 대학 연동과 포스터 판독 개선 · 발행 준비
+## [v0.7.1](https://github.com/jyk3716/NextMove/releases/tag/v0.7.1) · 소속 대학 연동과 포스터 판독 개선 · Pre-release (2026-12-19)
+
+[기준 커밋 814a2b7](https://github.com/jyk3716/NextMove/commit/814a2b7315e02576fce7a9af81825935ab7d7c3d) · [v0.7.0와 비교](https://github.com/jyk3716/NextMove/compare/v0.7.0...v0.7.1)
 
 - 소속 대학이 단국대 또는 경희대이면 탐색할 게시판을 자동으로 바꾸고 직접 선택한 출처를 유지합니다. 국내 대학 재학 여부를 프로필에서 확인할 수 있으면 같은 질문을 생략합니다.
 - 포스터를 두 배율로 판독합니다. 요청 제한은 호스트별로 관리합니다. GenRank의 접수 시작일과 Devpost의 참가 규정을 확인합니다. [E38 검증 결과와 한계](docs/EVALUATION.md#coverage-038)
 
-## v0.7.0 · 동적 페이지 수집과 포스터 OCR · 발행 준비
+## [v0.7.0](https://github.com/jyk3716/NextMove/releases/tag/v0.7.0) · 동적 페이지 수집과 포스터 OCR · Pre-release (2026-12-19)
+
+[기준 커밋 f4450c1](https://github.com/jyk3716/NextMove/commit/f4450c18c3242be9a7cc3bcb413d1cc1e19274c1) · [v0.6.2와 비교](https://github.com/jyk3716/NextMove/compare/v0.6.2...v0.7.0)
 
 - Daker 공개 동적 본문과 두 대학 게시판의 포스터 OCR을 지원합니다. 주최 측 조회 경로를 13개 도메인으로 확장하고, 초대·현장 참석·연령 요건과 접수 시각을 구분합니다. [공고별 누락 평가](docs/EVALUATION.md#coverage-037)를 추가했습니다.
 
-## v0.6.2 · 출처별 수집 오류 진단과 마감 추출 개선 · 발행 준비
+## [v0.6.2](https://github.com/jyk3716/NextMove/releases/tag/v0.6.2) · 출처별 수집 오류 진단과 마감 추출 개선 · Pre-release (2026-12-19)
+
+[기준 커밋 120cb1f](https://github.com/jyk3716/NextMove/commit/120cb1fd326299dbc2e1d5ea462883433937f677) · [v0.6.1와 비교](https://github.com/jyk3716/NextMove/compare/v0.6.1...v0.6.2)
 
 - 출처마다 웹 수집 단계와 실패 원인을 표시하고 일시적 연결 장애가 발생한 출처만 재시도합니다. [Windows 진단과 로컬 재생](docs/EVALUATION.md#network-035)을 추가했습니다.
 - 단국대 게시물 번호와 크래프톤 제목·마감 시각을 추출하고, 별도 안내나 정적 본문 부재를 구분합니다.
 
-## v0.6.1 · 통합 기회 보드와 URL 등록 · 발행 준비
+## [v0.6.1](https://github.com/jyk3716/NextMove/releases/tag/v0.6.1) · 통합 기회 보드와 URL 등록 · Pre-release (2026-12-19)
+
+[기준 커밋 bcc8be9](https://github.com/jyk3716/NextMove/commit/bcc8be953954dca26081f2a67a036d8969f08886) · [v0.6.0와 비교](https://github.com/jyk3716/NextMove/compare/v0.6.0...v0.6.1)
 
 - 기회 보드에 탐색 결과와 설정을 통합하고 추천을 먼저 보여 줍니다. 날짜만 있는 후보도 저장하고, 공개 URL로 초안을 채우거나 같은 공고를 바로 열 수 있습니다.
 - 탐색 상태와 마지막 조회 시각을 상단에 작게 표시합니다. 알림 이력과 출처별 상태는 탐색 설정에서 확인합니다.
 - [통합 화면 기준 커밋](https://github.com/jyk3716/NextMove/commit/581da00f453ce2b28516cc25b4d2805260a64267) · [직전 개발본과 비교](https://github.com/jyk3716/NextMove/compare/cbf1f52eff4151ca33af4312bd53aef8c410fb73...581da00f453ce2b28516cc25b4d2805260a64267) · [E33 검증](docs/EVALUATION.md#board-033)
 
-## v0.6.0 · 공개 공고 자동 탐색과 조건 변경 알림 · 발행 준비
+## [v0.6.0](https://github.com/jyk3716/NextMove/releases/tag/v0.6.0) · 공개 공고 자동 탐색과 조건 변경 알림 · Pre-release (2026-12-19)
+
+[기준 커밋 cbf1f52](https://github.com/jyk3716/NextMove/commit/cbf1f52eff4151ca33af4312bd53aef8c410fb73) · [v0.5.4와 비교](https://github.com/jyk3716/NextMove/compare/v0.5.4...v0.6.0)
 
 - Dev Event에서 지원하는 주최 측 페이지를 찾아 읽습니다. 일정·연령·현직 여부 등 공고별 질문에 답하면 즉시 재판정합니다. 날짜만 확인한 추천과 시각까지 확인한 일정 제안을 구분합니다.
 
@@ -43,12 +55,16 @@ v0.5.3부터 v0.7.1까지는 각 단계의 검증을 마친 커밋을 기준으�
 - 지역·재참여 근거를 보완하고 학교 범위 오탐을 줄였습니다. 관심 분야의 우선순위와 참석 불가일을 반영합니다.
 - [가상 공고 시연과 실측 기록 재생](docs/DEMO.md), [공식 일정 발췌 검사](scripts/checks/discovery.py)를 추가했습니다.
 
-## v0.5.4 · Deep Agents 조회 순서와 전공·편입 요건 검증 · 발행 준비
+## [v0.5.4](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) · Deep Agents 조회 순서와 전공·편입 요건 검증 · Pre-release (2026-12-19)
+
+[기준 커밋 d5f5e80](https://github.com/jyk3716/NextMove/commit/d5f5e802d81a250eb2db2ce88cd15ed38dc9616a) · [v0.5.3와 비교](https://github.com/jyk3716/NextMove/compare/v0.5.3...v0.5.4)
 
 - 서술형 AI 검토에서 공고와 이전 상태를 읽은 뒤 모델이 제안을 제출합니다. [가상 공고 실행 6건](docs/EXECUTION.md)에 도구 호출과 최종 정책, 승인 상태를 분리해 기록했습니다.
 - 새로 입력하거나 수정하는 공고에서 특정 전공과 편입생 필수 이수 문구를 감지하면 자격을 확인할 때까지 추천을 보류합니다. 기존 저장 공고는 자동으로 바꾸지 않습니다.
 
-## v0.5.3 · 복합 자격 조건과 두 모델의 근거 비교 · 발행 준비
+## [v0.5.3](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) · 복합 자격 조건과 두 모델의 근거 비교 · Pre-release (2026-12-19)
+
+[기준 커밋 45c25d5](https://github.com/jyk3716/NextMove/commit/45c25d575ca5f94e752ccbdce61fb4c0a7b111e1) · [v0.5.2와 비교](https://github.com/jyk3716/NextMove/compare/v0.5.2...v0.5.3)
 
 - [복합 자격 평가 E26](docs/EVALUATION.md#holdout-053)에 recruitment-kr v1.2.0의 별도 공고 20건을 추가했습니다. 대상 엔진은 v0.5.2, 기본 모델은 Qwen3 4B입니다.
 - `scripts/CHECK_053.cmd`와 `scripts/COMPARE_053.cmd`로 규칙과 두 로컬 모델을 같은 입력에서 검사합니다. 웹 평가 화면에 추가 적중·오탐, 한정 구절과 단계별 시간을 표시합니다.
