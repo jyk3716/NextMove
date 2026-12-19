@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import ssl
 from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
@@ -46,7 +47,13 @@ def snapshot(path, now):
             return body
 
         def capture(url):
-            return save(url, sources.download(url))
+            try:
+                return save(url, sources.download(url))
+            except (ValueError, OSError) as exc:
+                # Preserve diagnostics only. No Location, Retry-After header, exception text or URL.
+                issue = sources.problem(exc, "capture", url)
+                save("failure:" + url, json.dumps({k: v for k, v in issue.items() if k not in ("host", "stage")}))
+                raise
 
         def supplement(kind, url):
             if kind == "poster":
@@ -67,6 +74,9 @@ def replay(path, confirm=()):
         def cached(url):
             name = sha256(url.encode()).hexdigest()
             if name not in archive.namelist():
+                failure = sha256(("failure:" + url).encode()).hexdigest()
+                if failure in archive.namelist():
+                    raise_failure(json.loads(archive.read(failure)))
                 raise ValueError("재생 자료 없음")
             return archive.read(name).decode()
 
@@ -74,6 +84,28 @@ def replay(path, confirm=()):
                        extra=lambda kind, url: cached(kind + ":" + url)), confirm, sites=sites)
         result.update(experiment="E37", mode="offline-html", hashes=dict(zip=sha256(path.read_bytes()).hexdigest()))
         return result
+
+
+def raise_failure(info):
+    """Recreate a bounded, typed failure without changing real network backoff."""
+    kind, code = info.get("kind"), info.get("code")
+    if kind == "policy":
+        if code in (301, 302, 303, 307, 308) and info.get("redirect") in ("loop","origin","other_path","parameters"):
+            raise sources.PolicyRedirect(code, info["redirect"])
+        raise ValueError("수집 제한")
+    if kind == "http" and type(code) is int and 100 <= code <= 599:
+        if code == 429 and type(info.get("retrySeconds")) is int and 0 < info["retrySeconds"] <= 10**10:
+            raise sources.Limited(info["retrySeconds"])
+        raise ValueError(f"HTTP {code}")
+    if kind == "timeout":
+        raise TimeoutError()
+    if kind == "dns":
+        raise socket.gaierror(code if type(code) is int else None, "cached")
+    if kind == "network":
+        raise OSError(code if type(code) is int else None, "cached")
+    if kind == "tls":
+        raise ssl.SSLError("cached")
+    raise ValueError("재생 응답 오류")
 
 
 def main():

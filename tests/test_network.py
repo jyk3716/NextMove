@@ -189,3 +189,23 @@ class Network(unittest.TestCase):
         self.assertFalse(result["complete"])
         self.assertEqual(result["official"], 0)
         self.assertFalse(result["recommendation_verified"])
+
+    def test_network_failures_survive_replay(self):
+        cache = self.path.with_suffix(".zip")
+        def limited(url):
+            if "dankook" in url:
+                raise sources.Limited(900)
+            if "khu.ac.kr" in url:
+                raise sources.PolicyRedirect(302, "other_path")
+            if "githubusercontent" in url:
+                return offline(url)
+            return fixture(url)
+
+        with patch.object(sources, "download", side_effect=limited):
+            result = network.snapshot(cache, NOW)
+        with patch.object(socket, "getaddrinfo", side_effect=AssertionError()):
+            replay = network.replay(cache)
+        for site in ("dku", "khu", "dev"):
+            def issues(data):
+                return next(r["issues"] for r in data["reports"] if r["site"] == site)
+            self.assertEqual(issues(result), issues(replay))
