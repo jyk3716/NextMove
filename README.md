@@ -182,8 +182,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.6.1 · 미배포 | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
-| 웹 검토 기준 | v0.5.4 · 미배포 | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
+| 현재 웹 서비스 | v0.7.2 · 사전 배포 후보 | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 웹 검토 기준 | v0.5.4 | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | v0.5.3 · 실측 완료 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
 | 복합 자격 평가 엔진과 인용 재생 | [v0.5.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
