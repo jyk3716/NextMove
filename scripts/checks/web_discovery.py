@@ -11,7 +11,8 @@ import tempfile
 from service import board, linked, scout, sources
 
 
-def run(args, *, collector=None):
+def run(args, *, collector=None, sites=None):
+    selected = list(sites if sites is not None else sources.SITES)
     instant = datetime.fromisoformat(args.at).astimezone(board.KST) if args.at else board.clock()
     mode = "direct"
     hashes = {}
@@ -55,7 +56,7 @@ def run(args, *, collector=None):
         profile = dict(init["profile"], name="검증용", graduation_month=args.graduation, adult=args.adult)
         configured = db.action("mine", "profile", profile, init["rev"], instant)
         # Health checks cover each connector, independently of a user's campus.
-        db.action("mine", "settings", dict(enabled=False, interval=6, sites=list(sources.SITES),
+        db.action("mine", "settings", dict(enabled=False, interval=6, sites=selected,
                                            followSchool=False), configured["rev"], instant)
         result = db.scan(instant)
         initial = counts(result)
@@ -95,8 +96,8 @@ def run(args, *, collector=None):
             duplicate = None
         official = sum(bool(c["official"]) for c in cards)
         verified = bool(official and alerts and duplicate == 0)
-        coverage = (len(first) == len(sources.SITES)
-                    and {r["site"] for r in first} == set(sources.SITES)
+        coverage = (len(first) == len(selected)
+                    and {r["site"] for r in first} == set(selected)
                     and all(r.get("status") == "ok" for r in first))
         complete = verified and coverage if mode == "direct" else bool(cards)
         return dict(experiment="E31-E32", mode=mode, now=instant.isoformat(), hashes=hashes,

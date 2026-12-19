@@ -19,7 +19,10 @@ SITES = {
     "dku": ("단국대 SW중심대학사업단", "https://cms.dankook.ac.kr/web/swcup/-2024-"),
     "khu": ("경희대 SW중심대학사업단", "https://swedu.khu.ac.kr/bbs/board.php?bo_table=07_01"),
     "dev": ("Dev Event", "https://raw.githubusercontent.com/brave-people/Dev-Event/master/README.md"),
+    "daegu": ("대구대 SW중심대학", "https://aisw.daegu.ac.kr/article/notice25/list?category_cd=&pageIndex=1&searchCondition=&searchKeyword="),
+    "koreatech": ("한국기술교육대 컴퓨터공학부", "https://www.koreatech.ac.kr/board.es?bid=0105&mid=b10601000000"),
 }
+LEGACY_SITES = ("af", "dku", "khu", "dev")
 BOT = "NextMoveOpportunity/0.6"
 LIMIT = 2_500_000
 BLOCKS = set("br p div section article tr li h1 h2 h3 h4 h5 hr dt dd dl ul ol".split())
@@ -118,6 +121,12 @@ def detail_url(site, href):
         msg = q.get("wr_id", [""])[0]
         if re.fullmatch("[0-9]{1,10}", msg):
             return base + "&wr_id=" + msg
+    if site == "daegu" and re.fullmatch(r"/article/notice25/detail/[0-9]{1,10}", parsed.path):
+        return "https://aisw.daegu.ac.kr" + parsed.path
+    if (site == "koreatech" and parsed.path == "/board.es" and q.get("act") == ["view"]
+            and q.get("bid") == ["0105"] and q.get("mid") == ["b10601000000"]
+            and len(q.get("list_no", [])) == 1 and re.fullmatch("[0-9]{1,10}", q["list_no"][0])):
+        return "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=" + q["list_no"][0] + "&mid=b10601000000"
     return None
 
 
@@ -148,6 +157,17 @@ def detail(site, link, title, html):
     if site == "khu":
         title = page.headings.get("title", title).split(" > ")[0]
     lines = page.lines
+    if site in ("daegu", "koreatech"):
+        idx = next((i for i, s in enumerate(lines) if re.search(r"조회수\s*[:：]?\s*[\d,]+", s)), -1)
+        if idx < 0:
+            raise ValueError("본문 확인 실패")
+        if site == "koreatech":
+            title = page.headings.get("title", title).split(" | ")[0]
+        else:
+            title = re.sub(r"\s*\d{4}-\d\d-\d\d$", "", title)
+        lines = lines[idx+1:]
+        stop = next((i for i,s in enumerate(lines) if re.match(r"^(?:이전글|다음글|첨부파일|목록$)", s)), len(lines))
+        lines = lines[:stop]
     if site == "dku":
         title = campus_title(lines, title)
         idx = next((i for i, s in enumerate(lines) if "조회수" in s), -1)

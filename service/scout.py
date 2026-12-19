@@ -12,14 +12,17 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from service import agent, board, context_review, linked, notice, public_examples, sources
 from service.url_input import same_url
 
-CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제")}
+CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제"),
+          "daegu": ("대구", "경산|대명동"), "koreatech": ("한국기술교육", "천안|제1|제2")}
 
 
 def campus_site(school):
     name = re.sub(r"\s+", "", school or "").lower()
+    if name in ("한기대", "코리아텍"):
+        return "koreatech"
     for key, (name_ko, locations) in CAMPUS.items():
         campus = rf"(?:{locations})(?:캠퍼스|캠)?"
-        if name == key or re.fullmatch(rf"{name_ko}대(?:학교)?(?:{campus}|\({campus}\))?", name):
+        if (name == key and key != "daegu") or re.fullmatch(rf"{name_ko}대(?:학교)?(?:{campus}|\({campus}\))?", name):
             return key
     return ""
 
@@ -32,7 +35,7 @@ def source_selection(sites, follow, campus):
 
 def sync_sources(radar, profile):
     """Keep legacy custom selections. Only the original all-sites default follows automatically."""
-    follow = radar.setdefault("followSchool", set(radar["sites"]) == set(sources.SITES))
+    follow = radar.setdefault("followSchool", set(radar["sites"]) in (set(sources.SITES), set(sources.LEGACY_SITES)))
     radar["campusSite"] = campus_site(profile.get("school"))
     sites = source_selection(radar["sites"], follow, radar["campusSite"])
     if set(sites) == set(radar["sites"]):

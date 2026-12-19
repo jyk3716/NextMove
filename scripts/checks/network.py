@@ -26,9 +26,9 @@ def resolve(url):
         return sources.problem(exc, "dns", url)
 
 
-def check(now, collector, confirm=()):
+def check(now, collector, confirm=(), *, sites=None):
     return run(Namespace(at=now.isoformat(), directory=None, plan=False, pages=None, previous=None,
-                         graduation=f"{now.year+1}-08", adult="yes", confirm=confirm), collector=collector)
+                         graduation=f"{now.year+1}-08", adult="yes", confirm=confirm), collector=collector, sites=sites)
 
 
 def snapshot(path, now):
@@ -36,6 +36,7 @@ def snapshot(path, now):
     lock = Lock()
     with ZipFile(path, "x", ZIP_DEFLATED) as archive:
         archive.writestr("time", now.isoformat())
+        archive.writestr("sites", json.dumps(list(sources.SITES)))
 
         def save(url, body):
             name = sha256(url.encode()).hexdigest()
@@ -59,6 +60,9 @@ def snapshot(path, now):
 def replay(path, confirm=()):
     with ZipFile(path) as archive:
         now = datetime.fromisoformat(archive.read("time").decode())
+        sites = (json.loads(archive.read("sites")) if "sites" in archive.namelist() else list(sources.LEGACY_SITES))
+        if not sites or len(set(sites)) != len(sites) or not set(sites) <= sources.SITES.keys():
+            raise ValueError("unknown source set")
 
         def cached(url):
             name = sha256(url.encode()).hexdigest()
@@ -67,7 +71,7 @@ def replay(path, confirm=()):
             return archive.read(name).decode()
 
         result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None,
-                       extra=lambda kind, url: cached(kind + ":" + url)), confirm)
+                       extra=lambda kind, url: cached(kind + ":" + url)), confirm, sites=sites)
         result.update(experiment="E37", mode="offline-html", hashes=dict(zip=sha256(path.read_bytes()).hexdigest()))
         return result
 

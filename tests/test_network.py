@@ -168,7 +168,7 @@ class Network(unittest.TestCase):
         cache = self.path.with_suffix(".zip")
         with patch.object(sources, "download", side_effect=fixture) as fetch:
             result = network.snapshot(cache, NOW)
-            self.assertEqual(fetch.call_count, 9)
+            self.assertEqual(fetch.call_count, 2 * len(sources.SITES) + 1)
         with patch.object(socket, "getaddrinfo", side_effect=AssertionError()):
             repeated = network.replay(cache)
         self.assertFalse(result["complete"])
