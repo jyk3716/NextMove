@@ -9,7 +9,7 @@ DEFAULT = "qwen3:4b"
 MODELS = (DEFAULT, "qwen3.5:4b", "qwen3.5:9b")
 SCHEDULE = re.compile(
     r"근무|평일|전일|종일|출석|상주|참석\s*필수|참여\s*필수|필수\s*참여|교육일|활동\s*기간|참여\s*기간|참여\s*일정|참석\s*일정|풀타임|full[ -]?time",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -91,11 +91,11 @@ def inspect(source, reply, *, model=DEFAULT):
                 else:
                     hits[k] = q
         audit.append(
-            dict(
-                topic=k if isinstance(k, str) else None,
-                quote=q if isinstance(q, str) else None,
-                status=reason,
-            )
+            {
+                "topic": k if isinstance(k, str) else None,
+                "quote": q if isinstance(q, str) else None,
+                "status": reason,
+            }
         )
     return {
         "hits": hits,

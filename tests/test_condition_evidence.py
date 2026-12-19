@@ -1,15 +1,16 @@
 import json
 import unittest
+
 from service import condition_evidence as evidence
 
 
 def check(source, *pairs, **patch):
-    rows = [dict(topic=k, quote=q) for k, q in pairs]
-    reply = dict(
-        model=evidence.DEFAULT,
-        done=True,
-        message=dict(content=json.dumps(dict(candidates=rows))),
-    )
+    rows = [{"topic": k, "quote": q} for k, q in pairs]
+    reply = {
+        "model": evidence.DEFAULT,
+        "done": True,
+        "message": {"content": json.dumps({"candidates": rows})},
+    }
     return evidence.inspect(source, {**reply, **patch})
 
 
@@ -59,10 +60,10 @@ class Evidence(unittest.TestCase):
             ["unrelated", "not_in_source", "invalid"],
         )
         for change in [
-            dict(done=False),
-            dict(done_reason="length"),
-            dict(model="qwen3.5:4b"),
-            dict(message={"content": "{}"}),
+            {"done": False},
+            {"done_reason": "length"},
+            {"model": "qwen3.5:4b"},
+            {"message": {"content": "{}"}},
         ]:
             with self.assertRaises(ValueError):
                 check(q, ("course", q), **change)

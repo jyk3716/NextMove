@@ -56,12 +56,12 @@ def replay(path):
 
 
 def reconstruct(row):
-    candidates = [dict(topic=a["topic"], quote=a["quote"]) for a in row["candidates"]]
-    return dict(
-        model=condition_evidence.DEFAULT,
-        done=True,
-        message={"content": json.dumps({"candidates": candidates})},
-    )
+    candidates = [{"topic": a["topic"], "quote": a["quote"]} for a in row["candidates"]]
+    return {
+        "model": condition_evidence.DEFAULT,
+        "done": True,
+        "message": {"content": json.dumps({"candidates": candidates})},
+    }
 
 
 def measure(row, reply, model):
@@ -87,20 +87,20 @@ def summary(rows, measured):
     for name in ["old_rule", "rule"] + (
         ["proposed", "model", "combined"] if measured else []
     ):
-        out[name] = dict(
-            matched=sum(len(r[name]["matched"]) for r in rows),
-            extra=sum(len(r[name]["extra"]) for r in rows),
-            exact=sum(r[name]["exact"] for r in rows),
-        )
+        out[name] = {
+            "matched": sum(len(r[name]["matched"]) for r in rows),
+            "extra": sum(len(r[name]["extra"]) for r in rows),
+            "exact": sum(r[name]["exact"] for r in rows),
+        }
     for name in ("old_policy", "policy"):
-        out[name] = dict(
-            correct=sum(r[name]["action"] == r["expected"] for r in rows),
-            false_recommend=[
+        out[name] = {
+            "correct": sum(r[name]["action"] == r["expected"] for r in rows),
+            "false_recommend": [
                 r["id"]
                 for r in rows
                 if r[name]["action"] == "RECOMMEND" and r["expected"] != "RECOMMEND"
             ],
-        )
+        }
     if measured:
         out["verdicts"] = dict(
             Counter(a["status"] for r in rows for a in r["candidates"])
@@ -110,13 +110,13 @@ def summary(rows, measured):
     if rows and "timing" in rows[0]:
         out["timing"] = {}
         for key in ("request_ms", "load_ms", "prompt_eval_ms", "eval_ms", "stage_ms"):
-            values = [r["timing"][key] for r in rows if r["timing"].get(key) != None]
+            values = [r["timing"][key] for r in rows if r["timing"].get(key) is not None]
             if values:
-                out["timing"][key] = dict(
-                    count=len(values),
-                    total=round(sum(values), 3),
-                    median=round(median(values), 3),
-                )
+                out["timing"][key] = {
+                    "count": len(values),
+                    "total": round(sum(values), 3),
+                    "median": round(median(values), 3),
+                }
     return out
 
 
@@ -133,30 +133,30 @@ def run(*, folder=baseline.RESULTS, reference_dir=None, model=None):
     )
     folder.mkdir(parents=True, exist_ok=True)
     rows = []
-    report = dict(
-        version="0.5.1",
-        experiment="E23" if model else "E22",
-        mode=mode,
-        engine_base_sha256=baseline.ENGINE,
-        dataset_version="1.1.0",
-        dataset_sha256=baseline.DATASET,
-        code_sha256={
+    report = {
+        "version": "0.5.1",
+        "experiment": "E23" if model else "E22",
+        "mode": mode,
+        "engine_base_sha256": baseline.ENGINE,
+        "dataset_version": "1.1.0",
+        "dataset_sha256": baseline.DATASET,
+        "code_sha256": {
             Path(m.__file__).name: sha256(Path(m.__file__).read_bytes()).hexdigest()
             for m in (baseline, conditions, condition_evidence)
         },
-        runner_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
-        reference_sha256=REFERENCE_SHA if stored else None,
-        model=model or (lock["model"] if stored else None),
-        digest=lock["digest"] if stored else None,
-        options=evidence_search.OPTIONS.copy(),
-        think=False,
-        baseline_requests=hashes,
-        started=board.clock().isoformat(),
-        limit=baseline.LIMIT if model else 0,
-        calls=0,
-        complete=False,
-        rows=rows,
-    )
+        "runner_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
+        "reference_sha256": REFERENCE_SHA if stored else None,
+        "model": model or (lock["model"] if stored else None),
+        "digest": lock["digest"] if stored else None,
+        "options": evidence_search.OPTIONS.copy(),
+        "think": False,
+        "baseline_requests": hashes,
+        "started": board.clock().isoformat(),
+        "limit": baseline.LIMIT if model else 0,
+        "calls": 0,
+        "complete": False,
+        "rows": rows,
+    }
     start = perf_counter_ns()
     print("NextMove 0.5.1", mode, report["model"] or "규칙만", path, flush=True)
     try:

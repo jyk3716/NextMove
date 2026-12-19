@@ -22,9 +22,11 @@ class Regression(unittest.TestCase):
         self.assertEqual(r, json.loads(path.read_bytes()))
         self.assertTrue(r["complete"])
         self.assertEqual(r["calls"], 0)
-        self.assertEqual(r["summary"]["old_rule"], dict(matched=21, extra=3, exact=13))
-        self.assertEqual(r["summary"]["rule"], dict(matched=26, extra=0, exact=20))
-        self.assertEqual(r["summary"]["policy"], dict(correct=20, false_recommend=[]))
+        self.assertEqual(
+            r["summary"]["old_rule"], {"matched": 21, "extra": 3, "exact": 13}
+        )
+        self.assertEqual(r["summary"]["rule"], {"matched": 26, "extra": 0, "exact": 20})
+        self.assertEqual(r["summary"]["policy"], {"correct": 20, "false_recommend": []})
         self.assertNotIn("model", r["summary"])
         (self.folder / ex.REFERENCE).write_text("{}")
         with self.assertRaises(ValueError):
@@ -39,17 +41,17 @@ class Regression(unittest.TestCase):
 
         def respond(endpoint, body=None):
             if endpoint == "/api/tags":
-                return {"models": [dict(name=model, digest="a" * 64)]}
+                return {"models": [{"name": model, "digest": "a" * 64}]}
             self.assertEqual(endpoint, "/api/chat")
             src = notices[len(requested)]["source"]
             self.assertEqual(body, {**evidence_search.payload(src), "model": model})
             requested.append(src)
-            return dict(
-                model=model,
-                done=True,
-                message={"content": '{"candidates":[]}'},
-                eval_duration=10000000,
-            )
+            return {
+                "model": model,
+                "done": True,
+                "message": {"content": '{"candidates":[]}'},
+                "eval_duration": 10000000,
+            }
 
         with patch.object(local_model, "request", side_effect=respond):
             r, path = ex.run(folder=self.folder, model=model)
@@ -63,14 +65,18 @@ class Regression(unittest.TestCase):
         from nextmove import local_model
 
         model = "qwen3.5:9b"
-        tag = dict(name=model, digest="a" * 64)
-        good = dict(models=[tag])
-        reply = dict(model=model, done=True, message={"content": '{"candidates":[]}'})
+        tag = {"name": model, "digest": "a" * 64}
+        good = {"models": [tag]}
+        reply = {
+            "model": model,
+            "done": True,
+            "message": {"content": '{"candidates":[]}'},
+        }
         for responses, calls in [
-            ([dict(models=[dict(tag, remote_host="remote")])], 0),
+            ([{"models": [dict(tag, remote_host="remote")]}], 0),
             ([good, TimeoutError()], 1),
             ([good, dict(reply, model="qwen3:4b")], 1),
-            ([good, reply, dict(models=[dict(tag, digest="b" * 64)])], 1),
+            ([good, reply, {"models": [dict(tag, digest="b" * 64)]}], 1),
         ]:
             with (
                 patch.object(local_model, "request", side_effect=responses),

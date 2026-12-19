@@ -103,7 +103,7 @@ def classify(source, draft=None):
     original = extraction.classify(source, draft)
     for key in ("topics", "topic_suggestions"):
         fields[key] = original[key]
-    if re.search(r"KDT|K-Digital|내일배움|국비|수강 제한", source, re.I):
+    if re.search(r"KDT|K-Digital|내일배움|국비|수강 제한", source, re.IGNORECASE):
         fields = original
     names = {name for line in mandatory.splitlines() if (name := school_name(line))}
     rules = set(fields["rules"])
@@ -149,7 +149,7 @@ def classify(source, draft=None):
             r"필수|경력|재학|이상|제한|거주|전공|자격|수강|졸업|학교|근무|경험|소속|대상|학생|가능|출신|수료|이수|보유|이며|이면서|이고|하고|으로서",
             mandatory,
         )
-        and not re.search(r"KDT|K-Digital|내일배움|국비", source, re.I)
+        and not re.search(r"KDT|K-Digital|내일배움|국비", source, re.IGNORECASE)
     ):
         rules = {"no_training_restriction"}
     fields["rules"] = sorted(rules)
