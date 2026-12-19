@@ -211,9 +211,47 @@ def evaluate(s, card, now, changed=False, profile=False):
     rank(radar, card)
 
 
+def due_sites(radar, now):
+    """Old boards have one timestamp. New reports have independent retry clocks."""
+    previous = {r["site"]: r for r in radar["reports"]}
+    due = []
+    for site in radar["sites"]:
+        report = previous.get(site, {})
+        last = report.get("attempt", radar["last"])
+        if not last or (report.get("error") == "gaierror" and "attempt" not in report):
+            due.append(site)
+            continue
+        due_at = datetime.fromisoformat(last) + timedelta(hours=radar["interval"])
+        if report.get("retry"):
+            due_at = min(due_at, datetime.fromisoformat(report["retry"]))
+        if due_at <= now:
+            due.append(site)
+    return due
+
+
+def record_attempt(radar, reports, now):
+    previous = {r["site"]: r for r in radar["reports"]}
+    for report in reports:
+        site = report["site"]
+        old = previous.get(site, {})
+        report["attempt"] = now.isoformat()
+        report["lastRead"] = old.get("lastRead", "")
+        if report.get("read"):
+            report["lastRead"] = now.isoformat()
+        issues = report.get("issues", [])
+        if report.get("status") == "error" and issues and all(
+                i["kind"] in ("dns", "timeout", "network") for i in issues):
+            failures = min(4, old.get("consecutive", 0) + 1)
+            minutes = (5, 15, 30, 60)[failures - 1]
+            report.update(consecutive=failures, retry=(now + timedelta(minutes=minutes)).isoformat())
+        previous[site] = report
+    radar["reports"] = [previous[site] for site in radar["sites"] if site in previous]
+    radar.update(last=now.isoformat(), failed=bool(reports) and all(r.get("status") == "error" for r in reports))
+
+
 def ingest(s, records, reports, now):
     radar = s["radar"]
-    radar.update(last=now.isoformat(), reports=reports, alerts=0, inScan=True)
+    radar.update(alerts=0, inScan=True)
     seen = set()
     for row in sorted(records, key=lambda x: not x["official"]):
         key = identity(row["url"])
@@ -228,7 +266,8 @@ def ingest(s, records, reports, now):
         except (ValueError, KeyError, TypeError, OverflowError):
             for report in reports:
                 if report["site"] == row["site"]:
-                    report.update(status="partial", failures=report["failures"] + 1)
+                    report.update(status="partial", failures=report.get("failures", 0) + 1)
+                    report.setdefault("issues", []).append(sources.problem(ValueError(), "extract", row["url"]))
             continue
         retained = {k: v for k, v in (old or {}).items() if k in (
             "item", "manual", "review", "paused", "changes", "previous", "unread", "notified", "saved",
@@ -249,7 +288,11 @@ def ingest(s, records, reports, now):
         if not old or changed:
             evaluate(s, card, now, changed)
     radar.pop("inScan", None)
-    board.log(s, {}, f"자동 탐색 · 원문과 목록 {len(seen)}건 · 새 알림 {radar['alerts']}건", now)
+    record_attempt(radar, reports, now)
+    if radar["failed"]:
+        board.log(s, {}, f"자동 탐색 실패 · 이번에 시도한 출처 {len(reports)}곳을 읽지 못함", now)
+    else:
+        board.log(s, {}, f"자동 탐색 · 원문과 목록 {len(seen)}건 · 새 알림 {radar['alerts']}건", now)
 
 
 class WatchBoard(board.Board):
@@ -313,7 +356,7 @@ class WatchBoard(board.Board):
             board.ensure(isinstance(days, list) and len(days) <= 60, "참석 불가일은 60개까지 가능해요.")
             dates = sorted({datetime.strptime(v, "%Y-%m-%d").date().isoformat() for v in days})
             if (not radar["enabled"] and data["enabled"]) or sites != radar["sites"]:
-                radar["last"] = ""
+                radar.update(last="", reports=[], alerts=0, failed=False)
             board.ensure(type(data.get("autoReview", False)) is bool, "검토 설정을 확인하세요.")
             radar.update(autoReview=data.get("autoReview", False), enabled=data["enabled"], interval=data["interval"], sites=sites, busyDays=dates)
             for c in cards.values():
@@ -394,10 +437,12 @@ class WatchBoard(board.Board):
             before = self.action("mine", now=now)
             radar = before.get("radar", initial())
             stamp = now or board.clock()
-            if scheduled and (not radar["enabled"] or (radar["last"] and
-                    datetime.fromisoformat(radar["last"]) + timedelta(hours=radar["interval"]) > stamp)):
+            if scheduled and not radar["enabled"]:
                 return before
-            rows, reports = self.collector(radar["sites"], stamp, list(radar["cards"].values()))
+            sites = due_sites(radar, stamp) if scheduled else radar["sites"]
+            if not sites:
+                return before
+            rows, reports = self.collector(sites, stamp, list(radar["cards"].values()))
             result = self.action("mine", "collected", dict(rows=rows, reports=reports,
                                  sites=radar["sites"], scheduled=scheduled), now=now)
             if result.get("radar", {}).get("autoReview") and result["radar"]["alerts"]:

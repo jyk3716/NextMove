@@ -1,6 +1,7 @@
 """E31/E32. Read-only discovery or replay, temporary SQLite, never the personal board."""
 import argparse
 from collections import Counter
+from copy import deepcopy
 from datetime import datetime
 from hashlib import sha256
 import json
@@ -10,7 +11,7 @@ import tempfile
 from service import board, linked, scout, sources
 
 
-def run(args):
+def run(args, *, collector=None):
     instant = datetime.fromisoformat(args.at).astimezone(board.KST) if args.at else board.clock()
     mode = "direct"
     hashes = {}
@@ -34,9 +35,14 @@ def run(args):
     elif args.plan or args.pages or args.previous:
         raise ValueError("공개 목록 파일이 필요합니다.")
 
+    observations = None
+
     def collect(sites, now, previous):
+        nonlocal observations
         if mode == "direct":
-            return sources.collect(sites, now, previous)
+            if observations is None:
+                observations = (collector or sources.collect)(sites, now, previous)
+            return deepcopy(observations)
         rows, info = linked.enrich(leads, previous, rendered=pages)
         return rows + extra, [dict(site="dev", found=len(leads), **info)]
 
@@ -75,15 +81,21 @@ def run(args):
             alerts.append(dict(url=c["url"], title=c["title"], deadline=c["fields"]["deadline"] or c["until"],
                                approval=item["approval"] if item else None, tasks=len(c["fields"]["docs"])))
         # Replay identical observations. Never hit the public sites again for a duplicate check.
-        if mode == "reader-replay":
+        if cards:
             repeated = db.scan(instant)
             duplicate = repeated["radar"]["alerts"]
             if duplicate or len(repeated["items"]) != len(result["items"]):
                 raise RuntimeError("중복 알림 또는 보드 항목")
         else:
             duplicate = None
+        official = sum(bool(c["official"]) for c in cards)
+        complete = bool(cards)
+        if mode == "direct":
+            complete = bool(official and alerts and len(first) == len(sources.SITES)
+                            and {r["site"] for r in first} == set(sources.SITES)
+                            and all(r["status"] == "ok" for r in first))
         return dict(experiment="E31-E32", mode=mode, now=instant.isoformat(), hashes=hashes,
-                    complete=bool(cards), reports=first, previous=len(extra), unique=len(cards),
+                    complete=complete, official=official, reports=first, previous=len(extra), unique=len(cards),
                     initial=initial, after=after, recommended=alerts, repeat_alerts=duplicate,
                     fields_missing=dict(Counter(v for c in cards for v in c["flags"])),
                     model_calls=0, personal_db=False)

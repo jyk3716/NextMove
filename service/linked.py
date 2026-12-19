@@ -55,12 +55,13 @@ def plan(leads, previous):
     return groups
 
 
-def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=None):
+def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=None, issues=None):
     """A supplied mapping replays text from a separate public reader without issuing HTTP."""
     groups = plan(leads, previous)
 
     def read_group(pair):
         host, jobs = pair
+        errors = []
         try:
             if rendered is None:
                 robots = RobotFileParser()
@@ -68,12 +69,13 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                 delay = max(1, robots.crawl_delay(sources.BOT) or 0)
                 if delay > 15:
                     raise ValueError("수집 간격 초과")
-        except FAIL:
-            return []
+        except FAIL as exc:
+            return [], [sources.problem(exc, "robots", "https://" + host)]
         out = []
         start = monotonic()
         for lead, urls in jobs:
             if monotonic() - start > 45:
+                errors.append(sources.problem(TimeoutError(), "detail", urls[0]))
                 break
             try:
                 pages = []
@@ -98,12 +100,16 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                         raise ValueError("다른 기수")
                 out.append(dict(lead, links=urls, listing=lead["source"], source=body[:20000],
                                 official=True, truncated=len(body) > 20000))
-            except FAIL:
-                continue
-        return out
+            except FAIL as exc:
+                errors.append(sources.problem(exc, "detail", url))
+        return out, errors
 
+    rows = []
     with ThreadPoolExecutor(max_workers=4) as pool:
-        rows = [r for group in pool.map(read_group, groups.items()) for r in group]
+        for group, errors in pool.map(read_group, groups.items()):
+            rows.extend(group)
+            if issues is not None:
+                issues.extend(errors)
     wanted = sum(len(jobs) for jobs in groups.values())
     complete = {r["url"] for r in rows}
     return rows + [l for l in leads if l["url"] not in complete], {

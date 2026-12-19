@@ -123,6 +123,8 @@ def read_page(url):
             except UnicodeDecodeError as exc:
                 raise Bad("페이지 인코딩을 읽지 못했어요.") from exc
         return None, text
+    except socket.gaierror as exc:
+        raise Bad("DNS에서 사이트 주소를 찾지 못했어요. 같은 주소가 브라우저에서 열리는지 확인해 주세요.") from exc
     except (OSError, HTTPException) as exc:
         raise Bad("페이지 연결에 실패했어요. 주소와 인터넷 연결을 확인하거나 본문을 붙여 넣어 주세요.") from exc
     finally:

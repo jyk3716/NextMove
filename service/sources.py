@@ -5,6 +5,8 @@ from html.parser import HTMLParser
 import http.client
 from http.client import HTTPSConnection
 import re
+import socket
+import ssl
 from time import monotonic, sleep
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -29,6 +31,7 @@ class Page(HTMLParser):
     def __init__(self, html):
         super().__init__(convert_charrefs=True)
         self.links, self.parts, self.headings = [], [], {}
+        self.message_links = []
         self.skipping = self.href = self.heading = None
         self.feed(html)
         self.close()
@@ -42,7 +45,16 @@ class Page(HTMLParser):
             self.skipping = tag
             return
         if tag == "a":
-            self.href, self.link_text = dict(attrs).get("href"), []
+            attributes = dict(attrs)
+            self.href, self.link_text = attributes.get("href") or "", []
+            self.message_id = ""
+            if self.href.startswith(("#", "javascript:")) or not self.href:
+                # Only a numeric identifier is used. Never evaluate a page's event handlers.
+                handler = attributes.get("onclick") or self.href
+                match = re.search(r"""(?:bbsMessageId=|(?:viewMessage|view_message|viewBbsMessage)\(\s*['"]?)([0-9]{1,10})(?!\d)""",
+                                  handler, re.I)
+                self.message_id = (attributes.get("data-bbs-message-id") or attributes.get("data-message-id")
+                                   or (match[1] if match else ""))
         if tag in ("h1", "h2", "title"):
             self.heading, self.heading_text = tag, []
         if tag in BLOCKS:
@@ -53,7 +65,7 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self.skipping:
             return
-        if self.href:
+        if self.href is not None:
             self.link_text.append(data)
         if self.heading:
             self.heading_text.append(data)
@@ -65,8 +77,12 @@ class Page(HTMLParser):
             if self.skipping == tag:
                 self.skipping = None
             return
-        if tag == "a" and self.href:
-            self.links.append((self.href, clean(" ".join(self.link_text))))
+        if tag == "a" and self.href is not None:
+            label = clean(" ".join(self.link_text))
+            if self.href:
+                self.links.append((self.href, label))
+            if re.fullmatch(r"[0-9]{1,10}", self.message_id):
+                self.message_links.append(("?_dku_bbs_web_BbsPortlet_bbsMessageId=" + self.message_id, label))
             self.href = None
         if tag == self.heading:
             value = clean(" ".join(self.heading_text))
@@ -103,7 +119,8 @@ def detail_url(site, href):
 
 def listing(site, html):
     found = {}
-    for href, title in Page(html).links:
+    page = Page(html)
+    for href, title in page.links + (page.message_links if site == "dku" else []):
         try:
             link = detail_url(site, href)
         except ValueError:
@@ -195,23 +212,46 @@ def download(url):
         conn.close()
 
 
+def problem(exc, stage, url):
+    """Keep enough context to diagnose failures without logging URLs or response bodies."""
+    info = dict(stage=stage, host=urlsplit(url).hostname, kind="content")
+    if isinstance(exc, socket.gaierror):
+        info.update(kind="dns", code=exc.errno)
+    elif isinstance(exc, ssl.SSLError):
+        info.update(kind="tls")
+    elif isinstance(exc, TimeoutError):
+        info.update(kind="timeout")
+    elif isinstance(exc, OSError):
+        info.update(kind="network", code=exc.errno)
+    elif re.fullmatch(r"HTTP [1-5]\d\d", str(exc)):
+        info.update(kind="http", code=int(str(exc)[5:]))
+    elif isinstance(exc, http.client.HTTPException):
+        info.update(kind="http")
+    elif str(exc) in ("수집 제한", "수집 간격 초과"):
+        info.update(kind="policy")
+    return info
+
+
 def collect_site(site, today, previous, fetch=download, pause=sleep):
     label, base = SITES[site]
     report = dict(site=site, label=label, found=0, read=0, failures=0, status="ok")
     records = []
+    stage = "robots"
+    issues = []
     try:
         robots = RobotFileParser()
         robots.parse(fetch(urljoin(base, "/robots.txt")).splitlines())
         delay = max(1, robots.crawl_delay(BOT) or 0)
         if delay > 15 or not robots.can_fetch(BOT, base):
             raise ValueError("수집 제한")
+        stage = "listing"
         content = fetch(base)
         if site == "dev":
             from service import linked
             records = list(developer_events(content, today))[:100]
             report.update(found=len(records), read=len(records))
             if records or previous:
-                records, stats = linked.enrich(records, previous, fetch, pause)
+                records, stats = linked.enrich(records, previous, fetch, pause, issues=issues)
                 report.update(stats, failures=stats["detail_errors"])
         else:
             indexed = listing(site, content)
@@ -229,28 +269,34 @@ def collect_site(site, today, previous, fetch=download, pause=sleep):
             start = monotonic()
             for link in links[:10]:
                 if monotonic() - start > 55:
+                    issues.append(problem(TimeoutError(), "detail", link))
                     report["failures"] += 1
                     break
                 if not robots.can_fetch(BOT, link):
+                    issues.append(problem(ValueError("수집 제한"), "detail", link))
                     report["failures"] += 1
                     continue
                 pause(delay)
                 try:
                     records.append(detail(site, link, indexed[link], fetch(link)))
-                except (OSError, ValueError, http.client.HTTPException):
+                except (OSError, ValueError, http.client.HTTPException) as exc:
+                    issues.append(problem(exc, "detail", link))
                     report["failures"] += 1
             report["read"] = len(records)
         if not records:
-            report["status"] = "empty"
+            report["status"] = "error" if report["failures"] else "empty"
         elif report["failures"]:
             report["status"] = "partial"
     except (OSError, ValueError, http.client.HTTPException) as exc:
         report["status"] = "error"
         report["error"] = type(exc).__name__
+        issues.append(problem(exc, stage, base))
+    if issues:
+        report["issues"] = issues
     return records, report
 
 
-def collect(sites, now, previous):
+def collect(sites, now, previous, *, fetch=download, pause=sleep):
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda key: collect_site(key, now.date(), previous), sites))
+        results = list(pool.map(lambda key: collect_site(key, now.date(), previous, fetch, pause), sites))
     return [x for rows, _ in results for x in rows], [info for _, info in results]

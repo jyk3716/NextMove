@@ -41,16 +41,35 @@ function focusOpportunity(id, key, prefer="all") {
   window.scrollTo(0,0);
   $(".card.active")?.scrollIntoView({block:"nearest"});
 }
+function scanError(r) {
+  const reports = r.reports || [];
+  if (!reports.some(x=>["partial","error"].includes(x.status))) return "";
+  if (reports.some(x=>x.status!=="error")) return "일부 실패";
+  return reports.every(x=>x.error==="gaierror" || x.issues?.every(i=>i.kind==="dns")) ? "DNS 오류" : "탐색 실패";
+}
+function sourceReport(x, enabled) {
+  const stages = {robots:"수집 정책",listing:"목록",detail:"원문",extract:"정보 추출"};
+  const causes = {dns:"DNS 오류",timeout:"시간 초과",network:"연결 오류",http:"HTTP",tls:"TLS 오류",
+    policy:"수집 제한",content:"본문 확인 실패"};
+  const status = {ok:"확인",partial:"일부 실패",empty:"목록 미확인",error:"실패"};
+  const issues = new Set((x.issues||[]).map(i=>
+    [i.host,stages[i.stage],causes[i.kind],i.code].filter(Boolean).join(" ")));
+  const lines = [x.label+" · "+(x.error==="gaierror" && !issues.size?"DNS 오류":status[x.status]),
+    "목록 "+x.found+"건 · 읽음 "+x.read+"건"+(x.attempted?" · 원문 "+x.details+"/"+x.attempted+"건":""),
+    ...issues];
+  if (x.lastRead && x.lastRead!==x.attempt) lines.push("마지막 수집 "+watchDate(x.lastRead));
+  if (enabled && x.retry) lines.push("재시도 예정 "+watchDate(x.retry));
+  return '<span class="watch-site '+x.status+'">'+lines.map(e).join("<br>")+'</span>';
+}
 function watchStatus() {
   const r = state.radar || {};
-  const failed = r.reports?.some(x => ["partial","error"].includes(x.status));
-  const error = failed && r.reports.every(x=>x.status==="error") ? "연결 실패" : "일부 실패";
+  const error = scanError(r);
   const label = space==="demo" ? (r.step==="public" ? "공개 발췌 재생" : "예시 체험") :
     r.enabled ? "자동 탐색 중" : "자동 탐색 꺼짐";
   return '<button type="button" class="scan-state '+(r.enabled?"on":"")+'" data-act="watchOptions">'+
-    '<i></i>'+label+(r.last ? " · 최근 "+watchDate(r.last).slice(5).replace("-","/") :
+    '<i></i>'+label+(r.last ? " · 시도 "+watchDate(r.last).slice(5).replace("-","/") :
     space==="mine" ? " · 탐색 전" : "")+
-    (failed ? '<b>'+error+'</b>' : "")+'</button>';
+    (error ? '<b>'+error+'</b>' : "")+'</button>';
 }
 function watchTools() {
   const demo = space==="demo", unread = unreadCount();
@@ -118,10 +137,8 @@ function watchOptions() {
     .map(([v,label])=>btn("watchDemo",label,"",(!r.anchor && v==="start" || r.step===v)?"primary":"outline",
       'data-step="'+v+'"'+((!r.anchor || r.step==="public") && !["start","public"].includes(v)?" disabled":""))).join("") + btn("watchTrace","Deep Agents 기록","","soft") :
     btn("watchToggle",r.enabled?"자동 탐색 중지":"자동 탐색 켜기","","soft");
-  const status = {ok:"확인",partial:"일부 실패",empty:"목록 없음",error:"연결 실패"};
-  const reports = (r.reports||[]).map(x => '<span class="watch-site '+x.status+'">'+e(x.label)+" · "+
-    (x.error==="gaierror"?"DNS 연결 실패":status[x.status])+" · 목록 "+x.read+'건'+
-    (x.attempted?' · 원문 '+x.details+'/'+x.attempted+'건':"")+'</span>').join("");
+  const reports = (r.reports||[]).map(x=>sourceReport(x,r.enabled)).join("");
+  const dns = r.reports?.some(x=>x.error==="gaierror" || x.issues?.some(i=>i.kind==="dns"));
   const options = demo ? "" : '<div class="watch-config">'+
     '<div class="watch-line">'+Object.entries(channels).map(([v,t])=>'<label><input name="site" type="checkbox" value="'+v+'" '+
       (sites.includes(v)?"checked":"")+'>'+t+'</label>').join("")+
@@ -134,7 +151,9 @@ function watchOptions() {
     (demo ? '<p>가상 공고의 추천과 변경을 확인하세요. 실제 공고 발췌는 접수 마감을 확인하는 별도 예시예요.</p>' :
     '<p>앱 실행 중 선택한 출처를 주기적으로 확인해요. 프로필은 PC에만 저장돼요.</p>')+
     '<div class="watch-line">'+controls+'</div>'+options+
-    (r.last?'<p>최근 탐색 '+e(watchDate(r.last))+' KST · 새 알림 '+r.alerts+'건</p>':"")+
+    (r.last?'<p>최근 시도 '+e(watchDate(r.last))+' KST · '+
+      (r.failed || ["탐색 실패","DNS 오류"].includes(scanError(r)) ? "이번 조회 실패" : "새 알림 "+r.alerts+"건")+'</p>':"")+
+    (dns?'<p>사이트 주소를 찾지 못했어요. 브라우저에서 해당 사이트가 열리는지 확인한 뒤 지금 탐색을 눌러 주세요. 기존 공고는 마지막 조회 기준이에요.</p>':"")+
     (reports?'<div class="watch-line">'+reports+'</div>':"")+
     '<div class="watch-line">'+btn("watchHistory","알림 이력 "+(r.history?.length||0),"history","outline small")+
     btn("profile","내 조건","sliders-horizontal","outline small")+'</div></section>',"",true);
@@ -186,7 +205,9 @@ async function watchAction(b) {
     try { await change("scan");
       if (space!=="mine" || !state.radar) return;
       const r = state.radar;
-      toast(r.reports.every(x=>x.status==="error")?"탐색 연결 실패 · 탐색 설정에서 출처를 확인하세요.":"탐색 완료 · 새 알림 "+r.alerts+"건"); } finally { b.disabled=false; b.innerHTML=html; }
+      const error = scanError(r);
+      toast(error ? error+" · 탐색 설정에서 출처별 상태를 확인하세요." : "탐색 완료 · 새 알림 "+r.alerts+"건");
+    } finally { b.disabled=false; b.innerHTML=html; }
     return;
   }
   const enabled=act==="watchToggle"?!r.enabled:!!r.enabled;
