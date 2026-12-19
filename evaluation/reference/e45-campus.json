@@ -1,0 +1,90 @@
+{
+  "experiment": "E45",
+  "at": "2026-12-19T15:19:36+09:00",
+  "mode": "web-visible-text-replay",
+  "archive": "66c6fab4244d1face6388c3bb2a74ae1729e6ceddebec8e335ddb2ff703619e0",
+  "index_zero_based": [
+    10,
+    11,
+    12,
+    13,
+    0,
+    14,
+    15,
+    16,
+    17,
+    1
+  ],
+  "scope": "한국기술교육대 일반 게시물 8건. 성인 재학생의 신규 AI·웹 개발 기회 여부. 수기 음성만 있어 재현율 산출 불가. 원문 텍스트 별도 조회, 첨부 제외.",
+  "cases": [
+    {
+      "key": "4133172b1f6bacdecad3e1c8",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=57126&mid=b10601000000",
+      "reference": "no",
+      "reason": "학부 졸업 요건 시험",
+      "sha256": "f35ee0992364cbc1fbd6ac7d275ede4317150b438b745fdcb59436860ff95266",
+      "decision": "SILENT"
+    },
+    {
+      "key": "e33d5f2a0f7afd7c7528645d",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=57023&mid=b10601000000",
+      "reference": "no",
+      "reason": "결과 공지",
+      "sha256": "cf2298b7a2aa73ec5861ef08fe7d11b06b85cedbb71efe5b2f551a1a1aadff89",
+      "decision": "SILENT"
+    },
+    {
+      "key": "8d27ce62124cfda55abb6463",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=56976&mid=b10601000000",
+      "reference": "no",
+      "reason": "11월 행사 종료",
+      "sha256": "18146124d2b8da94e5e7a1c737f1515ffe4e952306e45952ea8283a56a7741bc",
+      "decision": "SILENT"
+    },
+    {
+      "key": "8bda9ae767ccd3a7e1998f44",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=56867&mid=b10601000000",
+      "reference": "no",
+      "reason": "11월 신청 종료",
+      "sha256": "a31749725fb5767f8cd63e063a7d26433398bd8c3fcdde77a36dcafc6a545bfb",
+      "decision": "DEFER"
+    },
+    {
+      "key": "c5dbc536e5bd773be649cee0",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=56827&mid=b10601000000",
+      "reference": "no",
+      "reason": "11월 특강 종료",
+      "sha256": "1d8034b0bee5fb30772317be2a3360aa31476a47365b233ee9238bc43e136dbe",
+      "decision": "DEFER"
+    },
+    {
+      "key": "c9bcd2d92d9ae189c1f44614",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=56712&mid=b10601000000",
+      "reference": "no",
+      "reason": "팀 편성 교육 종료",
+      "sha256": "d2061bc6cf2127857bda486a1f1b6514154e02c501f3c3364ae3759c57bffe08",
+      "decision": "SILENT"
+    },
+    {
+      "key": "9c3ce531b628a4a060ae39c6",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=56680&mid=b10601000000",
+      "reference": "no",
+      "reason": "10월 신청 종료",
+      "sha256": "9b7a115ec1732a38578324f14ce47ccbe2d2342a892b68a02c742b2c44a7b296",
+      "decision": "SILENT"
+    },
+    {
+      "key": "54c4096fc0dc449baec760ff",
+      "url": "https://www.koreatech.ac.kr/board.es?act=view&bid=0105&list_no=56646&mid=b10601000000",
+      "reference": "no",
+      "reason": "11월 행사 종료",
+      "sha256": "8eef2e029dc85277aac5a5adcbeed6615e1a34f0819c37b8dac5ca6401d2f4a1",
+      "decision": "SILENT"
+    }
+  ],
+  "counts": {
+    "SILENT": 6,
+    "DEFER": 2
+  },
+  "repeat": 0
+}

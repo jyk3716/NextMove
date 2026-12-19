@@ -10,7 +10,9 @@ NextMove는 공개 모집 공고를 주기적으로 찾아 원문을 확인하�
 
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
-**실행 기록 6건** · [마감 변경부터 일정 거절까지](docs/EXECUTION.md) · [가상 공고 실측 JSON](evaluation/reference/e27-demo.json)
+**자동 탐색 실측** · [제안과 승인 비교](docs/EXECUTION.md) · [예약 탐색 3회 × 두 설정](evaluation/reference/e43-demo.json) · [개별 검토 기록 6건](evaluation/reference/e27-demo.json)
+
+[Windows 직접 조회](docs/EVALUATION.md#autonomy-045)에서 6개 출처의 고유 공고 80건을 찾았습니다. 2건을 추천하고 42건은 추가 확인을 기다리며 36건은 알림에서 제외했습니다. 반복 알림은 0건입니다. 2개 출처에서 일부 조회가 실패했습니다. 수정 후 같은 저장 응답에서 84건을 확인했습니다. 신규 해외 공고 6건의 첫 평가에서는 지원 가능한 3건 중 1건을 찾아냈습니다. 전체 수집량과 적격 공고를 찾은 비율은 따로 평가합니다.
 
 **프로젝트 문서** · [개발 인수인계](docs/HANDOFF.md) · [진행 상황](docs/PROGRESS.md) · [사용 가이드](docs/SERVICE.md) · [설계와 권한](docs/ARCHITECTURE.md) · [평가 결과](docs/EVALUATION.md) · [개발·배포 원칙](docs/CONTRIBUTING.md)
 
@@ -42,7 +44,7 @@ NextMove는 공개 모집 공고를 주기적으로 찾아 원문을 확인하�
 
 ## 3분 안에 체험하기
 
-[2분 4초 시연 순서](docs/DEMO.md) · [실행 기록 6건](docs/EXECUTION.md) · [공개 웹 재조회와 확인 범위](docs/EVALUATION.md#delivery-034)
+[2분 30초 시연 순서](docs/DEMO.md) · [자동 탐색과 개별 검토](docs/EXECUTION.md) · [공개 웹 재조회와 확인 범위](docs/EVALUATION.md#delivery-034)
 
 Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`를 실행하세요. 기본 모드는 추가 패키지나 모델 없이 동작합니다. 다른 운영체제에서는 `python -S -m service.app`을 실행하고 터미널에 표시된 로컬 주소를 여세요.
 
@@ -182,7 +184,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | [v0.7.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.7.2) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | [v0.8.0 후보](CHANGELOG.md) · [최근 발행 v0.7.2](https://github.com/jyk3716/NextMove/releases/tag/v0.7.2) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
