@@ -11,7 +11,7 @@ from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired
 from service import (
     agent,
     clarify,
-    condition_evidence,
+    citations,
     evidence_search,
     review_guard,
     structured_review,
@@ -197,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ensure(agent.available(), "로컬 Qwen3 연결을 확인하세요.")
                     try:
-                        result = condition_evidence.search(source)
+                        result = citations.search(source)
                     except (
                         ValueError,
                         TypeError,
@@ -316,7 +316,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.5.1 · E21 평가 엔진 0.4.9 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.5.2 · E21 평가 엔진 0.4.9 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     if not args.no_browser:
