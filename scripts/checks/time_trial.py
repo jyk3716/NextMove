@@ -1,5 +1,4 @@
-"""E45. Paired reading task on synthetic notices, offline, no stored answers."""
-import json
+"""CLI for E46. Keep task() and measure() only for reproducing the E45 pilot."""
 from datetime import timedelta
 from pathlib import Path
 from random import SystemRandom
@@ -53,5 +52,5 @@ def measure(read=input, clock=perf_counter, rng=None):
 
 
 if __name__ == "__main__":
-    print(json.dumps(measure(), ensure_ascii=False, indent=2))
-    print("두 과제가 모두 맞을 때만 읽기 시간을 비교하세요. 검색·설치·모델 실행 시간은 포함하지 않습니다.")
+    from scripts.checks.review_trial import main
+    raise SystemExit(main())
