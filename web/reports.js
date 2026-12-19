@@ -4,6 +4,7 @@ let reportCache = [],
   reportIndex = 0,
   reportSeq = 0;
 const reportLabels = (d) =>
+  d.experiment === "E26" ? (d.mode === "live" ? "복합 조건 실측 · "+d.model : "복합 조건 검사") :
   d.experiment === "E25" ? "인용 검증 재생" :
   d.experiment === "E22" ? (d.mode === "offline" ? "자격 회귀 검사" : "자격 인용 재생") :
   d.experiment === "E23" ? "모델 실측 · "+d.model :
@@ -670,6 +671,71 @@ function conditionsView(d) {
     conditionDetails(d,measured);
 }
 
+function generalizationView(d) {
+  const live = d.mode === "live", rows = d.rows, s = d.summary;
+  const digests = new Map([
+    ["qwen3:4b","359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"],
+    ["qwen3.5:4b","d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"]
+  ]);
+  if (d.experiment !== "E26" || d.version !== "0.5.3" || d.engine_version !== "0.5.2" ||
+      d.engine_sha256 !== "f4964101019024d9cc0fa3b28600f2f991328cef8eb7112d4307f53ea70e2298" ||
+      d.engine_commit !== "f949481191d42d80cda95f42b6d25f1308c468b2" ||
+      d.dataset_version !== "1.2.0" || d.dataset_sha256 !== "11e59af4149f780ba3901a033cd39faa90853e75e83f056b453704dcd3a30d5b" ||
+      d.requests_sha256 !== "11ed73a7c942aa829de2ce7f4ac1ec3bba1b8433f24187e8e88a0e8fc4edd6a5" ||
+      d.complete !== true || d.calls !== (live ? 20 : 0) || d.limit !== d.calls ||
+      (live ? !digests.has(d.model) || digests.get(d.model) !== d.digest :
+        d.mode !== "offline" || d.model !== null || d.digest !== null) ||
+      rows.length !== 20 || rows.some((r,i)=>r.id !== "C"+String(i+1).padStart(2,"0") ||
+        !r.source.includes(r.qualifier) || (live && (!Array.isArray(r.candidates) || !r.timing))) ||
+      s.targets !== 27 || rows.reduce((n,r)=>n+Object.keys(r.anchors).length,0)!==27) throw Error();
+  const count = fn => rows.reduce((n,r)=>n+fn(r),0);
+  const score = (label,k) => {
+    const x=s[k];
+    for (const m of ["matched","missing","extra"]) {
+      if (count(r=>r[k][m].length)!==x[m]) throw Error();
+    }
+    if (x.matched+x.missing!==27 || x.exact!==count(r=>Number(r[k].exact))) throw Error();
+    let coverage = "—";
+    if (k==="rule" || k==="model") {
+      const spans=rows.flatMap(r=>r[k].matched.map(topic=>({
+        anchor:r[k+"_hits"][topic].includes(r.anchors[topic]),
+        qualifier:r[k+"_hits"][topic].includes(r.qualifier)
+      })));
+      if (x.anchor!==spans.filter(v=>v.anchor).length ||
+          x.both!==spans.filter(v=>v.anchor && v.qualifier).length) throw Error();
+      coverage=x.anchor+" / "+x.both;
+    }
+    return [label,x.matched+"/27",x.missing,x.extra,x.exact+"/20",coverage];
+  };
+  const scores=[score("규칙","rule")];
+  let more="";
+  if (live) {
+    scores.push(score("모델 제안","proposed"),score("인용 채택","model"),score("규칙과 채택의 합집합","combined"));
+    for (const k of ["new_matches","new_extra","lost"]) {
+      if (s[k]!==count(r=>r[k].length)) throw Error();
+    }
+    const timing=[["요청 대기","request_ms"],["로딩","load_ms"],["입력 처리","prompt_eval_ms"],
+      ["생성","eval_ms"],["인용 검사와 채점","verify_ms"]].map(([label,key])=>{
+        const values=rows.map(r=>r.timing[key]).filter(Number.isFinite).sort((a,b)=>a-b);
+        if (!values.length) return [label,"0/20","미측정","미측정"];
+        const total=values.reduce((a,b)=>a+b,0), mid=values.length/2;
+        const med=(values[Math.floor(mid)]+values[Math.ceil(mid)-1])/2;
+        return [label,values.length+"/20",(total/1000).toFixed(3)+"초",med.toFixed(2)+"ms"];
+      });
+    more="<h3>규칙에 더한 결과</h3><p>추가 적중 "+s.new_matches+"개 · 추가 오탐 "+s.new_extra+
+      "개 · 제안 후 미채택 정답 범주 "+s.lost+"개</p>"+rTable(["단계","측정","합계","중앙값"],timing);
+  }
+  const wrong=rows.filter(r=>r.policy.action!==r.expected);
+  const fp=wrong.filter(r=>r.policy.action==="RECOMMEND").map(r=>r.id);
+  if (s.policy.correct!==20-wrong.length || fp.join()!==s.policy.false_recommend.join()) throw Error();
+  return '<section class="panel rBlock"><h2>복합 자격과 예외 조건 검사</h2><p>엔진 v0.5.2 · 데이터셋 v1.2.0 · '+
+    (live ? e(d.model)+" 실측 20회" : "규칙만 검사 · 모델 호출 0회")+"</p>"+
+    rTable(["방식","적중","누락","오탐","집합 일치","기준 구절 / 한정 구절도 포함"],scores)+
+    "<p>마지막 열은 적중한 범주의 같은 인용에서 구절을 찾은 횟수입니다. 대안이나 예외를 올바르게 해석했는지는 원문과 함께 확인하세요.</p>"+
+    more+"<h3>가상 재학생 정책</h3><p>일치 "+s.policy.correct+"/20 · 오추천 "+e(fp.join(", ")||"없음")+
+    " · 모델 후보는 정책에 반영하지 않습니다.</p></section>"+conditionDetails(d,live);
+}
+
 function conditionDetails(d,live) {
   const names = new Map(Object.entries({schedule:"일정", career:"경력·취업", course:"수업 이수",
     experience:"기술 경험", proof:"증빙", school_scope:"소속 학교", residence:"거주지", repeat:"재참여"}));
@@ -686,10 +752,12 @@ function conditionDetails(d,live) {
     const checks=Object.entries(r.policy.checks).map(([k,v])=>e(labels.get(k)||k)+" · "+e(v)).join("<br>");
     const model=live ? "<b>모델 후보와 검사 결과</b>"+
       (r.candidates.map((a,i)=>"<p>"+title(a.topic)+" · "+
-        (r.old_verdicts ? (reasons.get(r.old_verdicts[i])||"미분류")+" → " : "")+(reasons.get(a.status)||"미분류")+" · "+e(a.quote)+"</p>").join("")||"<p>후보 없음</p>")+
+        (r.old_verdicts ? (reasons.get(r.old_verdicts[i])||"미분류")+" → " : "")+(reasons.get(a.status)||"미분류")+" · "+e(a.quote)+(a.span && a.span!==a.quote ? " → "+e(a.span) : "")+"</p>").join("")||"<p>후보 없음</p>")+
       (r.timing ? "<p>요청 대기 "+sec(r.timing.request_ms)+"</p>" : "") : "";
     const details="<details><summary>"+e(r.title)+"</summary><p>"+e(r.site)+"</p><p>"+
       e(r.source).replaceAll("\n","<br>")+"</p><b>기준 구절</b>"+quotes(r.anchors)+"<p>"+e(r.note || "")+
+      (d.experiment==="E26" ? "</p><p>"+e(r.logic)+" · 한정 구절 ‘"+e(r.qualifier)+"’"+
+        (live ? "</p><b>모델 채택 원문</b>"+quotes(r.model_hits)+"<p>제안 후 미채택 정답 범주 · "+list(r.lost) : "") : "")+
       "</p><b>규칙 발췌</b>"+quotes(r.rule_hits)+model+"<b>정책 대조</b>"+
       "<p>"+checks+"</p></details>";
     const judged=live ? r.combined : r.rule;
@@ -757,7 +825,7 @@ function citationView(d) {
 function drawReports(area) {
   const current = reportCache[reportIndex],
     d = current.data;
-  const content = d.experiment === "E25" ? citationView(d) : ["E22","E23"].includes(d.experiment) ? conditionsView(d) : d.experiment === "E21" ? holdoutView(d) : d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
+  const content = d.experiment === "E26" ? generalizationView(d) : d.experiment === "E25" ? citationView(d) : ["E22","E23"].includes(d.experiment) ? conditionsView(d) : d.experiment === "E21" ? holdoutView(d) : d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
   area.innerHTML =
     '<div class="reports"><div class="rBar"><select aria-label="평가 기록" id="reportSelect">' +
     reportCache
@@ -844,7 +912,8 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (d.experiment === "E25") citationView(d);
+      if (d.experiment === "E26") generalizationView(d);
+      else if (d.experiment === "E25") citationView(d);
       else if (["E22","E23"].includes(d.experiment)) conditionsView(d);
       else if (d.experiment === "E21") holdoutView(d);
       else if (d.experiment === "E20") evidenceView(d);
@@ -875,7 +944,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 CITATIONS, CONDITIONS, HOLDOUT, EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 GENERALIZATION, CITATIONS, CONDITIONS, HOLDOUT, EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });
