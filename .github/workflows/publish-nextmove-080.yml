@@ -1,0 +1,81 @@
+name: Publish NextMove v0.8.0
+on:
+  push:
+    branches: ['release/v0.8.0-b913ff8']
+permissions:
+  contents: write
+concurrency: nextmove-release-080
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check private repository, fixed commit, previous release and Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, subprocess
+
+          def api(path="", **params):
+              command = ["gh", "api", "repos/jyk3716/NextMove" + path]
+              payload = None
+              if params:
+                  command += ["-X", "POST", "--input", "-"]
+                  payload = json.dumps(params).encode()
+              return json.loads(subprocess.check_output(command, input=payload))
+
+          def require(value, note):
+              if not value:
+                  raise RuntimeError(note)
+
+          tag = "v0.8.0"
+          commit = "b913ff8ff0a07dc45ea29f4b7a0b7dd95bbf753d"
+          title = "NextMove v0.8.0 · 자동 탐색 판단 이력과 승인 보호"
+          body = "## 개발 배경\n자동 탐색이 같은 공고를 다시 읽거나 마감이 바뀌었을 때, 모델이 무엇을 제안했고 어떤 근거로 기존 일정을 유지하거나 취소했는지 확인할 수 있도록 했습니다.\n\n## 주요 변경 사항\n- 알림별로 Deep Agents의 도구 호출, 모델 제안, 정책 판단과 당시 승인 상태를 기록합니다.\n- 사용자가 거절하거나 숨긴 뒤 도착한 응답과 변경 전 일정의 승인을 차단합니다.\n- 대구대 공지의 첨부파일 목록과 본문을 구분하고 한국기술교육대의 일반 게시물도 함께 조회합니다. 해외 대회의 참가 자격과 상금 예시, 참가 등록과 작품 제출 기한을 구분합니다.\n- 가상 공고 24건으로 원문과 요약을 읽을 때의 정답률과 검토 시간을 비교할 수 있습니다.\n\n## 검증 결과\n- 6개 출처에서 고유 공고 80건을 확인했습니다. 추천 2건, 확인 필요 42건, 제외 36건이었고 중복 알림은 없었습니다. 수정 후 같은 응답을 재생한 결과는 84건입니다.\n- 자동 검토를 켜고 끈 두 조건 모두 최초 추천 1건, 반복 알림 0건, 마감 변경 1건이었습니다. 마감 변경 시 이전 승인을 무효화했습니다.\n- 참여자 1명이 가상 공고 3건씩을 검토한 시간의 중앙값은 원문 45.4초에서 요약 14.4초로 68.4% 줄었습니다. 두 방식 모두 4회 전부 정답이었고, 4회 합계는 176.3초에서 93.4초로 47.0% 줄었습니다.\n- 태그 대상과 동일한 파일의 깨끗한 사본에서 자동 테스트 332개와 별도 마감 검사 3건, 오프라인 회귀 검사 6종을 통과했습니다. 기본 서버의 HTTP 200 응답을 확인했습니다.\n\n## 알려진 한계\n2개 출처에서 일부 조회가 실패했습니다. 해외 표본 6건 중 적격 3건은 첫 평가에서 1건, 수정 후 같은 자료에서 2건을 추천했습니다. 검토 시간은 1인 가상 과제 결과로 탐색과 추론 시간을 제외했습니다. 정답률은 참여자의 응답을 채점한 수치입니다.\n\n## 실행 방법\nWindows에서 `START_BASIC.cmd`를 실행하고 예시 체험 → 기회 보드 → 탐색 체험 → Deep Agents 기록을 여세요. 예시 재생에는 모델이 필요 없습니다. 실제 탐색은 웹에 접속하며 새 모델 검토에는 로컬 Ollama와 `qwen3:4b`가 필요합니다. 검토 시간은 `python -B -S -m scripts.checks.time_trial`로 측정합니다.\n\n## 관련 기록\n[자동 탐색 E42~E45](https://github.com/jyk3716/NextMove/blob/v0.8.0/docs/EVALUATION.md#autonomy-045) · [검토 시간 E46](https://github.com/jyk3716/NextMove/blob/v0.8.0/docs/EVALUATION.md#trial-046) · [실험 일지](https://github.com/jyk3716/NextMove/blob/v0.8.0/docs/DEVELOPMENT_LOG.md) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/main/CHANGELOG.md) · [v0.7.2와 비교](https://github.com/jyk3716/NextMove/compare/v0.7.2...v0.8.0)"
+          require(api()["private"], "not private")
+          latest = api("/releases/latest")
+          require(latest["tag_name"] == "v0.4.3", "Latest differs from previous verification")
+          require(api("/branches/main")["commit"]["sha"] == commit, "main changed")
+          require(api("/git/commits/" + commit)["tree"]["sha"] == "c3bdde7ee943426447e30becb13af842b971cbf7", "untested tree")
+          previous = api("/releases/tags/v0.7.2")
+          require(previous["prerelease"] and not previous["draft"], "previous release type")
+          require([line for line in previous["body"].splitlines() if line.startswith("## ")] == [line for line in body.splitlines() if line.startswith("## ")], "release headings differ")
+          prev = api("/git/ref/tags/v0.7.2")["object"]
+          require(prev["type"] == "tag" and api("/git/tags/" + prev["sha"])["object"]["sha"] == "5c0b8f8fd545b90a304a1dc1ec1cc795f02064be", "previous annotated tag")
+          require(api("/compare/v0.7.2..." + commit)["status"] == "ahead", "not a successor")
+          print("Before: private, Latest", latest["tag_name"], "previous release", previous["name"], flush=True)
+
+          def check_tag(obj):
+              require(obj["type"] == "tag", "not annotated")
+              t = api("/git/tags/" + obj["sha"])
+              require(t["tag"] == tag and t["object"]["type"] == "commit" and t["object"]["sha"] == commit, "wrong target")
+
+          def check_release(r):
+              require(r["tag_name"] == tag and r["prerelease"] and not r["draft"] and r["name"] == title, "release metadata")
+              require(r["body"].replace("\r\n", "\n").strip() == body, "release description")
+
+          ref = "refs/tags/" + tag
+          existing = {t["ref"]:t["object"] for t in api("/git/matching-refs/tags/" + tag)}
+          published = [r for r in api("/releases?per_page=100") if r["tag_name"] == tag]
+          require(len(published) <= 1, "duplicate release")
+          if published:
+              check_release(published[0])
+              require(ref in existing, "release without tag")
+          if ref in existing:
+              check_tag(existing[ref])
+          else:
+              annotation = api("/git/tags", tag=tag, message="NextMove " + tag, object=commit, type="commit")
+              api("/git/refs", ref=ref, sha=annotation["sha"])
+          obj = api("/git/ref/tags/" + tag)["object"]
+          check_tag(obj)
+          if not published:
+              api("/releases", tag_name=tag, target_commitish=commit, name=title, body=body, draft=False, prerelease=True, make_latest="false")
+          r = api("/releases/tags/" + tag)
+          check_release(r)
+          check_tag(api("/git/ref/tags/" + tag)["object"])
+          require(api()["private"], "privacy changed")
+          after = api("/releases/latest")
+          require((latest["id"], latest["tag_name"]) == (after["id"], after["tag_name"]), "Latest changed")
+          print("Verified: private, Latest", after["tag_name"], "annotated", obj["sha"], "commit", commit, "Pre-release", r["html_url"])
