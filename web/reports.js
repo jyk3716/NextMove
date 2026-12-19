@@ -624,21 +624,25 @@ function holdoutView(d) {
     "<h3>가상 프로필로 본 정책</h3><p>행동 일치 "+e(p.matches)+"/20 · 오추천 "+e(p.false_positive.length)+
     "/16 · 추천 누락 "+e(p.missed.length)+"/4</p><p>마감 전과 관심 일치를 가정한 별도 검사입니다. 근거 후보는 정책에 반영하지 않습니다.</p></section>";
   const quotes = obj => Object.entries(obj).map(([k,q])=>"<p>"+title(k)+" · "+e(q)+"</p>").join("") || "<p>없음</p>";
+  const labels = new Map(Object.entries({study_options:"학적",school_only:"소속 대학",
+    adult_only:"성인 요건",citizen_only:"국민 요건",age_range:"연령 범위",other_unknown:"추가 자격",
+    undergraduate:"재학생",no_training_restriction:"수강 제한 없음",attendance:"참석 일정"}));
   const rows=d.rows.map(r=>{
+    const checks=Object.entries(r.policy.checks).map(([k,v])=>e(labels.get(k)||k)+" · "+e(v)).join("<br>");
     const model=live ? "<b>모델 후보와 검사 결과</b>"+
       (r.candidates.map(a=>"<p>"+title(a.topic)+" · "+(reasons.get(a.status)||"미분류")+" · "+e(a.quote)+"</p>").join("")||"<p>후보 없음</p>")+
       "<p>요청 대기 "+sec(r.timing.request_ms)+"</p>" : "";
     const details="<details><summary>"+e(r.title)+"</summary><p>"+e(r.site)+"</p><p>"+
       e(r.source).replaceAll("\n","<br>")+"</p><b>기준 구절</b>"+quotes(r.anchors)+"<p>"+e(r.note)+
       "</p><b>규칙 발췌</b>"+quotes(r.rule_hits)+model+"<b>정책 대조</b>"+
-      "<p>"+e(JSON.stringify(r.policy.checks))+"</p></details>";
+      "<p>"+checks+"</p></details>";
     const judged=live ? r.combined : r.rule;
     return [e(r.id),details,list(Object.keys(r.anchors)),list(Object.keys(r.rule_hits)),
       live ? list(Object.keys(r.model_hits)) : "미실측",list(judged.missing),list(judged.extra),
       resultTag(r.policy.action,r.policy.action===r.expected)+" / "+e(r.expected)];
   });
   const basis=live ? "합집합" : "규칙";
-  return head+'<section class="panel rBlock"><h2>공고별 확인 조건</h2><p>제목을 선택하면 발췌 원문과 판단 근거를 볼 수 있어요.</p>'+
+  return head+'<section class="panel rBlock holdout"><h2>공고별 확인 조건</h2><p>제목을 선택하면 발췌 원문과 판단 근거를 볼 수 있어요.</p>'+
     rTable(["공고","원문과 근거","기준","규칙","모델 채택",basis+" 누락",basis+" 추가","정책 / 기대"],rows)+"</section>";
 }
 

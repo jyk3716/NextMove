@@ -1513,3 +1513,19 @@ legend {
 .answerRow select { min-width: 0; max-width: 100%; }
 #sourceHits:not(:empty) { margin: 12px 0; padding: 14px; border-radius: 10px; background: #f6f5ff; color: #474675; font-size: 14px; overflow-wrap: anywhere; }
 .formbody details pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+.holdout .rScroll td {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.holdout details[open] { text-align: left; }
+.holdout details summary { cursor: pointer; }
+.holdout details p { white-space: normal; }
+@media (min-width: 641px) {
+  .holdout .rScroll td { vertical-align: top; min-width: 5rem; }
+  .holdout .rScroll td:first-child { min-width: 3.8rem; white-space: nowrap; }
+  .holdout .rScroll td:nth-child(2) { width: 30%; min-width: 15rem; }
+  .holdout .rScroll td:last-child { min-width: 9rem; }
+}

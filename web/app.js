@@ -311,7 +311,7 @@ function render() {
     nav[page][1] +
     "</h1><p>" +
     (page === "reports"
-      ? "가상 공고 실험 · "
+      ? "공고 평가 · "
       : space === "demo"
         ? "체험용 가상 공고 · "
         : "내 공고 · ") +
