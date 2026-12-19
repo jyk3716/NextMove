@@ -389,6 +389,36 @@ def _student_deadline(main, rules):
     return (local + timedelta(hours=15)).strftime("%Y-%m-%dT%H:%M"), proof
 
 
+def _registration_day(main, rules, adult_students):
+    """Keep the organizer's local calendar date. Do not infer midnight or a UTC offset."""
+    if adult_students:
+        matches = set(re.findall(r"Deadline:\s*([A-Z][a-z]{2}) (\d{1,2}), (20\d\d) @ "
+                                 r"(?:1[0-2]|0?[1-9]):[0-5]\d[ap]m IST\b", main))
+        if len(matches) != 1 or re.search(r"registration (?:period|open|ends|closes|deadline)", main, re.I):
+            return
+        month, day, year = matches.pop()
+        long = "January February March April May June July August September October November December".split()
+        mm = [name[:3] for name in long].index(month) + 1
+        closing = f"{long[mm-1]} {int(day)}, {year}"
+        if (f"submission window ending {closing}" not in rules or closing not in main
+                or "Participants may enter individually" not in rules):
+            return
+        return date(int(year), mm, int(day)), "제출 마감 " + closing + " · IST 시간대 확인 필요"
+    registrations = re.findall(r"Now to ([A-Z][a-z]{2}) (\d{1,2}): Registration open\b", main)
+    kickoff = re.findall(r"Kickoff: ([A-Z][a-z]+) (\d{1,2}), (20\d\d), [0-9:]+ [AP]M ET\b", rules)
+    if (len(registrations) != 1 or main.count(": Registration open") != 1 or len(kickoff) != 1
+            or "Schedule (all times ET)" not in main
+            or "Open to current students" not in rules or "undergraduate" not in rules
+            or "worldwide" not in rules or not re.search(r"Teams of 1 to \d+ participants", rules)
+            or "Submission deadline:" not in rules):
+        return
+    name, dd, yyyy = kickoff[0]
+    if registrations[0] != (name[:3], dd):
+        return
+    mm = "January February March April May June July August September October November December".split().index(name)+1
+    return date(int(yyyy), mm, int(dd)), f"참가 등록 {name} {dd}, {yyyy} ET · 작품 제출일과 별도"
+
+
 def _devpost(text, lines):
     if text.count("[Devpost eligibility]") != 1:
         return
@@ -403,24 +433,32 @@ def _devpost(text, lines):
     normalized = " ".join(rules.split())
     adult = "Above legal age of majority in country of residence "
     worldwide = "All countries/territories, excluding standard exceptions"
-    student = scope == ("Ages 13+ only Students only Companies/professional organizations excluded from participation " + worldwide)
+    student_scope = "Students only Companies/professional organizations excluded from participation " + worldwide
+    adult_students = scope == adult + student_scope
+    student = adult_students or scope == "Ages 13+ only " + student_scope
+    constraints = re.sub(r"(?:assuming|assumes) a team of \d+", "", text, flags=re.I)
     if (re.search(r"Korea|대한민국|\bROK\b", (scope + " " + normalized).replace("North Korea", "")
                   .replace("Korea Democratic People's Republic of", ""), re.I)
             or (not student and re.search(r"students only", text, re.I))
             or re.search(r"invite.only|in.person attendance|teams? must (?:have|include|consist|be made)|"
                          r"(?<!one )teams? only|teams? of [2-9]|mandatory (?:team|training)|"
                          r"registration (?:ends|deadline|closes)|applications? (?:end|close)|"
-                         r"residents? (?:of [^.]{1,40} )?only|must (?:reside|be a resident|be enrolled)", text, re.I)):
+                         r"residents? (?:of [^.]{1,40} )?only|must (?:reside|be a resident|be enrolled)", constraints, re.I)):
         return
-    if student:
+    day = None
+    if student and not deadline:
+        day = _registration_day(main, normalized, adult_students)
+    if student and not day:
         if (not re.search(r"undergraduate|college students", rules, re.I)
                 or not re.search(r"may compete individually|compete solo|teams of 1 to", rules, re.I)):
             return
-    elif ((scope != adult + worldwide and not scope.startswith(adult + "Specific countries/territories excluded"))
+    elif not student and ((scope != adult + worldwide and not scope.startswith(adult + "Specific countries/territories excluded"))
           or not re.search(r"Hackathon IS open to: [*• ]*Individuals who are at least the age of majority where they reside as of the time of entry [(\"“]", normalized)
           or "on an individual basis" not in normalized or "Hackathon IS NOT open to:" not in normalized):
         return
-    if deadline:
+    if day:
+        deadline, proof = "", day[1]
+    elif deadline:
         proof = next(l[:140] for l in lines if "Deadline:" in l)
     elif student and "Deadline:" not in main and (window := _student_deadline(main, rules)):
         deadline, proof = window
@@ -435,8 +473,14 @@ def _devpost(text, lines):
     if not topics:
         return
     eligibility = dict(study_options="student,expected") if student else dict(adult_only="required")
-    return dict(proof=proof + " → " + deadline + " KST",
-                eligibility=["온라인 공개 · 13세 이상 학생 개인 참가 가능" if student else "온라인 공개 · 성인 개인 참가 가능",
+    if adult_students:
+        eligibility["adult_only"] = "required"
+    scope_label = "성인 학생" if adult_students else "13세 이상 학생" if student else "성인"
+    window = dict(condition="international_student", until=day[0].isoformat()) if day else {}
+    if day and not adult_students:
+        window["zone"] = "ET"
+    return dict(**window, proof=proof if day else proof + " → " + deadline + " KST",
+                eligibility=["온라인 공개 · " + scope_label + " 개인 참가 가능",
                              "거주지 및 주최 기관 관계자 제외 규정 확인 필요"],
                 restrictions=signature(normalized), activity=[],
                 terms=dict(deadline=deadline, **eligibility, topics=topics,
@@ -497,6 +541,9 @@ def inspect(row, original):
 def day_decision(card, profile, now, *, domestic_campus=False):
     """Recommend preparation during a dated window. Never manufacture a timed deadline."""
     day = now.date().isoformat()
+    if card.get("zone") == "ET" and now.month in (12, 1, 2):
+        # US Eastern standard time is 14 hours behind the board's KST clock in winter.
+        day = (now - timedelta(hours=14)).date().isoformat()
     if day > card["until"]:
         return "SILENT", "접수 기간이 끝났어요."
     if day == card["until"]:
@@ -505,6 +552,10 @@ def day_decision(card, profile, now, *, domestic_campus=False):
         return "SILENT", "접수 시작 전이에요."
     if not set(profile["goals"]).intersection(card["fields"]["topics"]):
         return "SILENT", "관심 분야가 달라요."
+    if card["condition"] == "international_student":
+        if profile.get("education") != "student" or profile.get("adult") != "yes":
+            return "DEFER", "학적과 나이 조건을 원문에서 확인하세요."
+        return "RECOMMEND", "재학생 개인 참가가 가능해요. " + card["proof"] + ". 정확한 마감 시각은 원문을 확인하세요."
     if card["condition"] == "domestic_student":
         if card.get("answer") == "no":
             return "SILENT", "국내 대학 재학·휴학 조건이 맞지 않아요."
