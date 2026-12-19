@@ -76,7 +76,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 ### 보류 사유와 원문 근거 확인하기
 
-[보류 공고 5건 검사](docs/EVALUATION.md#clarify-049)에서 규칙으로 사전에 정한 8개 범주를 모두 찾았습니다. 가상 답변 15건에서 보류·제외·추천과 승인 대기가 예상대로 동작했습니다. 질문을 설계할 때 본 표본입니다. Qwen3의 추가 효과는 아직 측정하지 않았습니다.
+[보류 공고 5건 검사](docs/EVALUATION.md#clarify-049)에서 규칙으로 사전에 정한 8개 범주를 모두 찾았습니다. 가상 답변 15건에서 보류·제외·추천과 승인 대기가 예상대로 동작했습니다. [로컬 Qwen3 실측](docs/EVALUATION.md#clarify-049-results)에서는 인용 검사를 통과한 근거가 8개 범주 중 1개를 뒷받침했습니다. 5회 요청에 총 37.77초가 걸렸습니다. 규칙 설계에 사용한 표본이라 규칙이 놓친 조건을 AI가 보완할 수 있는지는 새 공고에서 확인해야 합니다.
 
 [scripts/CHECK_049.cmd](scripts/CHECK_049.cmd)는 모델 없이 검사합니다. [scripts/VERIFY_049.cmd](scripts/VERIFY_049.cmd)는 로컬 모델을 최대 5회 호출합니다. **평가 결과 → JSON 열기**에서 `evaluation/results`의 완료된 `EVIDENCE_CHECK_*.json`과 `EVIDENCE_날짜_시각_식별자.json`을 각각 열 수 있습니다.
 
