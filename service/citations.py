@@ -20,6 +20,11 @@ def fold(text):
     return "".join(text.translate(DOUBLE_QUOTES).split())
 
 
+INSTRUCTIONS = {
+    fold(sentence) for sentence in re.split(r"\n|(?<=[.!?])\s+", evidence_search.PROMPT)
+}
+
+
 def locate(source, quote):
     """Require a single match across all lines, including overlapping occurrences."""
     needle = fold(quote)
@@ -76,9 +81,9 @@ def assess(source, sections, candidate):
     topic, quote, status = (candidate[k] for k in ("topic", "quote", "status"))
     if status == "invalid":
         return None, "none", status
-    if len(quote.splitlines()) != 1 or len(quote) > 180:
+    if quote.splitlines() != [quote] or len(quote) > 180:
         return None, "none", "invalid"
-    if quote.strip() in evidence_search.PROMPT.splitlines():
+    if fold(quote) in INSTRUCTIONS:
         return None, "none", "instruction"
     span, method = (quote, "exact") if quote in source else locate(source, quote)
     if span is None:

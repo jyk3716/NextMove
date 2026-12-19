@@ -85,6 +85,13 @@ class Citations(unittest.TestCase):
             check(directive, ("school_scope", directive))["rejected"], ["instruction"]
         )
 
+    def test_partial_prompt_line(self):
+        prompt = "신청 기간은 참여 일정이 아니다."
+        self.assertEqual(
+            check(prompt, ("schedule", prompt.replace(" ", "")))["rejected"],
+            ["instruction"],
+        )
+
     def test_open_or_restricted(self):
         for s, q in [
             ("전국 대학(원)생 및 휴학생", "대학(원)생 및 휴학생"),
