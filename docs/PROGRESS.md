@@ -2,6 +2,12 @@
 
 [개발 인수인계](HANDOFF.md) · [작업 지침](../AGENTS.md) · [검증과 배포 절차](CONTRIBUTING.md) · [실험 일지](DEVELOPMENT_LOG.md) · [평가 결과](EVALUATION.md)
 
+## 통합 기회 보드 · 2026-12-19 KST
+
+- 비공개 main `cbf1f52` 기준으로 [공개 URL 초안과 중복 검사](https://github.com/jyk3716/NextMove/commit/9cf0d3f9720f47bbecb786b9aba27b50169aaf2b)와 [추천 우선 화면](https://github.com/jyk3716/NextMove/commit/b7957dd0e3cdc8ab4261e1b37019fc6f53223507)을 구현했다. 로컬 `98c6dac`과 `bab3af1`의 최종 서비스 변경을 원격에 하나로 반영하고 동결 파일 변경은 제외했다. 화면 로컬 커밋은 `e743318`이다.
+- [E33](EVALUATION.md#board-033)에서 추천 2건, 고유 41건, 반복 알림 0건을 확인했다. 265개 테스트와 별도 CMD 3건 통과, 신규 모델 호출 0회다. 개인 DB·릴리스·제출은 변경하지 않았다.
+- 다음 검증은 네트워크 사용이 가능한 Windows에서 [공개 URL 가져오기](SERVICE.md#discovery)와 직접 탐색을 실행해 실제 응답의 본문과 마감·자격·제출물 일치 여부를 대조하는 것이다. 기존 영상·제출 자료에는 새 화면이 반영되지 않았다.
+
 ## 자동 탐색 구현 · 2026-12-19 KST
 
 팀명은 **AI빌더**, 작품명은 **NextMove**다. 초기 기획의 자율 탐색은 이미 사용한 버전 번호와 구분해 v0.6.0 미배포 후보로 관리한다. [공개 출처와 날짜 검사](https://github.com/jyk3716/NextMove/commit/4b6256b02a426fa38e4eee7df38e23dabc7c2532), [주기적 탐색과 판단](https://github.com/jyk3716/NextMove/commit/1cf7c20e7092bdbb69d63985d3331017bffcc8a2), [오프라인 검사와 기록 재생](https://github.com/jyk3716/NextMove/commit/3448d207b12e30ce323572e64b5c44bfa7cb3088)을 확인한다.
