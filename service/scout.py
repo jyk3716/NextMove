@@ -1,0 +1,371 @@
+"""Persistent discovery inbox. HTTP reads never hold the SQLite write transaction."""
+from contextlib import closing
+from copy import deepcopy
+from datetime import datetime, timedelta
+import hashlib
+import json
+import re
+import sqlite3
+import threading
+from urllib.parse import parse_qsl, urlencode, urlsplit
+
+from service import agent, board, context_review, notice, public_examples, sources
+
+
+def identity(url):
+    p = urlsplit(url)
+    args = sorted((k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
+                  if not k.lower().startswith("utm_") and k.lower() not in ("fbclid", "gclid"))
+    route = p.netloc.lower() + p.path.rstrip("/") + "?" + urlencode(args)
+    return hashlib.sha256(route.encode()).hexdigest()[:24]
+
+
+def initial():
+    return dict(cards={}, history=[], reports=[], enabled=False, interval=6,
+                sites=list(sources.SITES), last="", feedback={}, busyDays=[], alerts=0, autoReview=False)
+
+
+def scenario(now, step):
+    """Fictional public pages. Same extraction and policy as collected notices."""
+    board.ensure(step in ("start", "repeat", "earlier", "lost"), "예시 단계를 확인하세요.")
+    result = []
+    for i, (title, rule) in enumerate([
+        ("일반 KDT", "일반 KDT 미수강자만 지원 가능"),
+        ("내일배움카드 교육", "내일배움카드 보유자"),
+        ("KDT 심화 과정", "기졸업자만" if step == "lost" else "일반 KDT 수료자, 심화 과정 미수강자"),
+    ]):
+        days = 3 if i == 2 and step in ("earlier", "lost") else 7
+        deadline = (now + timedelta(days=days)).strftime("%Y.%m.%d")
+        activity = (now + timedelta(days=21)).strftime("%Y.%m.%d")
+        heading = "AI 에이전트 프로젝트 · " + title
+        result.append(dict(site="demo", title=heading, url=f"https://demo.example/program/{i}",
+                           org="가상 개발학교", official=True, source=(
+                               f"{heading}\n지원 자격: {rule}\n접수 마감: {deadline} 18:00\n"
+                               f"행사 일시: {activity} 14:00\n제출물: 지원서, 프로젝트 기획서")))
+    return result
+
+
+def differences(old, card):
+    if not old:
+        return ["처음 발견"]
+    changes = []
+    before, after = old["fields"], card["fields"]
+    if before["deadline"] != after["deadline"]:
+        changes.append("접수 마감 " + (before["deadline"] or "미확인") + " → " + (after["deadline"] or "미확인"))
+    if old["closed"] != card["closed"]:
+        changes.append("조기 종료" if card["closed"] else "접수 재개")
+    if old["activity"] != card["activity"]:
+        changes.append("행사 일정 변경")
+    if old["eligibility"] != card["eligibility"] or before["rules"] != after["rules"]:
+        changes.append("지원 자격 변경")
+    if before["docs"] != after["docs"]:
+        changes.append("준비물 변경")
+    return changes or ["조건 변경"]
+
+
+def event_days(card):
+    days = set()
+    for line in card["activity"]:
+        if re.search(r"(?:종료일|대회\s*기간)", line):
+            continue
+        dates = re.findall(r"(20\d\d)[./년-]\s*(\d{1,2})[./월-]\s*(\d{1,2})", line)
+        if re.search(r"교육\s*기간|활동\s*기간|근무\s*기간|행사\s*기간", line) and len(dates) == 2:
+            try:
+                start, end = [datetime(*map(int, parts)).date() for parts in dates]
+                if 0 < (end - start).days <= 365:
+                    days.update((start + timedelta(days=i)).isoformat() for i in range((end - start).days + 1))
+            except ValueError:
+                pass
+        for year, month, day in dates:
+            days.add(f"{year}-{int(month):02}-{int(day):02}")
+    return days
+
+
+def rank(radar, card):
+    f = card["fields"]
+    score = sum((1 if pref == "more" else -1)
+                for key, pref in radar["feedback"].items() if pref in ("more", "less")
+                and set(f["topics"]) & set(radar["cards"][key]["fields"]["topics"]))
+    practical = bool(re.search("프로젝트|해커톤|실습|개발대회|인턴", f["title"] + "\n" + f["source"]))
+    card.update(weight=score, practical=practical, feedback=radar["feedback"].get(card["key"], ""))
+    if card["feedback"] == "hide":
+        card["unread"] = False
+
+
+def preview(s, fields, now):
+    scratch = dict(items=[], logs=[], profile=s["profile"])
+    board.mutate(scratch, "save", fields, now, "mine")
+    return scratch["items"][0]
+
+
+def stop_item(s, item, now, reason):
+    if item["artifact"]:
+        board.log(s, item, "기존 제안과 앱 일정 무효화 · " + reason, now)
+    item.pop("answers", None)
+    item.update(artifact=None, ai=None, approval="none", stamp=board.token(),
+                updated=now.isoformat(), decision="RETRACT", reason="LOST_ELIGIBILITY",
+                message=reason, rules=["other_unknown"], checks={"other_unknown": "미확인"})
+
+
+def evaluate(s, card, now, changed=False, profile=False):
+    radar = s["radar"]
+    f = card["fields"]
+    items = s["items"]
+    item = next((v for v in items if v["id"] == card.get("item")), None)
+    if not item:
+        item = next((v for v in items if (v["url"] and identity(v["url"]) == card["key"])
+                     or (v["title"], v["org"]) == (f["title"], f["org"])), None)
+        if item:
+            card.update(item=item["id"], manual=True)
+    active = card.get("decision") in board.ACTIVE
+    hidden = radar["feedback"].get(card["key"]) == "hide"
+    clash = sorted(event_days(card).intersection(radar["busyDays"]))
+    card["conflict"] = clash
+    if item and item["applied"]:
+        action, why = "SILENT", "이미 지원한 공고예요."
+    elif item and card.get("manual"):
+        if changed:
+            card["review"] = True
+            if item["artifact"]:
+                stop_item(s, item, now, "원문이 변경됐어요. 직접 입력한 값과 비교해 주세요.")
+        action, why = ("DEFER", "직접 관리하는 공고예요. 변경된 원문을 확인하세요.") if card.get("review") else (
+            "SILENT", "이미 보드에서 관리하고 있어요.")
+    elif hidden and not item:
+        action, why = "SILENT", "직접 숨긴 공고예요."
+    elif card["closed"] or not f["deadline"] or not card["official"] or clash:
+        if card["closed"]:
+            action, why = "SILENT", "원문에 조기 종료 또는 취소가 표시됐어요."
+        elif clash:
+            action, why = "DEFER", "참석 불가일과 행사 날짜가 겹쳐요. " + ", ".join(clash)
+        elif not set(f["topics"]) & set(s["profile"]["goals"]):
+            action, why = "SILENT", "관심 분야와 일치하지 않아요."
+        else:
+            action, why = "DEFER", " · ".join(card["flags"]) or "공식 접수 마감을 확인하세요."
+        if item and item["artifact"]:
+            stop_item(s, item, now, why)
+            card["paused"] = True
+    else:
+        try:
+            if not item or changed or profile or card.get("paused"):
+                sample = preview(s, f, now)
+                if item:
+                    old = deepcopy(item)
+                    item.update(board.validate(f))
+                    item.pop("answers", None)
+                    # A changed activity may not affect the policy's original fingerprint.
+                    board.evaluate(s, item, now, old if board.build(old) != board.build(item) else None)
+                    if old["approval"] in ("cancelled", "rejected") and item["artifact"]:
+                        item["approval"] = old["approval"]
+                    card.pop("paused", None)
+                elif sample["decision"] in board.ACTIVE and not hidden:
+                    card["item"] = board.mutate(s, "save", f, now, "mine")
+                    item = board.find(s, card["item"])
+            result = item or sample
+            action, why = result["decision"], result["message"]
+            if action == "DEFER" and card["flags"]:
+                why = " · ".join(card["flags"])
+        except board.Bad:
+            action, why = "DEFER", "원문의 자격·마감 형식을 직접 확인하세요."
+            if item and item["artifact"]:
+                stop_item(s, item, now, why)
+                card["paused"] = True
+    if action in board.ACTIVE and active and changed:
+        action = "UPDATE"
+    if active and action not in board.ACTIVE and not (item and item["applied"]):
+        action = "RETRACT"
+    alert = (not hidden and not (item and item["approval"] in ("rejected", "cancelled"))
+             and ((action in board.ACTIVE and (not active or changed)) or (active and action == "RETRACT")))
+    if alert:
+        card.update(unread=True, notified=now.isoformat())
+        if radar.get("inScan"):
+            radar["alerts"] += 1
+        radar["history"].insert(0, dict(time=now.isoformat(), key=card["key"], title=f["title"],
+                                         decision=action, reason=why, changes=card["changes"]))
+        del radar["history"][100:]
+    elif action == "SILENT" or hidden or (item and item["approval"] in ("approved", "rejected", "cancelled")):
+        card["unread"] = False
+    card.update(decision=action, reason=why)
+    rank(radar, card)
+
+
+def ingest(s, records, reports, now):
+    radar = s["radar"]
+    radar.update(last=now.isoformat(), reports=reports, alerts=0, inScan=True)
+    seen = set()
+    for row in sorted(records, key=lambda x: not x["official"]):
+        key = identity(row["url"])
+        old = radar["cards"].get(key)
+        if key in seen or (old and old["official"] and not row["official"]):
+            continue
+        seen.add(key)
+        try:
+            extracted = notice.extract(row)
+        except (ValueError, KeyError, TypeError, OverflowError):
+            for report in reports:
+                if report["site"] == row["site"]:
+                    report.update(status="partial", failures=report["failures"] + 1)
+            continue
+        card = dict(old or {}, **extracted, key=key, site=row["site"], official=row["official"],
+                    title=row["title"], url=row["url"], checked=now.isoformat())
+        changed = bool(old and old["version"] != card["version"])
+        if not old or changed:
+            card.pop("expired", None)
+            card["changes"] = differences(old, card)
+            if old:
+                card["previous"] = {k: old[k] for k in ("activity", "eligibility", "proof", "checked")}
+        radar["cards"][key] = card
+        if not old or changed:
+            evaluate(s, card, now, changed)
+    radar.pop("inScan", None)
+    board.log(s, {}, f"자동 탐색 · 원문과 목록 {len(seen)}건 · 새 알림 {radar['alerts']}건", now)
+
+
+class WatchBoard(board.Board):
+    def __init__(self, path, collector=sources.collect):
+        super().__init__(path)
+        self.lock = threading.RLock()
+        self.scanning = threading.Lock()
+        self.collector = collector
+        self.wake = threading.Event()
+
+    def action(self, space, op="state", data=None, rev=None, now=None):
+        if op == "scan":
+            board.ensure(space == "mine", "예시에서는 가상 공고만 사용해요.")
+            return self.scan(now)
+        with self.lock:
+            return self._action(space, op, data or {}, rev, now or board.clock())
+
+    def _action(self, space, op, data, rev, now):
+        custom = op in ("scenario", "settings", "feedback", "read", "collected")
+        base = super().action(space, "state" if custom else op, data, rev, now)
+        if not custom and "radar" not in base:
+            return base
+        if custom and op != "collected" and base["rev"] != rev:
+            raise board.Conflict("탐색 결과가 변경됐어요. 다시 확인하세요.")
+        s = {k: v for k, v in base.items() if k not in ("space", "now", "focus")}
+        radar = s.setdefault("radar", initial())
+        cards = radar["cards"]
+        modified = custom or op != "state"
+        if op == "reset":
+            s.pop("radar")
+        elif op == "scenario":
+            board.ensure(space == "demo", "예시 공간 전용이에요.")
+            if data["step"] in ("start", "public"):
+                s["items"] = [v for v in s["items"] if not v["url"].startswith("https://demo.example/program/")]
+                radar = s["radar"] = initial()
+            else:
+                board.ensure(radar.get("anchor"), "먼저 예시 탐색을 시작하세요.")
+            radar.setdefault("anchor", now.isoformat())
+            radar["step"] = data["step"]
+            rows = (public_examples.examples() if data["step"] == "public"
+                    else scenario(datetime.fromisoformat(radar["anchor"]), data["step"]))
+            ingest(s, rows, [], now)
+        elif op == "collected":
+            if radar["sites"] != data["sites"] or (data["scheduled"] and not radar["enabled"]):
+                return base
+            ingest(s, data["rows"], data["reports"], now)
+        elif op == "settings":
+            board.ensure(space == "mine" and type(data["enabled"]) is bool
+                         and data["interval"] in (1, 3, 6, 12, 24), "탐색 설정을 확인하세요.")
+            sites = board.selection(data["sites"], sources.SITES)
+            days = data.get("busyDays", [])
+            board.ensure(isinstance(days, list) and len(days) <= 60, "참석 불가일은 60개까지 가능해요.")
+            dates = sorted({datetime.strptime(v, "%Y-%m-%d").date().isoformat() for v in days})
+            if (not radar["enabled"] and data["enabled"]) or sites != radar["sites"]:
+                radar["last"] = ""
+            board.ensure(type(data.get("autoReview", False)) is bool, "검토 설정을 확인하세요.")
+            radar.update(autoReview=data.get("autoReview", False), enabled=data["enabled"], interval=data["interval"], sites=sites, busyDays=dates)
+            for c in cards.values():
+                if c["conflict"] != sorted(event_days(c).intersection(dates)):
+                    evaluate(s, c, now, profile=True)
+            self.wake.set()
+        elif op == "feedback":
+            key, value = data["key"], data["value"]
+            board.ensure(key in cards and value in ("more", "less", "hide", ""), "피드백 값을 확인하세요.")
+            if value:
+                radar["feedback"][key] = value
+            else:
+                radar["feedback"].pop(key, None)
+            if not cards[key].get("item"):
+                evaluate(s, cards[key], now, profile=True)
+            for c in cards.values():
+                rank(radar, c)
+            board.log(s, {"title": cards[key]["title"]}, "탐색 선호 변경", now)
+        elif op == "read":
+            for c in cards.values():
+                c["unread"] = False
+        else:
+            for c in cards.values():
+                uid = c.get("item")
+                if op == "delete" and uid and data["id"] == uid:
+                    radar["feedback"][c["key"]] = "hide"
+                    c.pop("item", None)
+                    c.pop("manual", None)
+                elif op == "save" and (uid == base["focus"] or
+                                        (data.get("url") and identity(data["url"]) == c["key"])):
+                    c.update(manual=True, item=base["focus"], review=False)
+                elif op == "state":
+                    deadline = c["fields"]["deadline"]
+                    if not deadline or deadline > now.strftime("%Y-%m-%dT%H:%M") or c.get("expired"):
+                        continue
+                    c["expired"] = modified = True
+                elif op != "profile" and (not uid or uid != data.get("id")):
+                    continue
+                evaluate(s, c, now, profile=op == "profile" and not uid)
+        if modified:
+            with closing(sqlite3.connect(self.path)) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                current = json.loads(db.execute("SELECT data FROM spaces WHERE id=?", (space,)).fetchone()[0])
+                if current["rev"] != s["rev"]:
+                    raise board.Conflict("다른 창에서 변경됐어요.")
+                s["rev"] += int(custom or op == "state")
+                db.execute("UPDATE spaces SET data=? WHERE id=?", (json.dumps(s, ensure_ascii=False), space))
+        return dict(**s, space=space, now=now.isoformat(), focus=base["focus"])
+
+    def scan(self, now=None, scheduled=False):
+        board.ensure(self.scanning.acquire(False), "이미 탐색 중이에요.")
+        try:
+            before = self.action("mine", now=now)
+            radar = before.get("radar", initial())
+            stamp = now or board.clock()
+            if scheduled and (not radar["enabled"] or (radar["last"] and
+                    datetime.fromisoformat(radar["last"]) + timedelta(hours=radar["interval"]) > stamp)):
+                return before
+            rows, reports = self.collector(radar["sites"], stamp, list(radar["cards"].values()))
+            result = self.action("mine", "collected", dict(rows=rows, reports=reports,
+                                 sites=radar["sites"], scheduled=scheduled), now=now)
+            if result.get("radar", {}).get("autoReview") and result["radar"]["alerts"]:
+                return self.review_new(result)
+            return result
+        finally:
+            self.scanning.release()
+
+    def review_new(self, state):
+        """At most one local proposal for a newly notified version, never a retry."""
+        radar = state["radar"]
+        recent = radar["history"][:radar["alerts"]]
+        candidates = [radar["cards"][h["key"]] for h in recent if h["decision"] in board.ACTIVE]
+        if not candidates or not agent.busy.acquire(False):
+            return state
+        try:
+            card = max(candidates, key=lambda x: (x["weight"], x["practical"]))
+            item = board.find(state, card["item"])
+            digest = agent.available()
+            if digest and item["approval"] == "pending" and not item.get("ai"):
+                proposal = context_review.review(item, state["profile"], digest)
+                return self.action("mine", "ai_result",
+                                   dict(id=item["id"], stamp=item["stamp"], result=proposal))
+        except Exception as exc:
+            print("NextMove local review", type(exc).__name__, flush=True)
+        finally:
+            agent.busy.release()
+        return self.action("mine")
+
+    def run(self):
+        while True:
+            try:
+                self.scan(scheduled=True)
+            except Exception as exc:
+                print("NextMove scout", type(exc).__name__, flush=True)
+            self.wake.wait(60)
+            self.wake.clear()

@@ -88,6 +88,7 @@ const fields = {
 };
 const nav = {
   board: ["layout-grid", "기회 보드"],
+  discover: ["search", "자동 탐색"],
   saved: ["bookmark", "저장한 기회"],
   calendar: ["calendar-days", "내 일정"],
   history: ["history", "활동 기록"],
@@ -274,7 +275,9 @@ function sidebar() {
         btn(
           "nav",
           label +
-            (k === "board"
+            (k === "discover" && unreadCount()
+              ? '<span class="count">' + unreadCount() + '</span>'
+              : k === "board"
               ? '<span class="count">' + state.items.length + "</span>"
               : ""),
           icon,
@@ -330,13 +333,15 @@ function render() {
       : "") +
     (page === "reports"
       ? btn("reloadReports", "새로고침", "refresh-cw", "outline")
-      : btn("add", "공고 추가", "plus", "primary")) +
+      : page === "discover" ? btn("profile", "내 조건", "sliders-horizontal", "outline")
+      : (page === "board" ? btn("nav", "자동 탐색", "search", "soft", 'data-page="discover"') : "") + btn("add", "공고 추가", "plus", "primary")) +
     '</div></header><div id="stage"></div></main>';
   stage();
   if ($(".stack")) $(".stack").scrollTop = currentScroll;
 }
 function stage() {
   const area = $("#stage");
+  if (page === "discover") return showDiscovery(area);
   if (page === "reports") return showReports(area);
   if (page === "calendar" || page === "history") {
     area.innerHTML = other();
@@ -907,7 +912,7 @@ function editor(a) {
   edit = a || null;
   pending = "save";
   openDialog(
-    a ? "공고 수정" : "공고 추가",
+    a?.id ? "공고 수정" : "공고 추가",
     '<div class="notice">' +
       (space === "demo"
         ? "예시 체험 공간에 저장돼요. 실제 공고는 왼쪽 <b>내 공고</b>에서 추가하세요."
@@ -1088,6 +1093,7 @@ async function action(b) {
   let op = b.dataset.act,
     id = b.dataset.id,
     a = get(id);
+  if (op.startsWith("watch")) return watchAction(b);
   if (op === "reloadReports") return showReports($("#stage"), true);
   if (op === "menu") {
     document.body.classList.toggle("menuopen");
@@ -1371,8 +1377,10 @@ setInterval(async () => {
       (s.rev > state.rev || s.now.slice(0, 10) !== nowDay()) &&
       !modal.open
     ) {
+      const before = unreadCount();
       state = s;
       render();
+      if (unreadCount() > before) toast("자동 탐색에서 새 소식이 있어요.");
     }
   } catch {}
 }, 30000);

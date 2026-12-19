@@ -1,3 +1,41 @@
+.watch { max-width: 1210px; margin: auto; }
+.watch-hero, .watch-card, .watch-trace {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 18px;
+  padding: clamp(17px, 2vw, 27px);
+  min-width: 0;
+}
+.watch-hero {
+  background: radial-gradient(circle at 95% 8%, #dbf6f1, transparent 34%),
+    linear-gradient(105deg, white, #f0efff);
+}
+.watch-hero h2 { font-size: clamp(21px, 2.2vw, 29px); margin: 9px 0; letter-spacing: -.045em; }
+.watch-hero p, .watch-card p, .watch-trace p { color: #51596d; margin: 8px 0 16px; font-size: 14px; }
+.watch-eyebrow, .watch-new { color: var(--accent); font-size: 13px; font-weight: 700; }
+.watch-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--soft); }
+.watch-line + .watch-line, .watch details + .watch-line { margin-top: 16px; }
+.watch-config { margin-top: 18px; }
+.watch-config label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.watch-config input[type=checkbox] { width: 16px; height: 16px; }
+.watch-config input, .watch-config select { background: white; border: 1px solid #d9daeb; border-radius: 8px; padding: 7px; min-width: 0; }
+.watch-config input:not([type]) { width: min(220px, 48vw); }
+.watch-site { padding: 4px 9px; background: #fff; border-radius: 7px; }
+.watch-site.error, .watch-site.partial { color: #aa4519; }
+.watch-tabs { margin: 21px 0 16px; }
+.watch-trace { padding: 13px 19px; margin-bottom: 16px; }
+.watch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.watch-card.fresh { border-color: #a6a0f8; box-shadow: 0 4px 18px #5047c708; }
+.watch-card h3 { margin: 13px 0 3px; font-size: 19px; line-height: 1.4; }
+.watch-meta { color: var(--soft); font-size: 13px; margin: 4px 0 13px; }
+.watch-diff { background: #f2f1ff; color: #4138aa; padding: 9px 12px; border-radius: 9px; font-size: 13px; }
+.watch-card a { margin-left: auto; color: var(--accent); }
+.watch summary { font-size: 14px; font-weight: 650; cursor: pointer; }
+.watch details[open] summary { margin-bottom: 12px; }
+.watch details p { white-space: pre-line; }
+.watch strong { display: block; color: var(--ink); }
+.watch pre { max-height: 235px; white-space: pre-wrap; overflow: auto; padding: 14px; background: var(--surface); font: inherit; font-size: 13px; }
+.watch-empty { color: var(--soft); padding: 34px 0; text-align: center; }
 @font-face {
   font-family: Pretendard;
   src: url(font.woff2) format("woff2");

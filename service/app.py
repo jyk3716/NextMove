@@ -7,7 +7,8 @@ import webbrowser
 import threading
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
+from service.scout import WatchBoard
+from service.board import ROOT, ensure, Bad, Conflict, find, ics, expired, clock
 from service import (
     agent,
     clarify,
@@ -71,6 +72,7 @@ class Handler(BaseHTTPRequestHandler):
             "/index.html",
             "/app.js",
             "/reports.js",
+            "/discover.js",
             "/style.css",
             "/font.woff2",
             "/icons.svg",
@@ -270,6 +272,7 @@ class Handler(BaseHTTPRequestHandler):
                 op
                 in (
                     "state",
+                    "settings", "feedback", "read", "scenario", "scan",
                     "reset",
                     "save",
                     "clarify",
@@ -303,7 +306,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(dbpath, port=0):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.db = Board(dbpath)
+    server.db = WatchBoard(dbpath)
     server.secret = secrets.token_hex(24)
     return server
 
@@ -320,9 +323,10 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.5.4 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.6.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
+    threading.Thread(target=srv.db.run, daemon=True).start()
     if not args.no_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
