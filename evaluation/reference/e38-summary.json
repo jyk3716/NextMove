@@ -1,0 +1,124 @@
+{
+  "regression": {
+    "metrics": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 2,
+      "tn": 1,
+      "unresolved": 1,
+      "unverified_alert": 0,
+      "missing": 0,
+      "precision": 1.0,
+      "recall": 0.6,
+      "miss_rate": 0.4,
+      "accuracy": 0.6666666666666666,
+      "errors": [
+        {
+          "key": "2331ff107984025550f121da",
+          "title": "forgehacks-december-2026.devpost.com",
+          "outcome": "fn",
+          "stage": "decision"
+        },
+        {
+          "key": "b9025edbf4efcf977a403ced",
+          "title": "zyrelyx-global-ai-hackathon.devpost.com",
+          "outcome": "fn",
+          "stage": "decision"
+        }
+      ]
+    },
+    "bodies": 7,
+    "repeat": 0,
+    "decisions": {
+      "89a71e27f234f5ead57ca641": "RECOMMEND",
+      "26eddd8e74e034edc5e87f49": "DEFER",
+      "2331ff107984025550f121da": "DEFER",
+      "b9025edbf4efcf977a403ced": "DEFER",
+      "19b003663ef1e34231c85687": "RECOMMEND",
+      "069294cced0838dcec81c033": "DEFER",
+      "0c2edefa3f75bf71fc402257": "RECOMMEND"
+    },
+    "hashes": {
+      "https://cosmohacks.devpost.com/": "b6187f604350fbf201c8cd5cb3c3e468f2b88d32398126518f418bf67eef5d71",
+      "https://cosmohacks.devpost.com/rules": "807da4cce3821ec0d58f57471c0c4b1047b5e7df95363a5d65bd92def1d3d517",
+      "https://pico-space-program.devpost.com/": "e2c9b53d8f4cab35a843b9504f151a58c39bf58a9b889776e4a0d832b3e4e783",
+      "https://pico-space-program.devpost.com/rules": "585517e75cc04aec1880f4d60c9d89123c0320183c9fe237b7af4a74e66bb1c9",
+      "https://forgehacks-december-2026.devpost.com/": "60eb958ddf49f4f97e21a10507e80660881034175c8894b619d68440be204ff5",
+      "https://forgehacks-december-2026.devpost.com/rules": "d1b094f4ed453e1e577d2e47c5528f770e614adf10de8cbfb7d15695333545e1",
+      "https://zyrelyx-global-ai-hackathon.devpost.com/": "ba9ba54c8383381c55d5c00393d1578b2e5f7676e679ca6e35b8bb9c0002a1d2",
+      "https://zyrelyx-global-ai-hackathon.devpost.com/rules": "c9df3d066c8b60ea6441c1c75d9c8382bfb6c8d9190698a3952016f45d2fe0c3",
+      "https://codegeist2026.devpost.com/": "8c853fd338743f0eeb43e51e5859d0535ba6f4c248f3350d3492b628298b5d09",
+      "https://codegeist2026.devpost.com/rules": "cd0b446ec56dbc65f34330d2b21add758f7134c76f999ed2703bcb83d1a8618a",
+      "https://moss-inference-hackathon-blb.devpost.com/": "e9d0f462a7b57740ab812ec0121bac38155280b043c72d18b0b496bd7cb9fb39",
+      "https://moss-inference-hackathon-blb.devpost.com/rules": "9f288b63efb3bfaace992d0afbab81b14660eaa04ad89f3d1891b8ea3a792303",
+      "https://syntax-hacks-2026.devpost.com/": "99b9f4d9904b7f1e7a7a64e19087d0b4a2e7e30d0a4ed9de05cc656e0c3b4cf7",
+      "https://syntax-hacks-2026.devpost.com/rules": "5e768f983d262883fd3575da9fae9fccf40863712339bbcd57e547c4212c69f7"
+    }
+  },
+  "independent": {
+    "metrics": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 2,
+      "unresolved": 0,
+      "unverified_alert": 0,
+      "missing": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "miss_rate": 0.0,
+      "accuracy": 1.0,
+      "errors": []
+    },
+    "bodies": 3,
+    "repeat": 0,
+    "decisions": {
+      "dc5e2416026f273ba04c6feb": "RECOMMEND",
+      "17585892abb5a290b562f150": "DEFER",
+      "2f389c760e653675ffad77eb": "DEFER"
+    },
+    "hashes": {
+      "https://cloud9.devpost.com/": "13372fe32ad3be96267f5651500fd378fbd95316cbc00fa39a6a55204b87a572",
+      "https://cloud9.devpost.com/rules": "9eaa65894912bf655e285d2704b321ffa50fdcffafa4bd22ee09e8621e571c61",
+      "https://awspartnerautomation.devpost.com/": "7c1524bb14a56d24984f90d0c67fea4dcb2361b0b0d833bb3902292e17ec9e9a",
+      "https://awspartnerautomation.devpost.com/rules": "1ed027fff343bf1893d0857e161499e68df1c36e43465f463bbaed1d59ff5be8",
+      "https://ryzehacks.devpost.com/": "dbc19b562aed5ac8359a435a911df11a65056baf8250dcd6a6adf406f3227b07",
+      "https://ryzehacks.devpost.com/rules": "18b79e61db028abd1fe7e2728827e1120312b3f35957fbb73e54fa8cbd82af59"
+    }
+  },
+  "scope": "visible-text replay, 2026-12-19 KST, no live application fetch",
+  "ocr": {
+    "samples": 6,
+    "fragments": 24,
+    "primary": [
+      3,
+      1,
+      3,
+      4,
+      0,
+      2
+    ],
+    "merged": [
+      3,
+      1,
+      3,
+      4,
+      2,
+      2
+    ]
+  },
+  "campus_replay": {
+    "dku": [
+      55,
+      31
+    ],
+    "khu": [
+      58,
+      35
+    ],
+    "unconnected": [
+      48,
+      25
+    ]
+  }
+}
