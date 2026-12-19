@@ -11,12 +11,12 @@ from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired
 from service import (
     agent,
     clarify,
-    citations,
+    notice,
     evidence_search,
     context_review,
     structured_review,
 )
-from service.deadlines import resolve
+from service.notice import resolve
 from service.extraction import selection_reason
 from service.intake import classify, for_save, questions as current_questions
 
@@ -159,6 +159,9 @@ class Handler(BaseHTTPRequestHandler):
                         draft = agent.extract(source, diagnostics=True)
                         validated = draft.pop("diagnostics")["validated"]
                         draft.update(classify(source, validated))
+                        if notice.application_deadline(source)[0]:
+                            draft["deadline_info"] = resolve(source)
+                            draft["deadline_quote"] = draft["deadline_info"]["quote"]
                     except Bad:
                         raise
                     except Exception as exc:
@@ -197,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ensure(agent.available(), "로컬 Qwen3 연결을 확인하세요.")
                     try:
-                        result = citations.search(source)
+                        result = notice.search(source)
                     except (
                         ValueError,
                         TypeError,
@@ -217,8 +220,8 @@ class Handler(BaseHTTPRequestHandler):
                     200,
                     {
                         "candidates": [
-                            {"label": clarify.TOPICS[k][0], "quote": v}
-                            for k, v in result["hits"].items()
+                            {"label": clarify.TOPICS[c["topic"]][0], "quote": c["quote"]}
+                            for c in result["candidates"]
                         ],
                         "rejected": len(result["rejected"]),
                     },

@@ -1,0 +1,252 @@
+"""Read-only public sources. No credentials, form posts, arbitrary downloads or JS."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from html.parser import HTMLParser
+import http.client
+from http.client import HTTPSConnection
+import re
+from time import monotonic, sleep
+from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
+
+SITES = {
+    "af": ("AIFactory", "https://aifactory.space/ko/competition"),
+    "dku": ("단국대 SW중심대학사업단", "https://cms.dankook.ac.kr/web/swcup/-2024-"),
+    "khu": ("경희대 SW중심대학사업단", "https://swedu.khu.ac.kr/bbs/board.php?bo_table=07_01"),
+    "dev": ("Dev Event", "https://raw.githubusercontent.com/brave-people/Dev-Event/master/README.md"),
+}
+BOT = "NextMoveOpportunity/0.6"
+LIMIT = 2_500_000
+BLOCKS = set("br p div section article tr li h1 h2 h3 h4 h5 hr dt dd dl ul ol".split())
+SKIP = set("script style noscript svg nav footer iframe template".split())
+
+
+def clean(value):
+    return re.sub(r"\s+", " ", value).strip()
+
+
+class Page(HTMLParser):
+    def __init__(self, html):
+        super().__init__(convert_charrefs=True)
+        self.links, self.parts, self.headings = [], [], {}
+        self.skipping = self.href = self.heading = None
+        self.feed(html)
+        self.close()
+        self.lines = [clean(x) for x in "".join(self.parts).splitlines() if clean(x)]
+        self.text = "\n".join(self.lines)
+
+    def handle_starttag(self, tag, attrs):
+        if self.skipping:
+            return
+        if tag in SKIP:
+            self.skipping = tag
+            return
+        if tag == "a":
+            self.href, self.link_text = dict(attrs).get("href"), []
+        if tag in ("h1", "h2", "title"):
+            self.heading, self.heading_text = tag, []
+        if tag in BLOCKS:
+            self.parts.append("\n")
+        if tag in ("td", "th"):
+            self.parts.append(" ")
+
+    def handle_data(self, data):
+        if self.skipping:
+            return
+        if self.href:
+            self.link_text.append(data)
+        if self.heading:
+            self.heading_text.append(data)
+        if self.heading != "title":
+            self.parts.append(re.sub(r"[\r\n]+", " ", data))
+
+    def handle_endtag(self, tag):
+        if self.skipping:
+            if self.skipping == tag:
+                self.skipping = None
+            return
+        if tag == "a" and self.href:
+            self.links.append((self.href, clean(" ".join(self.link_text))))
+            self.href = None
+        if tag == self.heading:
+            value = clean(" ".join(self.heading_text))
+            if value:
+                self.headings.setdefault(tag, value)
+            self.heading = None
+        if tag in BLOCKS:
+            self.parts.append("\n")
+
+
+def detail_url(site, href):
+    """Build fixed routes from public identifiers. Never fetch a scraped URL directly."""
+    base = SITES[site][1]
+    parsed = urlsplit(urljoin(base, href))
+    if parsed.scheme != "https" or parsed.netloc != urlsplit(base).netloc:
+        return None
+    q = parse_qs(parsed.query)
+    if site == "af":
+        m = re.fullmatch(r"/(?:ko/)?competitions/([0-9]{1,9})/?", parsed.path)
+        if m:
+            return "https://aifactory.space/ko/competitions/" + m[1]
+    if site == "dku" and parsed.path == urlsplit(base).path:
+        msg = q.get("_dku_bbs_web_BbsPortlet_bbsMessageId", [""])[0]
+        if re.fullmatch("[0-9]{1,10}", msg):
+            return (base + "?_dku_bbs_web_BbsPortlet_action=view_message"
+                    "&_dku_bbs_web_BbsPortlet_bbsMessageId=" + msg
+                    + "&p_p_id=dku_bbs_web_BbsPortlet&p_p_lifecycle=0")
+    if site == "khu" and parsed.path == "/bbs/board.php" and q.get("bo_table") == ["07_01"]:
+        msg = q.get("wr_id", [""])[0]
+        if re.fullmatch("[0-9]{1,10}", msg):
+            return base + "&wr_id=" + msg
+    return None
+
+
+def listing(site, html):
+    found = {}
+    for href, title in Page(html).links:
+        try:
+            link = detail_url(site, href)
+        except ValueError:
+            continue
+        if link and title and (link not in found or len(found[link]) < len(title)):
+            found[link] = title
+    return found
+
+
+def detail(site, link, title, html):
+    page = Page(html)
+    if site == "af":
+        title = page.headings.get("h1") or page.headings.get("title", "").split(" | ")[0] or title
+    if site == "khu":
+        title = page.headings.get("title", title).split(" > ")[0]
+    lines = page.lines
+    if site == "dku":
+        title = next((s for s in lines if "참여안내" in s or s == title), title)
+        idx = next((i for i, s in enumerate(lines) if "조회수" in s), -1)
+        lines = lines[idx+1:]
+    if site == "khu":
+        idx = next((i for i, s in enumerate(lines) if s in ("본문", "페이지 정보")), -1)
+        lines = lines[idx+1:]
+    end = next((i for i, s in enumerate(lines)
+                if s in ("댓글", "댓글목록", "이전글", "다음글", "단위 사이트 푸터")), len(lines))
+    text = "\n".join(lines[:end])
+    if not title or len(text) < 35 or re.search(r"접근 권한이 없|존재하지 않는 게시|잘못된 접근|Just a moment|페이지를 찾을 수 없", text):
+        raise ValueError("본문 확인 실패")
+    if site == "af" and "참가 접수" not in text and "참가 자격" not in text:
+        raise ValueError("대회 정보 없음")
+    return dict(site=site, url=link, title=title[:100], org=SITES[site][0],
+                source=text[:20000], truncated=len(text) > 20000, official=True)
+
+
+def developer_events(markdown, today):
+    """Only the monthly event section. A listed event never confirms eligibility."""
+    year = None
+    for section in re.split(r"(?m)^## ", markdown):
+        m = re.match(r"\x60(\d{2})년\s*(\d{1,2})월\x60", section)
+        if not m:
+            continue
+        year, month = 2000 + int(m[1]), int(m[2])
+        if (year, month) < (today.year, today.month):
+            continue
+        for chunk in re.split(r"(?m)^- __\[", section)[1:]:
+            head, _, body = chunk.partition("\n")
+            title, sep, link = head.rpartition("](")
+            link = link.split(")__")[0]
+            if not sep or not title or not re.fullmatch(r"https://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s\\]*)?", link):
+                continue
+            fields = dict(re.findall(r"(?m)^\s*-\s*(분류|주최|접수|일시):\s*([^\n]+)", body))
+            if not fields.get("주최"):
+                continue
+            when = fields.get("접수", fields.get("일시", ""))
+            parts = re.findall(r"(\d{1,2})\.\s*(\d{1,2})\s*\([월화수목금토일]\)", when)
+            if parts:
+                try:
+                    mm, day = map(int, parts[-1])
+                    if mm == month and date(year, mm, day) < today:
+                        continue
+                except ValueError:
+                    continue
+            text = "\n".join(k + ": " + v.replace("\x60", "") for k, v in fields.items())
+            yield dict(site="dev", title=title[:100], url=link[:1500],
+                       org=fields["주최"][:72], source=text[:1600], official=False)
+
+
+def download(url):
+    addr = urlsplit(url)
+    conn = HTTPSConnection(addr.hostname, timeout=7)
+    try:
+        path = addr.path + ("?" + addr.query if addr.query else "")
+        conn.request("GET", path, headers={"User-Agent": BOT, "Accept-Encoding": "identity"})
+        res = conn.getresponse()
+        if res.status == 404 and addr.path == "/robots.txt":
+            return ""
+        if res.status != 200:
+            raise ValueError(f"HTTP {res.status}")
+        if res.headers.get_content_type() not in ("text/html", "text/plain", "application/xhtml+xml"):
+            raise ValueError("지원하지 않는 형식")
+        raw = res.read(LIMIT + 1)
+        if len(raw) > LIMIT:
+            raise ValueError("크기 초과")
+        try:
+            return raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return raw.decode("cp949")
+    finally:
+        conn.close()
+
+
+def collect_site(site, today, previous, fetch=download, pause=sleep):
+    label, base = SITES[site]
+    report = dict(site=site, label=label, found=0, read=0, failures=0, status="ok")
+    records = []
+    try:
+        robots = RobotFileParser()
+        robots.parse(fetch(urljoin(base, "/robots.txt")).splitlines())
+        delay = max(1, robots.crawl_delay(BOT) or 0)
+        if delay > 15 or not robots.can_fetch(BOT, base):
+            raise ValueError("수집 제한")
+        content = fetch(base)
+        if site == "dev":
+            records = list(developer_events(content, today))[:100]
+            report.update(found=len(records), read=len(records))
+        else:
+            indexed = listing(site, content)
+            report["found"] = len(indexed)
+            watched = sorted((x for x in previous if x["site"] == site and not x.get("archived")),
+                             key=lambda x: x.get("checked", ""))
+            visited = {x["url"] for x in watched}
+            links = [link for link in indexed if link not in visited][:5]
+            for row in watched:
+                link = row["url"]
+                if detail_url(site, link) == link and link not in links:
+                    links.append(link)
+                    indexed.setdefault(link, row["title"])
+            links.extend(link for link in indexed if link not in links)
+            start = monotonic()
+            for link in links[:10]:
+                if monotonic() - start > 55:
+                    report["failures"] += 1
+                    break
+                if not robots.can_fetch(BOT, link):
+                    report["failures"] += 1
+                    continue
+                pause(delay)
+                try:
+                    records.append(detail(site, link, indexed[link], fetch(link)))
+                except (OSError, ValueError, http.client.HTTPException):
+                    report["failures"] += 1
+            report["read"] = len(records)
+        if not records:
+            report["status"] = "empty"
+        elif report["failures"]:
+            report["status"] = "partial"
+    except (OSError, ValueError, http.client.HTTPException) as exc:
+        report["status"] = "error"
+        report["error"] = type(exc).__name__
+    return records, report
+
+
+def collect(sites, now, previous):
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda key: collect_site(key, now.date(), previous), sites))
+    return [x for rows, _ in results for x in rows], [info for _, info in results]
