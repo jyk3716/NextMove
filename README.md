@@ -6,7 +6,7 @@ NextMove는 공개 모집 공고를 주기적으로 찾아 원문을 확인하�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**내 조건 → 소속 대학**에 단국대나 경희대를 저장하면 해당 학교의 SW중심대학사업단 게시판을 탐색합니다. 다른 대학 게시판도 보려면 [탐색 설정](docs/SERVICE.md#discovery)에서 소속 대학 자동 선택을 해제하세요. [학교별 수집과 추천 검증](docs/EVALUATION.md#coverage-038)
+**내 조건 → 소속 대학**에 단국대·경희대·대구대·한국기술교육대 중 한 곳을 저장하면 해당 학교의 연결된 게시판을 탐색합니다. 다른 대학 게시판도 보려면 [탐색 설정](docs/SERVICE.md#discovery)에서 소속 대학 자동 선택을 해제하세요. [학교별 검증 범위](docs/EVALUATION.md#vision-039)
 
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
@@ -70,7 +70,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 - **판단** — 사용자가 확인한 필드로 정책을 판정합니다. 서술형 AI 검토에서는 Deep Agents가 `read_context`로 공고와 이전 상태를 확인한 뒤 `submit_assessment`로 행동과 준비 목록을 제안합니다. 모델이 답하지 못해도 정책 판단은 유지됩니다.
 - **실행** — 사용자가 승인하면 앱 일정을 만들고 `.ics` 파일을 제공합니다. 마감이나 자격이 바뀌면 이전 추천과 승인 상태를 재검토합니다.
 
-공개 게시판 3곳과 개발 행사 목록 1곳을 지원합니다. Daker 공개 해커톤은 Windows의 Edge와 Node.js 22 이상으로 동적 본문을 읽고, 단국대·경희대 게시판의 짧은 공고는 Windows 한국어 OCR로 포스터를 함께 확인합니다. 지원하지 않는 사이트는 공개 URL을 추가하거나 본문을 붙여 넣으세요. 자동 지원과 외부 캘린더 동기화는 지원하지 않습니다. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
+공통 출처 2곳과 대학 게시판 4곳을 지원합니다. Daker 공개 해커톤은 Windows의 Edge와 Node.js 22 이상으로 동적 본문을 읽고, 단국대·경희대 게시판의 짧은 공고는 Windows 한국어 OCR로 포스터를 함께 확인합니다. 탐색 설정에서 로컬 Qwen3.5 4B 보조 판독을 켜면 탐색 후 원본을 최대 한 장 더 읽습니다. [실측과 오독 사례](docs/EVALUATION.md#vision-039)를 참고하세요. 지원하지 않는 사이트는 공개 URL을 추가하거나 본문을 붙여 넣으세요. 자동 지원과 외부 캘린더 동기화는 지원하지 않습니다. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
 
 ## 실제 공고에서 어디까지 확인했나요?
 

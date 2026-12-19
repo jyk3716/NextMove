@@ -1,0 +1,255 @@
+{
+  "archive": "dc1b6ef31f1a603c41d056447affa98b5fb7d9e3b296e1aed8690d047c9e44f6",
+  "reference": "d3e557348be5b36770d1868e622ad7774dd10d2941fd6bd31646f9e4df25bf18",
+  "E39": {
+    "ocr": {
+      "attempts": 6,
+      "complete": true,
+      "successful": 6,
+      "tag": "windows",
+      "engine": "4135428f747a955ed9eb51eb5476b8e5127f86970aa456487ff8aaf714c53db6",
+      "runner": "7bdf6e35cd4049002914c32e822401970afac75f65343d72b03f21dd0ce22e54",
+      "version": "Windows",
+      "rows": {
+        "6a0c9dced721fd8d": {
+          "hits": 3,
+          "union": 3,
+          "seconds": 3.344,
+          "request": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "output": "46226c44a40ff814debb082a6888d52e6653b91a849f713eb369f0a725dcb2e7"
+        },
+        "43001ae0e9aa7a81": {
+          "hits": 1,
+          "union": 1,
+          "seconds": 2.703,
+          "request": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "output": "7bb840a4e48519e8d73abf5567692253eea4c2fa9387a79c332b6c2dba3f2166"
+        },
+        "58b3c74f2f0c63d5": {
+          "hits": 3,
+          "union": 3,
+          "seconds": 5.719,
+          "request": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "output": "61acffb284bd25b62e07641de6360dbd62aaecc0819dd0bc4c353b547d97965b"
+        },
+        "f640a7d62d9a3d54": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 2.422,
+          "request": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "output": "37dff3cbbd0fe44a917b6dafe74fa2485dc99cafa141342b670bbec4b4ccef02"
+        },
+        "c6c5ed9bdc923732": {
+          "hits": 2,
+          "union": 2,
+          "seconds": 2.172,
+          "request": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "output": "b2ca02c952c27527f5dc4aca0eb3256dbd3e8d1aeca0e6403737a508fa8549db"
+        },
+        "23b2ad677e2ca0d5": {
+          "hits": 2,
+          "union": 2,
+          "seconds": 1.734,
+          "request": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "output": "eb0d756f5bd7f86bda97dc418ec51de1ed19370c4e165c009ce65ff504880f0d"
+        }
+      },
+      "hits": 15,
+      "union": 15,
+      "total": 18.094,
+      "median": 2.562
+    },
+    "qwen3.5:4b": {
+      "attempts": 6,
+      "complete": false,
+      "successful": 5,
+      "tag": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "engine": "cab9931e044556bf32d934314e34f4fdc3a132c6ca2c66bf24302a885deaf058",
+      "runner": "7bdf6e35cd4049002914c32e822401970afac75f65343d72b03f21dd0ce22e54",
+      "version": "0.40.24",
+      "rows": {
+        "6a0c9dced721fd8d": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 116.828,
+          "request": "bf8bd7465b38886cd40eef69782a3d3d39d96ad46aceaf2d80f74c762dce7f63",
+          "output": "a6a68372896208ea0f3066ebcdff39666ebac6d621fe3c982e2c772cb7a99ae7"
+        },
+        "43001ae0e9aa7a81": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 38.859,
+          "request": "101dcbc60e54faffa483d6faacbf117c7dcf6f1e054bbe965999c304a1cd7657",
+          "output": "e25d387ce52b74d3dca7873e9d6a64487800e1f5dc197c3ff64241f6574e3d7d"
+        },
+        "f640a7d62d9a3d54": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 127.078,
+          "request": "0738ccceee8cc1d5287299abe2b406c66c1d39bbe9729f8acb61990d645c913d",
+          "output": "86b1f9c2474ea17daa5ff0412cc587109fb05b7001ae0bde222f62f4e7f90819"
+        },
+        "c6c5ed9bdc923732": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 24.89,
+          "request": "605ca53b5661b8edd299dc91c732209ba8aafc058fc837944f09a228d7f0fa38",
+          "output": "c41c5961c06b210a03a358d3239a6efea0fabf9b80af850f6c185f19d030c5e1"
+        },
+        "23b2ad677e2ca0d5": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 21.953,
+          "request": "f8c939e69312490bc24fe5c199df51f6cab85fcf488b43f5f7d5ae8a65a4df25",
+          "output": "a3a57f879e6ecf16277911e599177abdf70b79170be873a5b0adf57e246ddf50"
+        }
+      },
+      "failed": {
+        "58b3c74f2f0c63d5": {
+          "seconds": 136.469,
+          "request": "429cbbbde7d73ffe81bb27b444f019c9eae17e3a228ab489e7ca3156781a4260",
+          "reason": "length"
+        }
+      }
+    },
+    "qwen3.5:9b": {
+      "attempts": 6,
+      "complete": false,
+      "successful": 5,
+      "tag": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "engine": "cab9931e044556bf32d934314e34f4fdc3a132c6ca2c66bf24302a885deaf058",
+      "runner": "7bdf6e35cd4049002914c32e822401970afac75f65343d72b03f21dd0ce22e54",
+      "version": "0.40.24",
+      "rows": {
+        "6a0c9dced721fd8d": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 230.937,
+          "request": "719894185bcb806b2132832f0ee46212607d962eec285e8d19218f52b00d6ad0",
+          "output": "e92ab293cf2ba51667e5a52808450e7bed3d22db0a96e7e1bcb60b2c96f2425c"
+        },
+        "43001ae0e9aa7a81": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 96.547,
+          "request": "b5de135bdf60f05651484c17e7f7822350f5874f4ea06dbab19afa14930b863b",
+          "output": "e9ebd8b09a5d29bb9824cb6462215331c06ff6dca33fcddadf58042559f962a2"
+        },
+        "f640a7d62d9a3d54": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 237.625,
+          "request": "842f6186e4eb5bc9a225c5b85ac3bcd3dd0f6e5c02918e427bfec560e6b47c8d",
+          "output": "c538066e09bcdc090def5dc8709b9653b416760ca289499b5fc54f6ab88ddcec"
+        },
+        "c6c5ed9bdc923732": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 50.281,
+          "request": "9f37fd51c460561f25326f7ce5e64168f1b64fafeb4f729d0dbb55735fa06f72",
+          "output": "9a87699061d08c506c4a319591826d07ab8d171736c4391622cdfc59c7203f98"
+        },
+        "23b2ad677e2ca0d5": {
+          "hits": 4,
+          "union": 4,
+          "seconds": 41.546,
+          "request": "c9da3be607a4e09de2e07c4a814fff6a3ae2b83f6ca743720d89fef219829527",
+          "output": "a3a57f879e6ecf16277911e599177abdf70b79170be873a5b0adf57e246ddf50"
+        }
+      },
+      "failed": {
+        "58b3c74f2f0c63d5": {
+          "seconds": 240.031,
+          "request": "c318542e050936a19d61c875826ebade753fb98757fa976a1cdfb37c9c19644b",
+          "reason": "timeout"
+        }
+      }
+    }
+  },
+  "E40": {
+    "qwen3.5:4b": {
+      "experiment": "E40",
+      "key": "58b3c74f2f0c63d5",
+      "model": "qwen3.5:4b",
+      "tag": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "version": "0.40.24",
+      "image": "58b3c74f2f0c63d51ca9e042f4226444d1ae142a1873c278d4a72e59e03c95ba",
+      "request": "20481fb26c0074ba4b25dd104dc07d8ef71360d6eef55f8158011ebefbc80b71",
+      "script": "c9bfbfbe058a10c3ea2f6c0636d4a24672a98a439a82a4083d69564bed87c984",
+      "engine": "da3bdb59fad776949c1b7e3a466aca1575f61043c5692d870ca02f06e5ddc365",
+      "seconds": 93.782,
+      "ok": true,
+      "hits": 4,
+      "output": "80743d371e673f01bc971320ba45c4c72d9a9e85a6df5a62638a961c10251b4d",
+      "union": 4
+    },
+    "qwen3.5:9b": {
+      "experiment": "E40",
+      "key": "58b3c74f2f0c63d5",
+      "model": "qwen3.5:9b",
+      "tag": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "version": "0.40.24",
+      "image": "58b3c74f2f0c63d51ca9e042f4226444d1ae142a1873c278d4a72e59e03c95ba",
+      "request": "bb5e25f9fe5b058720e91c4097524c1ece837a778e4d2bac271941b789529f60",
+      "script": "c9bfbfbe058a10c3ea2f6c0636d4a24672a98a439a82a4083d69564bed87c984",
+      "engine": "da3bdb59fad776949c1b7e3a466aca1575f61043c5692d870ca02f06e5ddc365",
+      "seconds": 162.344,
+      "ok": true,
+      "hits": 4,
+      "output": "ae1fce62bf082612a27342be5fdf6db232237ba1af89f6618b3a47fc35b24d10",
+      "union": 4
+    }
+  },
+  "regression": {
+    "qwen3.5:4b": {
+      "hits": 24,
+      "union": 24,
+      "median": 66.3205,
+      "total": 423.39
+    },
+    "qwen3.5:9b": {
+      "hits": 24,
+      "union": 24,
+      "median": 129.4455,
+      "total": 819.28
+    }
+  },
+  "E41": [
+    {
+      "bodies": 7,
+      "metrics": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "tn": 1,
+        "unresolved": 1,
+        "unverified_alert": 0,
+        "missing": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "miss_rate": 0.0,
+        "accuracy": 1.0,
+        "errors": []
+      },
+      "repeat": 0
+    },
+    {
+      "bodies": 3,
+      "metrics": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "unresolved": 0,
+        "unverified_alert": 0,
+        "missing": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "miss_rate": 0.0,
+        "accuracy": 1.0,
+        "errors": []
+      },
+      "repeat": 0
+    }
+  ]
+}
