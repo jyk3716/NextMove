@@ -1,10 +1,40 @@
 from datetime import date, datetime
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from service import linked
+from service import linked, scout, board
 
 
 class RegistrationDayTests(unittest.TestCase):
+    def test_local_day_changes_without_new_html(self):
+        start = datetime(2026, 12, 19, 13, 59, tzinfo=board.KST)
+        row = dict(official=True, title="AI 개발 대회", org="대회", source="대학생 모집",
+                   url="https://example.org/event", links=["rules"], site="dev")
+        def inspect(_, card):
+            card.update(until="2026-12-19", zone="ET", verified=True,
+                        condition="international_student", proof="참가 등록")
+            card["fields"].update(deadline="", topics=["ai_agent"])
+            return card
+        with tempfile.TemporaryDirectory() as directory, patch.object(linked, "inspect", inspect):
+            db = scout.WatchBoard(Path(directory)/"test.db", lambda *_: ([row], []))
+            initial = db.action("mine", now=start)
+            p = dict(initial["profile"], education="student", adult="yes", goals=["ai_agent"])
+            db.action("mine", "profile", p, initial["rev"], now=start)
+            key = scout.identity(row["url"])
+            first = db.scan(start)["radar"]["cards"][key]
+            self.assertEqual(first["decision"], "RECOMMEND")
+            at = start.replace(hour=14, minute=0)
+            same_day = db.action("mine", now=at)["radar"]["cards"][key]
+            self.assertEqual(same_day["decision"], "RETRACT")
+            self.assertIn("오늘이 마감일", same_day["reason"])
+            self.assertFalse(same_day["expired"])
+            self.assertEqual(db.action("mine", now=at)["radar"]["cards"][key], same_day)
+            last = db.scan(at.replace(day=20))["radar"]["cards"][key]
+            self.assertEqual(last["decision"], "SILENT")
+            self.assertTrue(last["expired"])
+
     def test_registration_wins_over_later_deliverable(self):
         page = "Schedule (all times ET) Now to Dec 19: Registration open"
         rules = ("Kickoff: December 19, 2026, 12:00 PM ET Open to current students including undergraduate "

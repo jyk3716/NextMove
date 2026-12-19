@@ -538,12 +538,19 @@ def inspect(row, original):
     return original
 
 
+def registration_date(card, now):
+    """Read a calendar day from the KST board clock, including at scan rollover."""
+    if card.get("zone") == "ET":
+        # The Windows runtime has no tzdata. Use the earlier day boundary in
+        # transition months to stop recommending before a possible closing day.
+        hours = 14 if now.month in (12, 1, 2) else 13
+        now = now - timedelta(hours=hours)
+    return now.date().isoformat()
+
+
 def day_decision(card, profile, now, *, domestic_campus=False):
     """Recommend preparation during a dated window. Never manufacture a timed deadline."""
-    day = now.date().isoformat()
-    if card.get("zone") == "ET" and now.month in (12, 1, 2):
-        # US Eastern standard time is 14 hours behind the board's KST clock in winter.
-        day = (now - timedelta(hours=14)).date().isoformat()
+    day = registration_date(card, now)
     if day > card["until"]:
         return "SILENT", "접수 기간이 끝났어요."
     if day == card["until"]:

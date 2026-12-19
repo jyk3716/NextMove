@@ -345,7 +345,12 @@ def ingest(s, records, reports, now):
                 card["previous"] = {k: old[k] for k in ("activity", "eligibility", "proof", "checked")}
         radar["cards"][key] = card
         start = card.get("startsAt", card.get("opens", ""))
-        if not old or changed or (start and old["checked"] < start <= now.isoformat()):
+        new_day = False
+        if card.get("until"):
+            day = linked.registration_date(card, now)
+            card.update(date_check=day, expired=day > card["until"])
+            new_day = old and old.get("date_check") != day
+        if not old or changed or new_day or (start and old["checked"] < start <= now.isoformat()):
             evaluate(s, card, now, changed)
     radar.pop("inScan", None)
     record_attempt(radar, reports, now)
@@ -487,8 +492,8 @@ class WatchBoard(board.Board):
                 elif op == "state":
                     deadline = c["fields"]["deadline"]
                     if c.get("until"):
-                        today = now.date().isoformat()
-                        if not (c["checked"][:10] < today and c.get("date_check") != today):
+                        today = linked.registration_date(c, now)
+                        if c.get("date_check") == today:
                             continue
                         c["date_check"] = today
                         c["expired"] = today > c["until"]
