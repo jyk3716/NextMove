@@ -2,7 +2,7 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## v0.5.3 · 규칙 검사 완료 · 미배포
+## v0.5.3 · 실측 완료 · 미배포
 
 - [복합 자격 평가 E26](docs/EVALUATION.md#holdout-053)에 recruitment-kr v1.2.0의 별도 공고 20건을 추가했습니다. 대상 엔진은 v0.5.2, 기본 모델은 Qwen3 4B입니다.
 - `scripts/CHECK_053.cmd`와 `scripts/COMPARE_053.cmd`로 규칙과 두 로컬 모델을 같은 입력에서 검사합니다. 웹 평가 화면에 추가 적중·오탐, 한정 구절과 단계별 시간을 표시합니다.

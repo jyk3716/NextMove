@@ -66,9 +66,11 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 [지원 조건 회귀 검사](docs/EVALUATION.md#regression-051)에서 규칙은 26개 범주를 모두 찾았고, 가상 프로필의 정책은 20건에서 기대값과 일치했습니다. 오류를 분석한 뒤 같은 발췌문으로 검사한 결과입니다.
 
-[복합 자격과 예외가 있는 별도 공고 20건](docs/EVALUATION.md#holdout-053)에서 규칙은 27개 중 15개를 찾았고 오탐은 2개였습니다. 질문 집합은 10건, 가상 재학생 정책은 15건에서 일치했습니다. 편입생 이수 조건이 있는 공고 1건을 잘못 추천했습니다. 두 모델의 보완 효과는 이 표본에서 아직 실측하지 않았습니다.
+[복합 자격과 예외가 있는 별도 공고 20건](docs/EVALUATION.md#holdout-053)에서 규칙은 27개 중 15개를 찾았고 오탐은 2개였습니다. 질문 집합은 10건, 가상 재학생 정책은 15건에서 일치했습니다. 편입생 이수 조건이 있는 공고 1건을 잘못 추천했습니다.
 
-[현재 인용 검사기로 저장 응답 40건을 재생](docs/EVALUATION.md#citations-052)했습니다. 검증 후 Qwen3 4B는 14/26, Qwen3.5 4B는 22/26을 찾았고 두 모델 모두 추가 오탐은 없었습니다. 두 모델 모두 현재 규칙에 더한 정답은 없었습니다. [기존 실측의 대기 시간](docs/EVALUATION.md#models-051-results)과 복합 조건 실측 필요성을 고려해 기본 모델은 Qwen3 4B입니다.
+[두 모델의 실측 결과](docs/EVALUATION.md#holdout-053-results)에서 Qwen3 4B는 규칙이 놓친 12개 중 4개를 보완하고 오탐 2개를 추가했습니다. Qwen3.5 4B는 5개를 보완하고 오탐 1개를 추가했습니다. 추가 적중은 모두 소속 학교에 집중됐습니다. Qwen3.5는 건당 대기 시간이 평균 1.23초 길었고 추가로 찾은 5개 모두 지정한 한정 구절이 빠졌습니다. 기본 모델은 Qwen3 4B입니다.
+
+[현재 인용 검사기로 저장 응답 40건을 재생](docs/EVALUATION.md#citations-052)했습니다. 검증 후 Qwen3 4B는 14/26, Qwen3.5 4B는 22/26을 찾았고 두 모델 모두 추가 오탐은 없었습니다. 두 모델 모두 현재 규칙에 더한 정답은 없었습니다. [기존 실측의 대기 시간](docs/EVALUATION.md#models-051-results)도 비교했습니다.
 
 | 실행 | Windows | 신규 모델 호출 |
 | --- | --- | ---: |
@@ -160,7 +162,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스와 복합 자격 평가 | v0.5.3 · 검증 중 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
+| 현재 웹 서비스와 복합 자격 평가 | v0.5.3 · 실측 완료 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
 | 복합 자격 평가 엔진과 인용 재생 | [v0.5.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
 | 모델 비교 기준 | v0.5.1 | [분류](service/conditions.py) · [인용 검사](service/condition_evidence.py) · [실행기](scripts/evaluate_051.py) |
