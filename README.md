@@ -2,9 +2,9 @@
 
 **Personal Opportunity Agent · 어떤 기회에 지원하고, 언제 다시 확인해야 할까?**
 
-NextMove는 등록한 모집 공고를 내 자격·관심사·지원 이력과 대조합니다. 지원할 만한 기회에는 **판단 근거와 준비 목록**을 보여 주고, 이미 지원한 공고는 다시 추천하지 않습니다. 마감이 앞당겨지거나 자격이 달라지면 이전 판단을 갱신합니다.
+NextMove는 공개 모집 공고를 주기적으로 찾아 원문을 확인하고, 새 기회와 변경된 조건을 내 자격·관심사·지원 이력과 대조합니다. 지원할 만한 기회에는 **판단 근거와 준비 목록**을 보여 주고, 이미 지원한 공고는 다시 추천하지 않습니다. 마감이 앞당겨지거나 자격이 달라지면 이전 판단을 갱신합니다.
 
-[2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
+[2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
@@ -42,6 +42,12 @@ NextMove는 등록한 모집 공고를 내 자격·관심사·지원 이력과 �
 
 Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`를 실행하세요. 기본 모드는 추가 패키지나 모델 없이 동작합니다. 다른 운영체제에서는 `python -S -m service.app`을 실행하고 터미널에 표시된 로컬 주소를 여세요.
 
+**예시 체험 → 자동 탐색 → 세 공고 탐색**을 누르세요. 가상 공고 3건 중 심화 과정 1건만 추천합니다. **다시 탐색 → 마감 앞당김 → 자격 상실**을 차례로 누르면 새 알림이 각각 0건, 변경 안내 1건, 추천 철회 1건입니다. **실제 공고 발췌 5건**에서는 접수와 행사 날짜를 비교하고 **Deep Agents 기록**에서는 별도로 실측한 제안과 최종 판단을 대조할 수 있습니다. [팀 AI빌더 시연 순서](docs/DEMO.md)
+
+실제 탐색은 **내 공고 → 내 조건 설정**에서 프로필을 확인한 뒤 **자동 탐색 → 지금 탐색** 또는 **자동 탐색 켜기**를 선택하세요. 서버가 켜져 있는 동안 기본 6시간마다 조회합니다. 네트워크 오류가 발생하면 직전 결과를 유지합니다. [탐색 범위와 설정](docs/SERVICE.md#discovery)
+
+기존 보드에서는 다음 시나리오도 확인할 수 있습니다.
+
 1. **예시 체험**에서 위 세 공고를 비교합니다. **LLM 서비스 개발 심화 과정**의 추천 근거와 준비 목록을 확인합니다.
 2. **내 조건 설정 → KDT 심화 과정**을 **추천에서 제외**로 저장한 뒤 **참여 가능하면 추천**으로 되돌립니다. 같은 공고가 알림 제외에서 추천으로 바뀝니다. 이어서 **심화 KDT 수강 이력**을 **예**로 바꾸면 기존 추천이 철회됩니다.
 3. **AI 에이전트 빌더 해커톤**에서 준비 항목을 체크하고 일정 등록을 거절합니다. 다시 요청해 승인한 뒤 마감을 다른 미래 시각으로 바꿉니다. **내 일정**과 **활동 기록**에서 이전 일정 취소와 재승인 요청을 확인합니다.
@@ -58,9 +64,11 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 - **판단** — 사용자가 확인한 필드로 정책을 판정합니다. 서술형 AI 검토에서는 Deep Agents가 `read_context`로 공고와 이전 상태를 확인한 뒤 `submit_assessment`로 행동과 준비 목록을 제안합니다. 모델이 답하지 못해도 정책 판단은 유지됩니다.
 - **실행** — 사용자가 승인하면 앱 일정을 만들고 `.ics` 파일을 제공합니다. 마감이나 자격이 바뀌면 이전 추천과 승인 상태를 재검토합니다.
 
-공고 수집과 수정은 사용자가 직접 합니다. 자동 지원, 외부 사이트 변경 감시, 외부 캘린더 동기화는 지원하지 않습니다. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
+공개 게시판 3곳과 개발 행사 목록 1곳을 지원합니다. 사용자 입력 URL은 자동 방문하지 않습니다. 자동 지원과 외부 캘린더 동기화는 지원하지 않습니다. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
 
 ## 실제 공고에서 어디까지 확인했나요?
+
+[자동 탐색 검사](docs/EVALUATION.md#discovery-060)에서 공개 목록 41건과 공식 공고 발췌 5건을 재생했습니다. 중복 제거 후 확인 필요 29건, 알림 제외 15건, 추천 0건입니다. 공식 공고 5건 중 접수 시각 4건을 추출하고 행사일만 있는 1건은 비워 두었습니다. 작업 환경의 DNS 오류로 앱의 실시간 웹 수집 성공 여부는 미확인입니다. 이 결과만으로 실사용 추천 정확도를 추정할 수 없습니다.
 
 ### 현재 서비스의 자격 검사와 모델 비교
 
@@ -164,7 +172,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.5.4 · 미배포 | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
+| 현재 웹 서비스 | v0.6.0 · 미배포 | [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 웹 검토 기준 | v0.5.4 · 미배포 | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | v0.5.3 · 실측 완료 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
 | 복합 자격 평가 엔진과 인용 재생 | [v0.5.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
