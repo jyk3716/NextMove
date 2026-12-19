@@ -90,6 +90,7 @@ def main():
     for row in result["reports"]:
         print(row["site"], row["status"], row.get("issues", [])[:2])
     print("Unique:", result["unique"], "Official:", result["official"], "Recommendations:", len(result["recommended"]))
+    print("Recommendation verified:", result["recommendation_verified"], "All sources OK:", result["all_sources_ok"])
     print("Full check:", "PASS" if result["complete"] else "INCOMPLETE", "\nSaved:", path)
     return 0 if result["complete"] else 2
 

@@ -84,17 +84,22 @@ def run(args, *, collector=None):
         if cards:
             repeated = db.scan(instant)
             duplicate = repeated["radar"]["alerts"]
-            if duplicate or len(repeated["items"]) != len(result["items"]):
+            if (duplicate or len(repeated["items"]) != len(result["items"])
+                    or set(repeated["radar"]["cards"]) != set(result["radar"]["cards"])
+                    or counts(repeated) != after):
                 raise RuntimeError("중복 알림 또는 보드 항목")
         else:
             duplicate = None
         official = sum(bool(c["official"]) for c in cards)
-        complete = bool(cards)
-        if mode == "direct":
-            complete = bool(official and alerts and len(first) == len(sources.SITES)
-                            and {r["site"] for r in first} == set(sources.SITES)
-                            and all(r["status"] == "ok" for r in first))
+        verified = bool(official and alerts and duplicate == 0)
+        coverage = (len(first) == len(sources.SITES)
+                    and {r["site"] for r in first} == set(sources.SITES)
+                    and all(r.get("status") == "ok" for r in first))
+        complete = verified and coverage if mode == "direct" else bool(cards)
         return dict(experiment="E31-E32", mode=mode, now=instant.isoformat(), hashes=hashes,
+                    recommendation_verified=verified, all_sources_ok=coverage,
+                    cases=[dict(key=c["key"], site=c["site"], official=c["official"],
+                                decision=c["decision"]) for c in cards],
                     complete=complete, official=official, reports=first, previous=len(extra), unique=len(cards),
                     initial=initial, after=after, recommended=alerts, repeat_alerts=duplicate,
                     fields_missing=dict(Counter(v for c in cards for v in c["flags"])),
