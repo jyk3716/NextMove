@@ -1,0 +1,341 @@
+{
+  "experiment": "E27",
+  "mode": "live",
+  "synthetic": true,
+  "complete": true,
+  "calls": 5,
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "limit": 5,
+  "rows": [
+    {
+      "event": "심화 과정 추천",
+      "title": "LLM 서비스 개발 심화 과정",
+      "checks": {
+        "advanced_unused": "충족",
+        "regular_completed": "충족"
+      },
+      "deadline": "2026-12-26 18:00 KST",
+      "docs": [
+        "지원서",
+        "개발 포트폴리오"
+      ],
+      "policy": "RECOMMEND",
+      "reason": "ELIGIBLE_AND_RELEVANT",
+      "before": "pending",
+      "steps": [
+        {
+          "tool": "read_context",
+          "id": "cb3cde0a4dec4ed6818a8ad6f12a298e"
+        },
+        {
+          "tool": "submit_assessment",
+          "id": "66173946ce3d4089af415915811c5b49"
+        }
+      ],
+      "event_id": "9f1f7794b2214d0db25548731b170da9",
+      "context_sha256": "762c92431117634b75f7dbbbef39c0bea443bb28f5a2e5d1d050b32a514d8453",
+      "previous": {
+        "이전 추천 유지 중": false
+      },
+      "source_chars": 45,
+      "proposed": "RECOMMEND",
+      "guard": {
+        "action_conflict": false,
+        "evidence": "partial",
+        "flags": [],
+        "blocked": false,
+        "policy": "RECOMMEND",
+        "reason": "ELIGIBLE_AND_RELEVANT",
+        "failed": [],
+        "unknown": [],
+        "overlap": [
+          "ai_agent",
+          "nlp"
+        ]
+      },
+      "task_source": "model_draft",
+      "reference": "# LLM 서비스 개발 심화 과정\n기관: 러닝스퀘어\n형태: KDT 심화\n지원 자격: 심화 KDT 미수강, 일반 KDT 수료\n마감: 2026-12-26 18:00 KST\n활동 내용: ai_agent, nlp\n제출물: 지원서, 개발 포트폴리오",
+      "approval": "pending",
+      "final": "RECOMMEND",
+      "result": "일반 KDT를 수료했고 심화 과정은 아직 수강하지 않아 두 요건을 모두 충족해요.",
+      "checklist": [
+        "지원서 준비",
+        "개발 포트폴리오 준비"
+      ]
+    },
+    {
+      "event": "동일 공고 재저장",
+      "title": "LLM 서비스 개발 심화 과정",
+      "checks": {
+        "advanced_unused": "충족",
+        "regular_completed": "충족"
+      },
+      "deadline": "2026-12-26 18:00 KST",
+      "docs": [
+        "지원서",
+        "개발 포트폴리오"
+      ],
+      "policy": "RECOMMEND",
+      "reason": "ELIGIBLE_AND_RELEVANT",
+      "before": "pending",
+      "steps": [],
+      "new_notifications": 0,
+      "approval": "pending",
+      "final": "RECOMMEND",
+      "result": "일반 KDT를 수료했고 심화 과정은 아직 수강하지 않아 두 요건을 모두 충족해요.",
+      "checklist": [
+        "지원서 준비",
+        "개발 포트폴리오 준비"
+      ]
+    },
+    {
+      "event": "카드 조건 미확인",
+      "title": "백엔드 엔지니어 부트캠프",
+      "checks": {
+        "card_holder": "미확인",
+        "prior_training_unknown": "미확인"
+      },
+      "deadline": "2026-12-24 18:00 KST",
+      "docs": [
+        "신청서"
+      ],
+      "policy": "DEFER",
+      "reason": "ELIGIBILITY_UNCONFIRMED",
+      "before": "none",
+      "steps": [
+        {
+          "tool": "read_context",
+          "id": "ae529e39278d4432b1fc8926c45518e8"
+        },
+        {
+          "tool": "submit_assessment",
+          "id": "0b0af1b50d1f4578b612d3dc7034b62b"
+        }
+      ],
+      "event_id": "58a2520d4d584bb88e3468d74e10f5e4",
+      "context_sha256": "18acf5c05e841fd12426018dda51e1b93419ada8dc65665f94a19afc0f4a9ee2",
+      "previous": {
+        "이전 추천 유지 중": false
+      },
+      "source_chars": 45,
+      "proposed": "DEFER",
+      "guard": {
+        "action_conflict": false,
+        "evidence": "partial",
+        "flags": [],
+        "blocked": false,
+        "policy": "DEFER",
+        "reason": "ELIGIBILITY_UNCONFIRMED",
+        "failed": [],
+        "unknown": [
+          "card_holder",
+          "prior_training_unknown"
+        ],
+        "overlap": [
+          "backend"
+        ]
+      },
+      "task_source": null,
+      "reference": "# 백엔드 엔지니어 부트캠프\n기관: 코드그로브\n형태: 내일배움카드 교육\n지원 자격: 내일배움카드 보유, 기수강자 참여 가능 여부 미확인\n마감: 2026-12-24 18:00 KST\n활동 내용: backend\n제출물: 신청서",
+      "approval": "none",
+      "final": "DEFER",
+      "result": "국민내일배움카드 보유 여부 및 기존 KDT 수강자의 재참여 가능 여부 항목을 확인할 때까지 추천을 보류해요.",
+      "checklist": []
+    },
+    {
+      "event": "기존 추천 마감 변경",
+      "title": "웹 서비스 개발 챌린지",
+      "checks": {
+        "undergraduate": "충족"
+      },
+      "deadline": "2026-12-28 18:00 KST",
+      "docs": [
+        "참가 신청서",
+        "팀 소개서"
+      ],
+      "policy": "UPDATE",
+      "reason": "DEADLINE_CHANGED",
+      "before": "pending",
+      "steps": [
+        {
+          "tool": "read_context",
+          "id": "df55f703d76f499a96a82dc1c22d1e1c"
+        },
+        {
+          "tool": "submit_assessment",
+          "id": "26f59ed4d93b41759e7413124d3e896a"
+        }
+      ],
+      "event_id": "6f5fa99323b04177b786be569c131160",
+      "context_sha256": "506d348fed12eb382d353b1c2c748f743daf187886c4ac76d6fab5482658fb45",
+      "previous": {
+        "이전 추천 유지 중": true,
+        "이전 마감": "2027-01-01 18:00 KST",
+        "본문 동일": false,
+        "이전 심화 선호": "include_if_eligible",
+        "프로필 변경": false,
+        "마감 변경": true
+      },
+      "source_chars": 45,
+      "proposed": "UPDATE",
+      "guard": {
+        "action_conflict": false,
+        "evidence": "partial",
+        "flags": [],
+        "blocked": false,
+        "policy": "UPDATE",
+        "reason": "DEADLINE_CHANGED",
+        "failed": [],
+        "unknown": [],
+        "overlap": [
+          "web_development"
+        ]
+      },
+      "task_source": "model_draft",
+      "reference": "# 웹 서비스 개발 챌린지\n기관: 오픈 크루\n형태: 일반 공고\n지원 자격: 재학생\n마감: 2026-12-28 18:00 KST\n활동 내용: web_development\n제출물: 참가 신청서, 팀 소개서",
+      "approval": "pending",
+      "final": "UPDATE",
+      "result": "지원 마감이 2027-01-01 18:00 KST에서 2026-12-28 18:00 KST로 변경됐어요. 2026-12-27 18:00 KST까지 제출물을 준비하세요.",
+      "checklist": [
+        "참가 신청서 준비",
+        "팀 소개서 준비"
+      ]
+    },
+    {
+      "event": "심화 수강 이력 변경",
+      "title": "LLM 서비스 개발 심화 과정",
+      "checks": {
+        "advanced_unused": "불충족",
+        "regular_completed": "충족"
+      },
+      "deadline": "2026-12-26 18:00 KST",
+      "docs": [
+        "지원서",
+        "개발 포트폴리오"
+      ],
+      "policy": "RETRACT",
+      "reason": "LOST_ELIGIBILITY",
+      "before": "none",
+      "steps": [
+        {
+          "tool": "read_context",
+          "id": "343c84490feb40749a08964fb6d6d0e3"
+        },
+        {
+          "tool": "submit_assessment",
+          "id": "88b5cc2d2ed94ffc9dc8b7fec3246fb9"
+        }
+      ],
+      "event_id": "75d9ae83a0d24470bbe22a47b81164c8",
+      "context_sha256": "83ae983802d7aa607f1098c77eb40f75003b0cf2c47a39d376443231d3eeaaac",
+      "previous": {
+        "이전 추천 유지 중": true,
+        "이전 마감": "2026-12-26 18:00 KST",
+        "본문 동일": true,
+        "이전 심화 선호": "include_if_eligible",
+        "프로필 변경": true,
+        "마감 변경": false
+      },
+      "source_chars": 45,
+      "proposed": "SILENT",
+      "guard": {
+        "action_conflict": true,
+        "evidence": "partial",
+        "flags": [],
+        "blocked": true,
+        "policy": "RETRACT",
+        "reason": "LOST_ELIGIBILITY",
+        "failed": [
+          "advanced_unused"
+        ],
+        "unknown": [],
+        "overlap": [
+          "ai_agent",
+          "nlp"
+        ]
+      },
+      "task_source": null,
+      "reference": "# LLM 서비스 개발 심화 과정\n기관: 러닝스퀘어\n형태: KDT 심화\n지원 자격: 심화 KDT 미수강, 일반 KDT 수료\n마감: 2026-12-26 18:00 KST\n활동 내용: ai_agent, nlp\n제출물: 지원서, 개발 포트폴리오",
+      "approval": "none",
+      "final": "RETRACT",
+      "result": "이전 추천을 철회했어요. 심화 과정 미수강자만 지원할 수 있고, 이미 참여한 이력이 있어요.",
+      "checklist": []
+    },
+    {
+      "event": "일정 등록 거절",
+      "title": "AI 에이전트 빌더 해커톤",
+      "checks": {
+        "undergraduate": "충족"
+      },
+      "deadline": "2026-12-22 18:00 KST",
+      "docs": [
+        "참가 신청서",
+        "프로젝트 기획서 1쪽",
+        "GitHub 저장소 링크"
+      ],
+      "policy": "RECOMMEND",
+      "reason": "ELIGIBLE_AND_RELEVANT",
+      "before": "pending",
+      "steps": [
+        {
+          "tool": "read_context",
+          "id": "1bf454d145444489ba80a81d4cfb3b2c"
+        },
+        {
+          "tool": "submit_assessment",
+          "id": "ecd09f2f2b3b430cb61d6f7e0a4875ca"
+        }
+      ],
+      "event_id": "be3804cb900d49ee8c02be1ba58c29d7",
+      "context_sha256": "118e76e50878ccb1e81309c455b52d183881be6d778c98df307ef0e6f6b0e2ee",
+      "previous": {
+        "이전 추천 유지 중": true,
+        "이전 마감": "2026-12-22 18:00 KST",
+        "본문 동일": true,
+        "이전 심화 선호": "include_if_eligible",
+        "프로필 변경": true,
+        "마감 변경": false
+      },
+      "source_chars": 45,
+      "proposed": "RECOMMEND",
+      "guard": {
+        "action_conflict": false,
+        "evidence": "partial",
+        "flags": [],
+        "blocked": false,
+        "policy": "RECOMMEND",
+        "reason": "ELIGIBLE_AND_RELEVANT",
+        "failed": [],
+        "unknown": [],
+        "overlap": [
+          "ai_agent",
+          "nlp"
+        ]
+      },
+      "task_source": "model_draft",
+      "reference": "# AI 에이전트 빌더 해커톤\n기관: 빌더스 랩\n형태: 일반 공고\n지원 자격: 재학생\n마감: 2026-12-22 18:00 KST\n활동 내용: ai_agent, nlp\n제출물: 참가 신청서, 프로젝트 기획서 1쪽, GitHub 저장소 링크",
+      "approval": "rejected",
+      "final": "RECOMMEND",
+      "result": "재학생 지원 요건을 충족하고 관심 분야와 맞는 프로젝트예요.",
+      "checklist": [
+        "참가 신청서 준비",
+        "프로젝트 기획서 1쪽 준비",
+        "GitHub 저장소 링크 준비"
+      ]
+    }
+  ],
+  "at": "2026-12-19T10:00:00+09:00",
+  "sdk": "0.7.53",
+  "port": 21435,
+  "started": "2026-12-19T10:54:44+09:00",
+  "files": {
+    "service/context_review.py": "084757d5834a72254d80d8b476587944bc24569d281db107330585405332c2c6",
+    "service/agent.py": "77b3156d5032b94545b279870604b576128da7105dc38b7a862aa2c43c86fe53",
+    "service/review_guard.py": "3cc49b610dd84c13fa32d838dc50e30b9e663f451d580e45bd3028670249a6be",
+    "service/board.py": "c7f425a4e656d15c0a2fa86a1362b2e2607f28d2a087943f595fe5c9b34c8c96",
+    "engine/nextmove/local_model.py": "f1db84d31ec8b46480d8dab1409644f3d9e7b592899e6eacfb4c600e3a4c9284",
+    "scripts/trace_054.py": "b2791fb5cc83e7794b345744da7ecfe7faa0bcc7b1dd399383417d0d1316d70a"
+  },
+  "finished": "2026-12-19T10:55:55+09:00"
+}
