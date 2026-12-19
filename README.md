@@ -6,6 +6,8 @@ NextMove는 공개 모집 공고를 주기적으로 찾아 원문을 확인하�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
+**내 조건 → 소속 대학**에 단국대나 경희대를 저장하면 해당 학교의 SW중심대학사업단 게시판을 탐색합니다. 다른 대학 게시판도 보려면 [탐색 설정](docs/SERVICE.md#discovery)에서 소속 대학 자동 선택을 해제하세요. [학교별 수집과 추천 검증](docs/EVALUATION.md#coverage-038)
+
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
 **실행 기록 6건** · [마감 변경부터 일정 거절까지](docs/EXECUTION.md) · [가상 공고 실측 JSON](evaluation/reference/e27-demo.json)
