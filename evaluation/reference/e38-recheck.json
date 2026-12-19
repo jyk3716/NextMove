@@ -1,0 +1,16 @@
+{
+  "initial": [
+    "yes",
+    "no",
+    "yes",
+    "yes",
+    "yes",
+    "unknown",
+    "yes"
+  ],
+  "recheck": [
+    "https://cloud9.devpost.com/",
+    "https://awspartnerautomation.devpost.com/",
+    "https://ryzehacks.devpost.com/"
+  ]
+}
