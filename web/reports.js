@@ -4,6 +4,8 @@ let reportCache = [],
   reportIndex = 0,
   reportSeq = 0;
 const reportLabels = (d) =>
+  d.experiment === "E22" ? (d.mode === "offline" ? "자격 회귀 검사" : "자격 인용 재생") :
+  d.experiment === "E23" ? "모델 실측 · "+d.model :
   d.experiment === "E21" ? (d.mode === "offline" ? "새 공고 자격 검사" : "새 공고 근거 실측") :
   d.experiment === "E20" ? (d.mode === "offline" ? "공고별 질문 검사" : "원문 근거 탐색") :
   d.experiment === "E19" ? (d.mode === "offline" ? "정상 차단 재생" : "구조화 검토 비교") :
@@ -593,12 +595,6 @@ function holdoutView(d) {
       d.rows.length !== 20 || s.cases !== 20 || s.target_count !== 26 ||
       d.rows.some((r,i) => r.id !== "H"+String(i+1).padStart(2,"0") || !r.rule || !r.policy ||
         (live && (!r.combined || !Array.isArray(r.candidates) || !Number.isFinite(r.timing.request_ms))))) throw Error();
-  const names = new Map(Object.entries({schedule:"일정", career:"경력·취업", course:"수업 이수",
-    experience:"기술 경험", proof:"증빙", school_scope:"소속 학교", residence:"거주지", repeat:"재참여"}));
-  const reasons = new Map(Object.entries({accepted:"채택",not_in_source:"원문 불일치",
-    unrelated:"관련 표현 미탐지",duplicate:"같은 범주 중복",invalid:"형식 오류"}));
-  const title = k => names.get(k) || e(k || "미분류");
-  const list = keys => keys.map(title).join(" · ") || "없음";
   const pct = n => n == null ? "미정" : (n*100).toFixed(1)+"%";
   const sec = n => n == null ? "미측정" : (n/1000).toFixed(3)+"초";
   const score = (label,key) => {
@@ -623,6 +619,64 @@ function holdoutView(d) {
        "<p>VERIFY_050.cmd 실측을 열면 모델 검사 전후와 규칙에 더해 찾은 조건을 볼 수 있어요.</p>")+
     "<h3>가상 프로필로 본 정책</h3><p>행동 일치 "+e(p.matches)+"/20 · 오추천 "+e(p.false_positive.length)+
     "/16 · 추천 누락 "+e(p.missed.length)+"/4</p><p>마감 전과 관심 일치를 가정한 별도 검사입니다. 근거 후보는 정책에 반영하지 않습니다.</p></section>";
+  return head + conditionDetails(d,live);
+}
+
+function conditionsView(d) {
+  const live = d.experiment === "E23", replay = d.mode === "replay", measured = live || replay;
+  if (d.version !== "0.5.1" || d.dataset_version !== "1.1.0" || d.complete !== true ||
+      d.dataset_sha256 !== "ebe49ab2c9ddbaa2e54e7d4650abe4b2ffba0f42b8f413dca487974cfd3fa24b" ||
+      d.engine_base_sha256 !== "93554e425d7c4cf47dade78bbe62459a693e50b53b621ba15b59e8e565db0f5c" ||
+      (live ? d.mode !== "live" : d.experiment !== "E22" || !["offline","replay"].includes(d.mode)) ||
+      (replay && (d.model !== "qwen3:4b" || d.reference_sha256 !== "6401f4c2c78709b132be73a2062c7cba686bf5af2db03322e87a768a3f5bf231")) ||
+      (measured && (!["qwen3:4b","qwen3.5:4b","qwen3.5:9b"].includes(d.model) || !/^[a-f0-9]{64}$/.test(d.digest))) ||
+      d.calls !== (live ? 20 : 0) || d.limit !== d.calls || !Array.isArray(d.rows) || d.rows.length !== 20 ||
+      d.rows.some((r,i)=>r.id !== "H"+String(i+1).padStart(2,"0") ||
+        (measured && !Array.isArray(r.candidates)) || (live && !Number.isFinite(r.timing.request_ms))) ||
+      d.rows.reduce((n,r)=>n+Object.keys(r.anchors).length,0)!==26) throw Error();
+  const score = (label,key) => {
+    const m = d.summary[key], count = field => d.rows.reduce((n,r)=>
+      n+(field==="exact" ? Number(r[key].exact) : r[key][field].length),0);
+    const hit=count("matched"), extra=count("extra"), exact=count("exact");
+    if (m && (m.matched!==hit || m.extra!==extra || m.exact!==exact)) throw Error();
+    if (hit + count("missing") !== 26) throw Error();
+    return [label,hit+"/26",26-hit,extra,exact+"/20"];
+  };
+  const scores = [score("동결 규칙","old_rule"),score("현재 규칙","rule")];
+  if (measured) {
+    scores.push(score("모델 최초 제안","proposed"));
+    if (replay) scores.push(score("기존 인용 검사","old_model"));
+    scores.push(score("현재 인용 검사","model"),score("현재 규칙과 채택 후보","combined"));
+  }
+  const policy = (label,key) => {
+    const errors=d.rows.filter(r=>r[key].action!==r.expected);
+    const fp=errors.filter(r=>r[key].action==="RECOMMEND");
+    if (d.summary[key].correct!==20-errors.length || d.summary[key].false_recommend.length!==fp.length) throw Error();
+    return [label,(20-errors.length)+"/20",fp.length,errors.map(r=>e(r.id)).join(", ")||"없음"];
+  };
+  const time = key => {
+    const values=d.rows.map(r=>r.timing[key]).filter(Number.isFinite);
+    return values.length===20 ? (values.reduce((a,b)=>a+b,0)/1000).toFixed(3)+"초" : "일부 미측정";
+  };
+  return '<section class="panel rBlock"><h2>지원 조건 회귀 검사 · 20건</h2><p>'+
+    (live ? e(d.model)+" 실측 20회" : replay ? "Qwen3 후보 재생 · 신규 호출 0회" : "규칙만 검사 · 호출 0회")+
+    " · 이전에 분석한 표본입니다.</p>"+
+    rTable(["방식","범주 적중","누락","추가","집합 일치"],scores)+
+    (live ? rTable(["요청 합계","로딩","입력 처리","생성"],[["request_ms","load_ms","prompt_eval_ms","eval_ms"].map(time)]) : "")+
+    "<h3>가상 프로필로 본 정책</h3>"+
+    rTable(["방식","행동 일치","오추천","불일치 공고"],[policy("동결 분류","old_policy"),policy("현재 분류","policy")])+
+    "<p>마감 전과 관심 일치를 가정했습니다. 모델 후보는 정책에 반영하지 않습니다.</p></section>"+
+    conditionDetails(d,measured);
+}
+
+function conditionDetails(d,live) {
+  const names = new Map(Object.entries({schedule:"일정", career:"경력·취업", course:"수업 이수",
+    experience:"기술 경험", proof:"증빙", school_scope:"소속 학교", residence:"거주지", repeat:"재참여"}));
+  const reasons = new Map(Object.entries({accepted:"채택",optional:"우대 조건",ambiguous:"문맥 불명확",not_in_source:"원문 불일치",
+    unrelated:"관련 표현 미탐지",duplicate:"같은 범주 중복",invalid:"형식 오류"}));
+  const title = k => names.get(k) || e(k || "미분류");
+  const list = keys => keys.map(title).join(" · ") || "없음";
+  const sec = n => n == null ? "미측정" : (n/1000).toFixed(3)+"초";
   const quotes = obj => Object.entries(obj).map(([k,q])=>"<p>"+title(k)+" · "+e(q)+"</p>").join("") || "<p>없음</p>";
   const labels = new Map(Object.entries({study_options:"학적",school_only:"소속 대학",
     adult_only:"성인 요건",citizen_only:"국민 요건",age_range:"연령 범위",other_unknown:"추가 자격",
@@ -630,10 +684,11 @@ function holdoutView(d) {
   const rows=d.rows.map(r=>{
     const checks=Object.entries(r.policy.checks).map(([k,v])=>e(labels.get(k)||k)+" · "+e(v)).join("<br>");
     const model=live ? "<b>모델 후보와 검사 결과</b>"+
-      (r.candidates.map(a=>"<p>"+title(a.topic)+" · "+(reasons.get(a.status)||"미분류")+" · "+e(a.quote)+"</p>").join("")||"<p>후보 없음</p>")+
-      "<p>요청 대기 "+sec(r.timing.request_ms)+"</p>" : "";
+      (r.candidates.map((a,i)=>"<p>"+title(a.topic)+" · "+
+        (r.old_verdicts ? (reasons.get(r.old_verdicts[i])||"미분류")+" → " : "")+(reasons.get(a.status)||"미분류")+" · "+e(a.quote)+"</p>").join("")||"<p>후보 없음</p>")+
+      (r.timing ? "<p>요청 대기 "+sec(r.timing.request_ms)+"</p>" : "") : "";
     const details="<details><summary>"+e(r.title)+"</summary><p>"+e(r.site)+"</p><p>"+
-      e(r.source).replaceAll("\n","<br>")+"</p><b>기준 구절</b>"+quotes(r.anchors)+"<p>"+e(r.note)+
+      e(r.source).replaceAll("\n","<br>")+"</p><b>기준 구절</b>"+quotes(r.anchors)+"<p>"+e(r.note || "")+
       "</p><b>규칙 발췌</b>"+quotes(r.rule_hits)+model+"<b>정책 대조</b>"+
       "<p>"+checks+"</p></details>";
     const judged=live ? r.combined : r.rule;
@@ -642,14 +697,14 @@ function holdoutView(d) {
       resultTag(r.policy.action,r.policy.action===r.expected)+" / "+e(r.expected)];
   });
   const basis=live ? "합집합" : "규칙";
-  return head+'<section class="panel rBlock holdout"><h2>공고별 확인 조건</h2><p>제목을 선택하면 발췌 원문과 판단 근거를 볼 수 있어요.</p>'+
+  return '<section class="panel rBlock holdout"><h2>공고별 확인 조건</h2><p>제목을 선택하면 발췌 원문과 판단 근거를 볼 수 있어요.</p>'+
     rTable(["공고","원문과 근거","기준","규칙","모델 채택",basis+" 누락",basis+" 추가","정책 / 기대"],rows)+"</section>";
 }
 
 function drawReports(area) {
   const current = reportCache[reportIndex],
     d = current.data;
-  const content = d.experiment === "E21" ? holdoutView(d) : d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
+  const content = ["E22","E23"].includes(d.experiment) ? conditionsView(d) : d.experiment === "E21" ? holdoutView(d) : d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
   area.innerHTML =
     '<div class="reports"><div class="rBar"><select aria-label="평가 기록" id="reportSelect">' +
     reportCache
@@ -736,7 +791,8 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (d.experiment === "E21") holdoutView(d);
+      if (["E22","E23"].includes(d.experiment)) conditionsView(d);
+      else if (d.experiment === "E21") holdoutView(d);
       else if (d.experiment === "E20") evidenceView(d);
       else if (d.experiment === "E19") structuredView(d);
       else if (d.experiment === "E17") guardView(d);
@@ -765,7 +821,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 HOLDOUT, EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 CONDITIONS, HOLDOUT, EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });
