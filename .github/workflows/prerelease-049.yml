@@ -1,0 +1,50 @@
+name: Publish NextMove v0.4.9
+on:
+  push:
+    branches: ['release/v0.4.9-800bd54']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm the release commit and publish the annotated pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: 800bd54dc5f62161b6b9e9b8e9279f9202546fa4
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/compare/$TARGET...main" --jq .merge_base_commit.sha)" = "$TARGET"
+          test "$(gh api "$repo" --jq .private)" = true
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
+          test "$(gh api "$repo/git/matching-refs/tags/v0.4.9" --jq length)" = 0
+          tag=$(gh api -X POST "$repo/git/tags" -f tag=v0.4.9 -f message="NextMove v0.4.9" -f object="$TARGET" -f type=commit --jq .sha)
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.4.9 -f sha="$tag" --silent
+          test "$(gh api "$repo/git/tags/$tag" --jq .object.sha)" = "$TARGET"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## 개발 배경
+          자격이 불명확해 보류된 공고를 다시 등록하지 않고 확인할 수 있도록 질문과 원문 근거를 연결했습니다.
+
+          ## 주요 변경 사항
+          - 공통 요건과 공고별 답변을 구분하고 확인 후 정책을 다시 적용합니다. 일정은 사용자가 승인합니다.
+          - 필요할 때 로컬 Qwen3로 원문 후보를 찾습니다. 구조화 검토는 실험 기능으로 유지합니다.
+
+          ## 검증 결과
+          - 테스트 189개, 마감 검사 3건 통과. 기존 정책 14/14 유지, 가상 답변 분기 15/15, 자동 승인 0건.
+          - 보류 공고 5건의 질문 범주를 규칙은 8/8, Qwen3는 인용 검사 후 1/8 찾았습니다. 5회 요청 대기는 총 37.766초였습니다.
+
+          ## 알려진 한계
+          규칙 설계에 사용한 표본입니다. 거절된 인용의 세부 내용이 없어 검사기의 오거절 여부는 미확인입니다.
+
+          ## 실행 방법
+          Windows에서 START_BASIC.cmd로 시작합니다. scripts/CHECK_049.cmd는 오프라인 검사, scripts/VERIFY_049.cmd는 로컬 Ollama qwen3:4b로 최대 5회 근거를 탐색합니다. 평가에는 개인 DB를 사용하지 않습니다.
+
+          ## 관련 기록
+          [실험 일지 E19·20](https://github.com/jyk3716/NextMove/blob/v0.4.9/docs/DEVELOPMENT_LOG.md) · [실측](https://github.com/jyk3716/NextMove/blob/v0.4.9/docs/EVALUATION.md#clarify-049-results) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.4.9/CHANGELOG.md) · [v0.4.7과 비교](https://github.com/jyk3716/NextMove/compare/v0.4.7...v0.4.9)
+          NOTES
+          gh release create v0.4.9 --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title 'NextMove v0.4.9 · 공고별 자격 확인과 보류 해소' --notes-file "$RUNNER_TEMP/notes.md"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
