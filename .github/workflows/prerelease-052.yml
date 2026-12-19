@@ -1,0 +1,51 @@
+name: Publish NextMove v0.5.2
+on:
+  push:
+    branches: ['release/v0.5.2-f949481']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm the release commit and publish the annotated pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: f949481191d42d80cda95f42b6d25f1308c468b2
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/compare/$TARGET...main" --jq .merge_base_commit.sha)" = "$TARGET"
+          test "$(gh api "$repo" --jq .private)" = true
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
+          test "$(gh api "$repo/git/matching-refs/tags/v0.5.2" --jq length)" = 0
+          tag=$(gh api -X POST "$repo/git/tags" -f tag=v0.5.2 -f message="NextMove v0.5.2" -f object="$TARGET" -f type=commit --jq .sha)
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.5.2 -f sha="$tag" --silent
+          test "$(gh api "$repo/git/tags/$tag" --jq .object.sha)" = "$TARGET"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## 개발 배경
+          지원 요건의 의미는 맞지만 공백이나 겹따옴표 표기가 달라 사라진 근거와, 전국 모집을 학교 제한으로 오인한 사례를 검토했습니다.
+
+          ## 주요 변경 사항
+          - 원문 한 줄에서 대응 위치가 하나인 구절을 복원한 뒤 필수·우대 조건과 범주를 다시 검사합니다.
+          - 전국 모집과 별도 소속 제한을 구분합니다. 모델은 원문 후보만 제시하고 자격 확인과 일정 승인은 사용자에게 남겨 둡니다.
+          - 기존 실측 응답의 검증 전후 결과를 웹에서 비교할 수 있습니다. 기본 모델은 Qwen3 4B입니다.
+
+          ## 검증 결과
+          - 자동 테스트 216개, 마감 검사 3건 통과. 기존 공고 20건의 두 모델 응답 40건을 신규 호출 없이 재생했습니다.
+          - 기존 정답 27개를 유지하고 정답 9개를 복원했습니다. 채택 오탐은 1개에서 0개로 줄었습니다. Qwen3는 14/26을 유지했고 Qwen3.5는 13/26에서 22/26으로 개선됐습니다.
+
+          ## 알려진 한계
+          개선에 활용한 표본의 회귀 검사입니다. 복합 예외의 일반화 성능과 새 추론 시간은 확인하지 않았습니다.
+
+          ## 실행 방법
+          Windows에서 START_BASIC.cmd로 시작합니다. scripts/CHECK_052.cmd는 가이드에 명시한 E23 완료 파일 두 개가 필요합니다. 개인 DB와 신규 추론을 사용하지 않습니다.
+
+          ## 관련 기록
+          [평가 결과 E25](https://github.com/jyk3716/NextMove/blob/v0.5.2/docs/EVALUATION.md#citations-052) · [실험 일지](https://github.com/jyk3716/NextMove/blob/v0.5.2/docs/DEVELOPMENT_LOG.md) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.5.2/CHANGELOG.md) · [v0.4.9와 비교](https://github.com/jyk3716/NextMove/compare/v0.4.9...v0.5.2)
+          NOTES
+          gh release create v0.5.2 --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title 'NextMove v0.5.2 · 인용 원문 복원과 학교 제한 검증' --notes-file "$RUNNER_TEMP/notes.md"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
