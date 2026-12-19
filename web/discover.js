@@ -14,8 +14,19 @@ function watchCard(c) {
     .map(([v,label]) => btn("watchVote",c.feedback===v ? label+" 취소" : label,"",
        "small "+(c.feedback===v?"soft":"outline"),key+' data-value="'+(c.feedback===v?"":v)+'"')).join("");
   const detail = (label, text) => text ? '<p><strong>'+label+'</strong>'+e(text)+'</p>' : "";
+  const needsAnswer = c.condition !== "adult_student" || state.profile.adult !== "yes" || c.answer === "no";
+  const questions = c.question && needsAnswer && !c.manual && !c.closed && !c.expired && !get(c.item || "-")?.applied ?
+    '<div class="watch-question"><strong>'+e(c.question)+'</strong><div class="watch-line">'+
+    [["yes","예"],["no","아니요"],["unknown","미확인"]].map(([v,t])=>btn("watchConfirm",t,"",
+      (c.answer || "unknown")===v?"small soft":"small outline",
+      key+' data-value="'+v+'" aria-pressed="'+((c.answer || "unknown")===v)+'"')).join("")+
+    '</div></div>' : "";
   const proof = detail("접수 근거", c.proof || "마감을 확정할 근거가 부족해요.") +
     detail("행사·활동", c.activity.join("\n")) + detail("자격", c.eligibility.join("\n")) +
+    detail("준비할 일", c.verified ? f.docs.join("\n") : "") +
+    detail("발견한 목록", c.listing) +
+    (c.links || []).filter(u=>u!==c.url && /^https:\/\//i.test(u)).map(u=>
+      '<p><a target="_blank" rel="noopener noreferrer" href="'+e(u)+'">추가 근거 열기 ↗</a></p>').join("") +
     detail("이전 원문", c.previous ? [c.previous.proof,...c.previous.activity,...c.previous.eligibility].filter(Boolean).join("\n") : "") +
     detail("마지막 조회",watchDate(c.checked)) +
     '<pre>'+e(f.source)+'</pre>';
@@ -23,10 +34,10 @@ function watchCard(c) {
   return '<article class="watch-card'+(c.unread?" fresh":"")+'"><div class="watch-line">'+
     badge(c)+(c.unread?'<b class="watch-new">새 소식</b>':"")+
     '<span>'+e(f.org)+(c.official?"":" · 목록 정보")+'</span>'+link+'</div><h3>'+e(c.title)+'</h3>'+
-    '<div class="watch-meta">접수 마감 '+e(watchDate(f.deadline))+
+    '<div class="watch-meta">접수 마감 '+e(c.until ? c.until+" · 시각 미확인" : watchDate(f.deadline))+
     (c.practical?"　·　실습·프로젝트":"")+(c.weight?"　·　선호 "+(c.weight>0?"+":"")+c.weight:"")+'</div>'+
     (c.previous?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(\d)/g,"$1 $2"))+"</div>":"")+
-    '<p>'+e(c.reason)+'</p><details><summary>근거와 원문 비교</summary>'+proof+'</details>'+
+    '<p>'+e(c.reason)+'</p>'+questions+'<details><summary>근거와 원문 비교</summary>'+proof+'</details>'+
     '<div class="watch-line">'+(item ? btn("jump","기회 보드에서 보기","","soft small",'data-id="'+e(c.item)+'"') :
     !c.closed && !c.expired ? btn("watchEdit","내용 확인 후 추가","","soft small",key) : "")+feedback+'</div></article>';
 }
@@ -45,7 +56,8 @@ function showDiscovery(area) {
     btn("watchToggle",r.enabled?"자동 탐색 중지":"자동 탐색 켜기","","outline");
   const status = {ok:"확인",partial:"일부 실패",empty:"목록 없음",error:"연결 실패"};
   const reports = (r.reports||[]).map(x => '<span class="watch-site '+x.status+'">'+e(x.label)+" · "+
-    (x.error==="gaierror"?"DNS 연결 실패":status[x.status])+" "+x.read+'건</span>').join("");
+    (x.error==="gaierror"?"DNS 연결 실패":status[x.status])+" · 목록 "+x.read+'건'+
+    (x.attempted?' · 원문 '+x.details+'/'+x.attempted+'건':"")+'</span>').join("");
   const options = demo ? "" : '<details class="watch-config"><summary>탐색 출처 · 간격 · 참석 불가일</summary>'+
     '<div class="watch-line">'+Object.entries(channels).map(([v,t])=>'<label><input name="site" type="checkbox" value="'+v+'" '+
       (sites.includes(v)?"checked":"")+'>'+t+'</label>').join("")+
@@ -91,6 +103,17 @@ async function watchAction(b) {
     return;
   }
   if (act==="watchRead") return change("read");
+  if (act==="watchConfirm") {
+    const c = r.cards[key];
+    await change("confirm_condition",{key,version:c.version,answer:value});
+    const updated = state.radar.cards[key];
+    if (watchFilter !== "all" && watchFilter !== watchGroup(updated)) {
+      watchFilter = watchGroup(updated);
+      stage();
+    }
+    toast("저장한 답변으로 다시 판단했어요. " + acts[updated.decision]);
+    return;
+  }
   if (act==="watchEdit") return editor(r.cards[key].fields);
   if (act==="watchVote") return change("feedback",{key,value},"탐색 선호를 저장했어요. 지원 자격은 그대로예요.");
   if (act==="watchDemo") { if (["start","public"].includes(step) && r.anchor && !confirm("이전 자동 탐색 예시와 해당 예시 일정을 초기화할까요?")) return; watchFilter="all"; return change("scenario",{step}); }

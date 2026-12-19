@@ -276,7 +276,7 @@ class Handler(BaseHTTPRequestHandler):
                 op
                 in (
                     "state",
-                    "settings", "feedback", "read", "scenario", "scan",
+                    "settings", "feedback", "read", "scenario", "scan", "confirm_condition",
                     "reset",
                     "save",
                     "clarify",

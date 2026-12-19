@@ -1,3 +1,5 @@
+.watch-question { background: var(--surface); padding: 13px; margin: 12px 0; border-radius: 12px; font-size: 14px; }
+.watch-question .watch-line { margin-top: 10px; }
 .watch { max-width: 1210px; margin: auto; }
 .watch-hero, .watch-card, .watch-trace {
   border: 1px solid var(--line);

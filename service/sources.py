@@ -207,8 +207,12 @@ def collect_site(site, today, previous, fetch=download, pause=sleep):
             raise ValueError("수집 제한")
         content = fetch(base)
         if site == "dev":
+            from service import linked
             records = list(developer_events(content, today))[:100]
             report.update(found=len(records), read=len(records))
+            if records or previous:
+                records, stats = linked.enrich(records, previous, fetch, pause)
+                report.update(stats, failures=stats["detail_errors"])
         else:
             indexed = listing(site, content)
             report["found"] = len(indexed)
