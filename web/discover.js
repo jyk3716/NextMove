@@ -92,6 +92,12 @@ function watchDetail(c) {
     .map(([v,label]) => btn("watchVote",c.feedback===v ? label+" 취소" : label,"",
        "small "+(c.feedback===v?"soft":"outline"),key+' data-value="'+(c.feedback===v?"":v)+'"')).join("");
   const detail = (label, text) => text ? '<p><strong>'+label+'</strong>'+e(text)+'</p>' : "";
+  const vision = c.vision?.text
+    ? '<details><summary>포스터 보조 판독 · '+e(c.vision.model)+ic("chevron-down",15)+'</summary>'+
+      '<p>날짜와 자격은 포스터 원본에서 확인하세요. 판독 내용은 추천과 일정에 반영되지 않아요.</p>'+
+      '<pre>'+e(c.vision.text)+'</pre></details>'
+    : c.vision?.error ? '<p>'+(c.vision.error==="model"?"설치된 보조 모델을 확인할 수 없어요.":"보조 판독을 완료하지 못했어요.")+
+      ' 포스터 원본에서 내용을 확인해 주세요.</p>' : "";
   const known = (c.condition==="adult_student" && state.profile.adult==="yes") ||
     (c.condition==="domestic_student" && state.radar?.campusSite && ["student","leave"].includes(state.profile.education));
   const needsAnswer = !known || c.answer==="no";
@@ -119,7 +125,7 @@ function watchDetail(c) {
     (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+
     (questions && c.answer==="yes" ? '<details><summary>확인한 참여 조건 수정'+ic("chevron-down",15)+'</summary>'+questions+'</details>' : questions)+
     '<details><summary>'+ic("file-text",16)+'탐색 근거와 원문 비교'+ic("chevron-down",15)+'</summary>'+
-    proof+'</details><div class="watch-line">'+feedback+link+'</div></section>';
+    proof+'</details>'+vision+'<div class="watch-line">'+feedback+link+'</div></section>';
 }
 function foundDetail(a) {
   const c = a.watch;
@@ -163,6 +169,8 @@ function watchOptions() {
     '<label>반복 <select id="watchInterval">'+[1,3,6,12,24].map(v=>'<option value="'+v+'" '+(v===(r.interval||6)?"selected":"")+'>'+v+'시간마다</option>').join("")+
     '</select></label></div><div class="watch-line"><label>참석 불가일 <input id="watchDays" placeholder="2026-12-21, 2027-01-12" value="'+e((r.busyDays||[]).join(", "))+'"></label>'+
     '<label><input id="watchReview" type="checkbox" '+(r.autoReview?"checked":"")+'>새 추천·변경 중 한 건을 로컬 Qwen3로 추가 검토</label>'+
+    '<label><input id="watchPoster" type="checkbox" '+(r.posterReview?"checked":"")+'>포스터 원본 한 장을 로컬 Qwen3.5 4B로 추가 판독</label>'+
+    '<small>탐색 후 백그라운드에서 처리해요. 수 분이 걸릴 수 있어요. 끄면 보조 판독 기록이 지워져요.</small>'+
     btn("watchSettings","설정 저장","","soft small")+'</div><p>행사에 명시된 날짜와 비교해요. 대회 종료일은 참석일로 보지 않아요. 시간대는 직접 확인해 주세요. 프로필은 PC에만 저장해요.</p></div>';
   pending = null;
   openDialog(demo?"탐색 체험":"탐색 설정",'<section class="watch">'+
@@ -244,6 +252,7 @@ async function watchAction(b) {
   const enabled=act==="watchToggle"?!r.enabled:!!r.enabled;
   return change("settings",{enabled,interval:Number($("#watchInterval").value),
     sites:$$('.watch input[name="site"]:checked').map(x=>x.value),followSchool:$("#followSchool").checked,
-    autoReview:$("#watchReview").checked,busyDays:$("#watchDays").value.split(/[,\s]+/).filter(Boolean)},
+    autoReview:$("#watchReview").checked,posterReview:$("#watchPoster").checked,
+    busyDays:$("#watchDays").value.split(/[,\s]+/).filter(Boolean)},
     enabled?"앱이 열려 있는 동안 자동으로 탐색해요.":"탐색 설정을 저장했어요.");
 }

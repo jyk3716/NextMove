@@ -328,6 +328,10 @@ def problem(exc, stage, url):
     return info
 
 
+class UnreadablePoster(ValueError):
+    """An approved image is available for local review, but OCR has failed."""
+
+
 def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=None):
     label, base = SITES[site]
     report = dict(site=site, label=label, found=0, read=0, failures=0, status="ok")
@@ -401,6 +405,10 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
                         except (OSError, ValueError, http.client.HTTPException) as exc:
                             issues.append(problem(exc, "poster", image))
                             report["failures"] += 1
+                            if isinstance(exc, UnreadablePoster):
+                                row.update(poster=image, ocr="")
+                                records.append(row)
+                                continue
                             if any(c["url"] == link and c.get("poster") for c in watched):
                                 continue
                             if not row["source"]:

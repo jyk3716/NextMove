@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from service import agent, board, context_review, linked, notice, public_examples, sources
+from service import agent, board, context_review, linked, notice, public_examples, sources, visual_review
 from service.url_input import same_url
 
 CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제"),
@@ -307,14 +307,21 @@ def ingest(s, records, reports, now):
                 extracted = linked.inspect(row, extracted)
             if row.get("dynamic"):
                 extracted["dynamic"] = True
-            if row.get("ocr"):
+            if row.get("ocr") or (row.get("poster") and row.get("posterHash")):
                 text = row["ocr"]
                 extracted.update(poster=row["poster"],
-                                 version=hashlib.sha256((extracted["version"] + text).encode()).hexdigest())
+                                 version=hashlib.sha256((extracted["version"] + (text or row["posterHash"])).encode()).hexdigest())
+                if row.get("posterHash"):
+                    extracted["posterHash"] = row["posterHash"]
+                    if old and old.get("posterHash") == row["posterHash"] and old.get("vision"):
+                        extracted["vision"] = old["vision"]
                 extracted["posterLines"] = [l[:160] for l in text.splitlines() if re.search(
                     r"모집|자격|대상|접수|신청|마감|일시|기간|학점|재학|휴학|수강|20\d\d[.년]|\d[./]\d.+[~∼]", l)][:8]
                 extracted["flags"] = ["포스터 인식 결과 · 자격과 마감 원문 확인 필요"]
                 extracted["fields"]["source"] = (row["source"] + "\n[포스터 OCR · 확인 필요]\n" + text).strip()
+                if not text:
+                    extracted.update(ocrFailed=True, flags=["포스터 글자를 읽지 못했어요. 원본을 확인하세요."])
+                    extracted["fields"]["source"] = row["source"]
         except (ValueError, KeyError, TypeError, OverflowError):
             for report in reports:
                 if report["site"] == row["site"]:
@@ -373,11 +380,12 @@ class WatchBoard(board.Board):
                 board.ensure(not any(a["id"] != data.get("id") and same_url(a["url"], url)
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
-        custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark")
+        custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
+                        "vision_result")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
-        if custom and op != "collected" and base["rev"] != rev:
+        if custom and op not in ("collected", "vision_result") and base["rev"] != rev:
             raise board.Conflict("탐색 결과가 변경됐어요. 다시 확인하세요.")
         s = {k: v for k, v in base.items() if k not in ("space", "now", "focus")}
         existing = "radar" in s
@@ -399,6 +407,13 @@ class WatchBoard(board.Board):
             rows = (public_examples.examples() if data["step"] == "public"
                     else scenario(datetime.fromisoformat(radar["anchor"]), data["step"]))
             ingest(s, rows, [], now)
+        elif op == "vision_result":
+            card = cards.get(data["key"])
+            if (space != "mine" or not radar.get("posterReview") or not card or card.get("manual")
+                    or card["site"] not in radar["sites"] or card.get("feedback") == "hide"
+                    or card["version"] != data["version"] or card.get("posterHash") != data["image_hash"]):
+                return base
+            card["vision"] = data["result"]
         elif op == "collected":
             if radar["sites"] != data["sites"] or (data["scheduled"] and not radar["enabled"]):
                 return base
@@ -417,6 +432,12 @@ class WatchBoard(board.Board):
             if (not radar["enabled"] and data["enabled"]) or sites != radar["sites"]:
                 radar.update(last="", reports=[], alerts=0, failed=False)
             board.ensure(type(data.get("autoReview", False)) is bool, "검토 설정을 확인하세요.")
+            review = data.get("posterReview", radar.get("posterReview", False))
+            board.ensure(type(review) is bool, "포스터 보조 판독 설정을 확인하세요.")
+            radar["posterReview"] = review
+            if not review:
+                for card in cards.values():
+                    card.pop("vision", None)
             radar.update(autoReview=data.get("autoReview", False), enabled=data["enabled"], interval=data["interval"], sites=sites, busyDays=dates)
             for c in cards.values():
                 if c["conflict"] != conflicts(c, dates):
@@ -503,11 +524,16 @@ class WatchBoard(board.Board):
             if not sites:
                 board.ensure(scheduled, "연결된 학교가 없어요. 탐색 설정에서 출처를 선택하세요.")
                 return before
-            rows, reports = self.collector(sites, stamp, list(radar["cards"].values()))
+            batch = visual_review.Batch()
+            options = {"extra": batch.capture} if radar.get("posterReview") and self.collector is sources.collect else {}
+            rows, reports = self.collector(sites, stamp, list(radar["cards"].values()), **options)
+            batch.mark(rows)
+            checked = now or board.clock()
             result = self.action("mine", "collected", dict(rows=rows, reports=reports,
-                                 sites=radar["sites"], scheduled=scheduled), now=now)
+                                 sites=radar["sites"], scheduled=scheduled), now=checked)
             if result.get("radar", {}).get("autoReview") and result["radar"]["alerts"]:
-                return self.review_new(result)
+                result = self.review_new(result)
+            batch.start(self, result, checked)
             return result
         finally:
             self.scanning.release()
