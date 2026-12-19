@@ -2,7 +2,7 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## v0.4.9 · 개발 중
+## [v0.4.9](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) · Pre-release (2026-12-19)
 
 - 보류된 공고에서 공통 요건과 공고별 질문을 구분합니다. 원문을 확인해 답변을 저장하거나 수정하면 정책이 다시 판단합니다. 추가 요건을 충족해도 KDT 과정별 수강 제한 검사는 유지합니다.
 - 선택 기능 **AI로 원문 근거 찾기**는 로컬 Qwen3가 제안한 구절을 대조합니다. 답변과 일정 승인은 사용자가 직접 결정합니다.

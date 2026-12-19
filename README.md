@@ -127,7 +127,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 웹 서비스와 공고별 조건 확인 | v0.4.9 개발 중 | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
+| 웹 서비스와 공고별 조건 확인 | [v0.4.9 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.9) | [질문](service/clarify.py) · [실행기](scripts/evaluate_049.py) |
 | 구조화 검토 | [v0.4.8 실험 기록](https://github.com/jyk3716/NextMove/tree/b6142a7f146359fc8fbc904f131f6eb7e75b8ad6) | [검사 코드](service/structured_review.py) · [실행기](scripts/evaluate_048.py) |
 | 서술형 근거 검사 | [v0.4.7 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.7) | [검사 코드](service/review_guard.py) · [실행기](scripts/evaluate_047.py) |
 | 20건 전체 회귀와 3건 통제 실험 | [v0.4.6 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.4.6) | [전체 회귀](scripts/evaluate_046.py) · [통제 실험](evaluation/experiments/context_046.py) |
