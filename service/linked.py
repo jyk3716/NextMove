@@ -1,7 +1,7 @@
 """Read organizer pages for supported event directory links. No arbitrary URL fetches."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from http.client import HTTPException
 import re
 from time import monotonic, sleep
@@ -32,9 +32,16 @@ BLOCK = re.compile(r"접수\s*(?:조기\s*)?종료|모집\s*취소|등록\s*마�
 UNSAFE = re.compile(r"연장\s*(?:예정|검토)|일정\s*변경|접수\s*마감\s*변경|조기\s*마감|선착순|마감일\s*연장")
 
 
+def devpost_host(host):
+    return bool(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}[a-z0-9]\.devpost\.com", host)
+                and host.split(".")[0] not in {"www", "info", "secure", "help", "api", "admin", "blog"})
+
+
 def routes(url):
     parsed = urlsplit(url)
     host, path = parsed.netloc, parsed.path or "/"
+    if devpost_host(host) and parsed.scheme == "https" and path == "/" and not parsed.query and not parsed.fragment:
+        return ["https://" + host + "/", "https://" + host + "/rules"]
     if (parsed.scheme != "https" or host not in PATHS or not re.fullmatch(PATHS[host], path)
             or parsed.fragment or (parsed.query and not (host == "silsokplus.com" and parsed.query == "ref=devevent"))):
         return []
@@ -61,6 +68,9 @@ def plan(leads, previous):
         queued.add(urls[0])
         groups.setdefault(urlsplit(urls[0]).netloc, []).append((lead, urls))
     last = {c["url"]: c.get("checked", "") for c in previous if c.get("links")}
+    rotating = sorted((h for h in groups if devpost_host(h)), key=lambda h: last.get(groups[h][0][0]["url"], ""))
+    for host in rotating[4:]:
+        del groups[host]
     for host, jobs in groups.items():
         groups[host] = sorted(jobs, key=lambda j: last.get(j[0]["url"], ""))[:3]
     return groups
@@ -112,6 +122,10 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                     if len(page) < 80 or re.search("Just a moment|Access Denied|페이지를 찾을 수 없|접근이 제한", page):
                         raise ValueError("본문 확인 실패")
                     pages.append(page)
+                if devpost_host(host):
+                    # Keep the official eligibility section without unrelated prize terms.
+                    section = re.search(r"\b3\.\s*Eligibility\b(.{1,8500}?)\b4\.\s+[A-Z]", pages[1], re.S)
+                    pages[1] = "[Devpost eligibility]\n" + (section[1] if section else "")
                 body = "\n".join(pages)
                 # Stop before the developer API, user gallery and unrelated collaboration form.
                 if host == "silsokplus.com" and "오픈 접수 —" in body:
@@ -296,16 +310,64 @@ READERS = {"speeddemon.dev": _programming_race, "daker.ai": _solo_prototype,
            "bdai.co.kr": _student_event}
 
 
+def devpost_deadline(text):
+    matches = re.findall(
+        r"Deadline:\s*([A-Z][a-z]{2})\s+(\d{1,2}),\s*(20\d\d)\s*@\s*"
+        r"(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap]m)\s+(PST|PDT|EST|EDT|UTC|GMT)\b", text)
+    if len(set(matches)) != 1 or len(matches) != len(re.findall(r"deadline:", text, re.I)):
+        return
+    month, day, year, hour, minute, period, zone = matches[0]
+    mm = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split().index(month) + 1
+    local = datetime(int(year), mm, int(day), int(hour) % 12 + 12 * (period == "pm"), int(minute))
+    shift = dict(PST=17, PDT=16, EST=14, EDT=13, UTC=9, GMT=9)[zone]
+    return (local + timedelta(hours=shift)).strftime("%Y-%m-%dT%H:%M")
+
+
+def _devpost(text, lines):
+    if text.count("[Devpost eligibility]") != 1:
+        return
+    main, _, rules = text.partition("[Devpost eligibility]")
+    deadline = devpost_deadline(main)
+    if not deadline or not re.search(r"Online\s*\|?\s*Public", main) or "Join hackathon" not in main:
+        return
+    who = re.search(r"Who can participate\s*(.*?)\s*View full rules", main, re.S)
+    if not who or not re.fullmatch(r"Above legal age of majority in country of residence\s+"
+                                    r"All countries/territories, excluding standard exceptions",
+                                    re.sub(r"[•*]", "", who[1]).strip()):
+        return
+    normalized = " ".join(rules.split())
+    if (not re.search(r"Hackathon IS open to: [*• ]*Individuals who are at least the age of majority where they reside as of the time of entry [(\"“]", normalized)
+            or "on an individual basis" not in normalized or "Hackathon IS NOT open to:" not in normalized
+            or re.search(r"\bKorea\b|\bKorean\b|\bROK\b", normalized.replace("North Korea", ""), re.I)
+            or re.search(r"invite.only|in.person attendance|students only|teams? (?:must|only)|mandatory (?:team|training)|registration (?:ends|deadline)|applications? (?:end|close)|residents? (?:of [^.]{1,40} )?only|must (?:reside|be a resident|be enrolled)", text, re.I)):
+        return
+    topics = []
+    if re.search(r"\bAI\b|\bLLMs?\b|agentic|machine learning", main, re.I):
+        topics.append("ai_agent")
+    if re.search(r"\bweb (?:apps?|applications?|development)\b|full.stack", main, re.I):
+        topics.append("web_development")
+    if not topics:
+        return
+    return dict(proof=next(l[:140] for l in lines if "Deadline:" in l) + " → " + deadline + " KST",
+                eligibility=["온라인 공개 · 성인 개인 참가 가능", "거주지 및 주최 기관 관계자 제외 규정 확인 필요"],
+                restrictions=signature(normalized), activity=[],
+                terms=dict(deadline=deadline, adult_only="required", topics=topics,
+                           docs=["Devpost 참가 등록", "공식 규정의 예외 조건 확인", "프로젝트 제출"]))
+
+
 def inspect(row, original):
     text = row["source"]
     lines = [s.strip() for s in text.splitlines() if s.strip()]
     host = urlsplit(row["url"]).netloc
     closed = bool(BLOCK.search(text) or original["closed"])
     result = None
-    if (host in READERS and not row.get("truncated") and not UNSAFE.search(text)
+    reader = _devpost if devpost_host(host) else READERS.get(host)
+    if devpost_host(host) and re.search(r"submissions? (?:are )?closed|this hackathon has ended|winners announced", text, re.I):
+        closed = True
+    if (reader and not row.get("truncated") and not UNSAFE.search(text)
             and row["links"] == routes(row["url"])):
         try:
-            result = READERS[host](text, lines)
+            result = reader(text, lines)
             if result and host == "daker.ai" and row.get("listing"):
                 listed = re.search(r"접수:.*?~\s*(\d+)\.\s*(\d+)\s*\(.\)\s*(\d+:\d+)", row["listing"])
                 end = datetime.fromisoformat(result["terms"]["deadline"])
