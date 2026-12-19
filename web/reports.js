@@ -4,6 +4,7 @@ let reportCache = [],
   reportIndex = 0,
   reportSeq = 0;
 const reportLabels = (d) =>
+  d.experiment === "E25" ? "인용 검증 재생" :
   d.experiment === "E22" ? (d.mode === "offline" ? "자격 회귀 검사" : "자격 인용 재생") :
   d.experiment === "E23" ? "모델 실측 · "+d.model :
   d.experiment === "E21" ? (d.mode === "offline" ? "새 공고 자격 검사" : "새 공고 근거 실측") :
@@ -701,10 +702,62 @@ function conditionDetails(d,live) {
     rTable(["공고","원문과 근거","기준","규칙","모델 채택",basis+" 누락",basis+" 추가","정책 / 기대"],rows)+"</section>";
 }
 
+function citationView(d) {
+  if (d.version !== "0.5.2" || d.experiment !== "E25" || d.mode !== "replay" ||
+      d.calls !== 0 || d.limit !== 0 || d.complete !== true || d.dataset_version !== "1.1.0" ||
+      d.dataset_sha256 !== "ebe49ab2c9ddbaa2e54e7d4650abe4b2ffba0f42b8f413dca487974cfd3fa24b" ||
+      !Array.isArray(d.runs) || d.runs.length !== 2) throw Error();
+  const models = ["qwen3:4b","qwen3.5:4b"];
+  const names = new Map(Object.entries({schedule:"일정", career:"경력·취업", course:"수업 이수",
+    experience:"기술 경험", proof:"증빙", school_scope:"소속 학교", residence:"거주지", repeat:"재참여"}));
+  const reasons = new Map(Object.entries({accepted:"채택",optional:"우대 조건",ambiguous:"문맥 불명확",
+    not_in_source:"원문 불일치",unrelated:"근거 부족",duplicate:"중복",invalid:"형식 오류",
+    instruction:"지시문",open_school:"학교 제한 없음",number_mismatch:"숫자 불일치"}));
+  const counts = [], sections = [];
+  for (const [index,run] of d.runs.entries()) {
+    if (run.model !== models[index] || !Array.isArray(run.rows) || run.rows.length !== 20 ||
+        run.rows.some((r,i)=> r.id !== "H"+String(i+1).padStart(2,"0") || !Array.isArray(r.candidates) ||
+          r.candidates.length>8 || r.candidates.some(a=>a.status==="accepted" &&
+            (typeof a.span!=="string" || !a.span || !r.source.includes(a.span))))) throw Error();
+    const s=run.summary;
+    for (const key of ["before","after"]) {
+      const m=s[key], sum=field=>run.rows.reduce((n,r)=>n+
+        (field==="exact" ? Number(r[key].exact) : r[key][field].length),0);
+      for (const field of ["matched","extra","missing","exact"]) if (sum(field)!==m[field]) throw Error();
+      const f1=2*m.matched/(2*m.matched+m.missing+m.extra);
+      if (m.matched+m.missing!==26 || Math.round(f1*1e6)/1e6!==m.f1) throw Error();
+      counts.push([e(run.model),key==="before"?"v0.5.1":"v0.5.2",m.matched+"/26",m.extra,m.missing,
+        (100*f1).toFixed(1)+"%",m.exact+"/20"]);
+    }
+    const list=keys=>keys.map(k=>e(names.get(k)||k)).join(" · ") || "없음";
+    const rows=run.rows.map(r=>{
+      const notes=r.candidates.map(a=>{
+        const change=a.before!==a.status;
+        const verdict=(reasons.get(a.before)||"미분류")+" → "+(reasons.get(a.status)||"미분류");
+        const restored=a.span && a.span!==a.quote;
+        return "<p><b>"+e(names.get(a.topic)||"미분류")+"</b> · "+
+          (change ? "<strong>"+verdict+"</strong>" : verdict)+"<br>모델 인용 · "+e(a.quote)+
+          (restored ? "<br>원문 대조 · "+e(a.span) : "")+"</p>";
+      }).join("");
+      const details="<details><summary>"+e(r.title)+"</summary><p>"+e(r.source).replaceAll("\n","<br>")+
+        "</p>"+(notes||"<p>후보 없음</p>")+"</details>";
+      return [e(r.id),details,list(r.gained),list(r.lost),list(r.after.extra),list(r.unverified),list(r.not_proposed)];
+    });
+    sections.push('<section class="panel rBlock holdout"><h2>'+e(run.model)+'</h2>'+
+      '<p>공고 제목을 누르면 원문과 모델 인용, 검사 전후의 판정을 볼 수 있어요.</p>'+
+      rTable(["공고","원문 및 판정","새 적중","기존 정답 차단","오탐","제안 후 미채택","처음부터 누락"],rows)+"</section>");
+  }
+  return '<section class="panel rBlock"><h2>인용 검증 전후 비교</h2>'+
+    "<p>같은 공고 20건 · 모델별 저장 응답 20건 · 신규 호출 0회</p>"+
+    rTable(["모델","검증기","적중","오탐","누락","F1","집합 일치"],counts)+
+    "<p>기존 정답 차단은 이전에 채택한 정답 범주가 사라진 경우입니다. 모델이 범주만 맞히고 원문을 다르게 쓴 경우도 제안 후 미채택에 포함합니다.</p></section>"+
+    sections.join("");
+}
+
 function drawReports(area) {
   const current = reportCache[reportIndex],
     d = current.data;
-  const content = ["E22","E23"].includes(d.experiment) ? conditionsView(d) : d.experiment === "E21" ? holdoutView(d) : d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
+  const content = d.experiment === "E25" ? citationView(d) : ["E22","E23"].includes(d.experiment) ? conditionsView(d) : d.experiment === "E21" ? holdoutView(d) : d.experiment === "E20" ? evidenceView(d) : d.experiment === "E19" ? structuredView(d) : d.experiment === "E17" ? guardView(d) : recruitmentRun(d) ? recruitmentView(d) : Array.isArray(d.reviews) ? serviceView(d) : clockView(d);
   area.innerHTML =
     '<div class="reports"><div class="rBar"><select aria-label="평가 기록" id="reportSelect">' +
     reportCache
@@ -791,7 +844,8 @@ document.addEventListener("change", async (ev) => {
     try {
       if (file.size > 500000) throw Error();
       const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-      if (["E22","E23"].includes(d.experiment)) conditionsView(d);
+      if (d.experiment === "E25") citationView(d);
+      else if (["E22","E23"].includes(d.experiment)) conditionsView(d);
       else if (d.experiment === "E21") holdoutView(d);
       else if (d.experiment === "E20") evidenceView(d);
       else if (d.experiment === "E19") structuredView(d);
@@ -821,7 +875,7 @@ document.addEventListener("change", async (ev) => {
       reportIndex = 0;
       drawReports($("#stage"));
     } catch {
-      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 CONDITIONS, HOLDOUT, EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
+      toast("완료된 v0.4.4~v0.4.6 EVAL 또는 CITATIONS, CONDITIONS, HOLDOUT, EVIDENCE, STRUCT, GUARD, SERVICE, CLOCK, PLAN 결과 JSON을 선택하세요.");
     }
   }
 });
