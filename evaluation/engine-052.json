@@ -1,0 +1,31 @@
+{
+  "version": "0.5.2",
+  "commit": "f949481191d42d80cda95f42b6d25f1308c468b2",
+  "files": {
+    "service/__init__.py": "2328010b0cd5123edaf8d65e2c55837071ff2858033c848f5b07a12ec35f3763",
+    "service/board.py": "c7f425a4e656d15c0a2fa86a1362b2e2607f28d2a087943f595fe5c9b34c8c96",
+    "service/clarify.py": "0c58167999c3b8f989097a07b6e78f9940114319a992058c0dc70300b404adcf",
+    "service/eligibility.py": "4cdbb6b0b7bba3a1a3b52e9a44da228094d3c457235c7a5650c6646e9775c8f1",
+    "service/evidence_search.py": "e0031fd2919246d160b0adf67ca5738b21c4e87d2734863bdf82b1b7bd6fc6e8",
+    "service/evaluation.py": "1f9690bd1a2c6bc7aad5f37dc349f08abe7f0163fcc5d4abf253c7259b3e9659",
+    "service/extraction.py": "6093a366dd8f18603e89db935a992705008e6980fb71e4069166df8a39f6a521",
+    "engine/nextmove/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "engine/nextmove/policy.py": "c872da7b7dbcc40cffd282a802ba2b1a5587f588418f5fe43d07156bcccb1976",
+    "engine/nextmove/feedback.py": "e2f4a43f607f5de324aa9942d2399a5a91b5a3ee8b88b7ac52caeae248219048",
+    "engine/nextmove/evidence.py": "854ffa9453d43bc0a8dc4f9d3eca413755e449f61733ef2921952a138fd8d38e",
+    "engine/nextmove/local_model.py": "f1db84d31ec8b46480d8dab1409644f3d9e7b592899e6eacfb4c600e3a4c9284",
+    "scripts/inference_timing.py": "caf76714e3ad01345e90009847f810a5130863d8c72463a6e3628642bd5ca5fb",
+    "scripts/__init__.py": "2ade34aef9fe4c8b0ad0e35fe08973ba8bf516ef9cd88f18fc935b046ff13557",
+    "service/citations.py": "e317d086d7215bb3cac2f482980c7030ba7d4bff7163427b3f0557deaf122536",
+    "service/conditions.py": "8f04c43d977cd8609e8315f3c4eb13f2b578ed0d86846cdc704deafc20f8cc40",
+    "service/condition_evidence.py": "afb8eb5916422ed8f449fdccb935ffd6fc94451067c2200902356d6b5965707c",
+    "scripts/evaluate_050.py": "b9b8573da93062810a900658aa5df2b591f2de837be1489b0cf1ce1cdcdc10d7",
+    "scripts/evaluate_051.py": "cb2554bd25b33c793ef2b6128c64881aa958ae67425984d5cf3941285a44ce02",
+    "scripts/model_trial_051.py": "2b440c155b8752615d073efc162001110a5a970ffdbc59803e7e30627967b0e4",
+    "engine/requirements-lock.txt": "2c4eade4d7875b0b0874d2917f2f49ac39d564c08fae7b4cfd1cb600f272b9be"
+  },
+  "models": {
+    "qwen3:4b": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "qwen3.5:4b": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"
+  }
+}
