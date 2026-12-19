@@ -132,9 +132,9 @@ def read_page(url):
 
 
 class NoticePage(sources.Page):
-    def __init__(self, html):
+    def __init__(self, html, *, separate_inline=False):
         self.meta = {}
-        super().__init__(html)
+        super().__init__(html, separate_inline=separate_inline)
 
     def handle_starttag(self, tag, attrs):
         if tag == "meta" and not self.skipping:
@@ -147,7 +147,7 @@ class NoticePage(sources.Page):
 
 def draft(url, html):
     from service import board, linked, notice
-    page = NoticePage(html)
+    page = NoticePage(html, separate_inline=urlsplit(url).hostname == "aifellowship.krafton.com")
     board.ensure(len(page.text) >= 35 and not re.search(
         r"Just a moment|Access Denied|페이지를 찾을 수 없|로그인이 필요합니다|접근 권한이 없", page.text, re.I),
         "본문을 읽지 못했어요. 로그인이나 화면 로딩이 필요한 공고는 본문을 붙여 넣어 주세요.")

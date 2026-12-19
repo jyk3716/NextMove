@@ -84,7 +84,9 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                         if not robots.can_fetch(sources.BOT, url):
                             raise ValueError("수집 제한")
                         pause(delay)
-                        page = sources.Page(fetch(url)).text
+                        page = sources.Page(fetch(url), separate_inline=host == "aifellowship.krafton.com").text
+                        if not page:
+                            raise ValueError("정적 본문 없음")
                     else:
                         page = rendered.get(url, "")
                     if len(page) < 80 or re.search("Just a moment|Access Denied|페이지를 찾을 수 없|접근이 제한", page):

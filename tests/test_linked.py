@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from service import board, linked, scout, sources
+from service import board, linked, scout, sources, url_input
 
 NOW = datetime(2026, 12, 19, 11, tzinfo=board.KST)
 HOST = "https://aifellowship.krafton.com/"
@@ -93,6 +93,27 @@ class Linked(unittest.TestCase):
         self.assertFalse(rows[0]["official"])
         self.assertEqual(r["detail_errors"], 1)
         self.assertFalse(self.db.scanning.locked())
+
+    def test_split_hero_and_deadline_in_both_paths(self):
+        html = ("<h1><span>2027 KRAFTON</span><span>AI FELLOWSHIP</span><span>PROGRAM</span></h1>"
+                "<p>2026.12.02—12.27 오전 11:59 KST</p>" +
+                "".join("<p>" + line + "</p>" for line in DETAIL.splitlines()[1:-1]) +
+                "<div><span>APPLICATION DEADLINE</span><time><span>2026.12.27</span>"
+                "<span>오전 11:59</span><b>KST</b></time></div>")
+
+        def parse(raw):
+            rows, _ = linked.enrich([lead(HOST)], [], lambda url: raw if url == HOST else "", lambda _: None)
+            if rows[0]["official"]:
+                return linked.inspect(rows[0], scout.notice.extract(rows[0]))
+            return {}
+
+        c = parse(html)
+        self.assertTrue(c["verified"])
+        self.assertEqual(c["fields"]["deadline"], "2026-12-27T11:59")
+        self.assertEqual(c["fields"]["attendance"], "unknown")
+        self.assertEqual(url_input.draft(HOST, html)["fields"]["deadline"], c["fields"]["deadline"])
+        self.assertFalse(parse(html.replace("2027 KRAFTON", "2025 KRAFTON")).get("verified"))
+        self.assertFalse(parse(html.replace("12.27 오전", "12.28 오전")).get("verified"))
 
     def test_profile_and_confirmation(self):
         c = self.first()

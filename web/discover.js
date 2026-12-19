@@ -50,7 +50,7 @@ function scanError(r) {
 function sourceReport(x, enabled) {
   const stages = {robots:"수집 정책",listing:"목록",detail:"원문",extract:"정보 추출"};
   const causes = {dns:"DNS 오류",timeout:"시간 초과",network:"연결 오류",http:"HTTP",tls:"TLS 오류",
-    policy:"수집 제한",content:"본문 확인 실패"};
+    policy:"수집 제한",content:"본문 확인 실패",external:"별도 안내 페이지 확인 필요",no_text:"정적 본문 없음"};
   const status = {ok:"확인",partial:"일부 실패",empty:"목록 미확인",error:"실패"};
   const issues = new Set((x.issues||[]).map(i=>
     [i.host,stages[i.stage],causes[i.kind],i.code].filter(Boolean).join(" ")));

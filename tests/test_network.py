@@ -132,7 +132,7 @@ class Network(unittest.TestCase):
                 url_input.read_page(AF)
 
     def test_dku_uses_only_numeric_ids_on_fixed_route(self):
-        html = """<a href="#" data-bbs-message-id="186862">공고 1</a>
+        html = """<a href="#none" onclick="_dku_bbs_web_BbsPortlet_viewMessage(186862, true, false)">공고 1</a>
         <a href="javascript:viewMessage(123)">공고 2</a>
         <a href="https://example.com/" data-message-id="888">외부</a>
         <a href="#" data-message-id="../42">잘못된 경로</a>"""
@@ -140,6 +140,15 @@ class Network(unittest.TestCase):
             sources.detail_url("dku", "?_dku_bbs_web_BbsPortlet_bbsMessageId=" + v)
             for v in ("186862", "123")])
         self.assertEqual(sources.listing("af", html), {})
+
+    def test_early_closure_and_no_static_text(self):
+        closed = ("<p>접수 마감</p><p>참가 신청이 조기 마감되었습니다. 지원해 주셔서 감사합니다.</p>")
+        row = sources.detail("af", AF, "AI 공모전", closed)
+        self.assertTrue(scout.notice.extract(row)["closed"])
+        with self.assertRaises(ValueError):
+            sources.detail("af", AF, "AI 공모전", closed.replace("조기 마감되었습니다", "진행 중입니다"))
+        with self.assertRaisesRegex(ValueError, "별도 안내"):
+            sources.detail("dku", AF, "AI 공모전", "<p>조회수 31</p><p>[안내 페이지 바로가기]</p>")
 
     def test_linked_failure_identifies_host_without_query(self):
         def fetch(url):

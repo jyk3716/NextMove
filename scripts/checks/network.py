@@ -1,5 +1,5 @@
 """Windows network comparison. No personal database, model call, or settings change."""
-from argparse import Namespace
+from argparse import ArgumentParser, Namespace
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from hashlib import sha256
@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import socket
-import sys
 from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
@@ -27,9 +26,9 @@ def resolve(url):
         return sources.problem(exc, "dns", url)
 
 
-def check(now, collector):
+def check(now, collector, confirm=()):
     return run(Namespace(at=now.isoformat(), directory=None, plan=False, pages=None, previous=None,
-                         graduation=f"{now.year+1}-08", adult="yes", confirm=[]), collector=collector)
+                         graduation=f"{now.year+1}-08", adult="yes", confirm=confirm), collector=collector)
 
 
 def snapshot(path, now):
@@ -49,7 +48,7 @@ def snapshot(path, now):
         return check(now, lambda *a: sources.collect(*a, fetch=capture))
 
 
-def replay(path):
+def replay(path, confirm=()):
     with ZipFile(path) as archive:
         now = datetime.fromisoformat(archive.read("time").decode())
 
@@ -59,18 +58,22 @@ def replay(path):
                 raise ValueError("재생 자료 없음")
             return archive.read(name).decode()
 
-        result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None))
+        result = check(now, lambda *a: sources.collect(*a, fetch=cached, pause=lambda _: None), confirm)
         result.update(experiment="E35", mode="offline-html", hashes=dict(zip=sha256(path.read_bytes()).hexdigest()))
         return result
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--replay":
-        result = replay(Path(sys.argv[2]))
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--replay", type=Path)
+    parser.add_argument("--confirm", action="append", default=[], help="Replay a yes answer for this exact URL")
+    args = parser.parse_args()
+    if args.replay:
+        result = replay(args.replay, args.confirm)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["complete"] else 2
-    if len(sys.argv) != 1:
-        raise SystemExit("Usage: network [--replay CACHE.zip]")
+    if args.confirm:
+        parser.error("--confirm requires --replay")
     now = board.clock()
     started = monotonic()
     path = Path("evaluation/results") / f"web_check_{now:%Y%m%d_%H%M%S}_{uuid4().hex[:8]}.json"

@@ -28,8 +28,9 @@ def clean(value):
 
 
 class Page(HTMLParser):
-    def __init__(self, html):
+    def __init__(self, html, *, separate_inline=False):
         super().__init__(convert_charrefs=True)
+        self.separate_inline = separate_inline
         self.links, self.parts, self.headings = [], [], {}
         self.message_links = []
         self.skipping = self.href = self.heading = None
@@ -59,7 +60,7 @@ class Page(HTMLParser):
             self.heading, self.heading_text = tag, []
         if tag in BLOCKS:
             self.parts.append("\n")
-        if tag in ("td", "th"):
+        if tag in ("td", "th") or (self.separate_inline and tag in ("span", "time", "b")):
             self.parts.append(" ")
 
     def handle_data(self, data):
@@ -147,10 +148,13 @@ def detail(site, link, title, html):
     end = next((i for i, s in enumerate(lines)
                 if s in ("댓글", "댓글목록", "이전글", "다음글", "단위 사이트 푸터")), len(lines))
     text = "\n".join(lines[:end])
+    if site == "dku" and len(text) < 35 and "[안내 페이지 바로가기]" in text:
+        raise ValueError("별도 안내")
     if not title or len(text) < 35 or re.search(r"접근 권한이 없|존재하지 않는 게시|잘못된 접근|Just a moment|페이지를 찾을 수 없", text):
         raise ValueError("본문 확인 실패")
     if site == "af" and "참가 접수" not in text and "참가 자격" not in text:
-        raise ValueError("대회 정보 없음")
+        if not ("접수 마감" in lines and "조기 마감되었습니다" in text):
+            raise ValueError("대회 정보 없음")
     return dict(site=site, url=link, title=title[:100], org=SITES[site][0],
                 source=text[:20000], truncated=len(text) > 20000, official=True)
 
@@ -229,6 +233,10 @@ def problem(exc, stage, url):
         info.update(kind="http")
     elif str(exc) in ("수집 제한", "수집 간격 초과"):
         info.update(kind="policy")
+    elif str(exc) == "별도 안내":
+        info.update(kind="external")
+    elif str(exc) == "정적 본문 없음":
+        info.update(kind="no_text")
     return info
 
 
