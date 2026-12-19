@@ -1,0 +1,16 @@
+{
+  "name": "recruitment-kr",
+  "version": "1.1.0",
+  "scope": "eligibility excerpts / independent holdout",
+  "count": 20,
+  "collected_kst": "2026-12-19",
+  "files": {
+    "notices.json": "e3babbf648dae8febce50db4d618cc6317eee5776c8c4de0123ef8e2f6041dac",
+    "expected.json": "e3dbb6224fe28b7109fd33cf9236af06edb49df18f942cc40bb31d791c763c8b",
+    "profile.json": "85ba89f149598a305522501e2123fab00c3d902dcb09d61deca4545745bd2137"
+  },
+  "exclude": {
+    "evaluation/datasets/v1.0.0/notices.json": "e93171b9a1fae792112eb57ef1a09a9635afce768f81159c010abc7ba1637494",
+    "tests/public_dates.json": "3a48a212c3842ef8b7506cfc605eb89d6b6c28e4a1fbc6eea037b601c665e6c0"
+  }
+}
