@@ -114,6 +114,9 @@ class Handler(BaseHTTPRequestHandler):
             space = req["space"]
             data = req.get("data", {})
             db = self.server.db
+            if op == "url_preview":
+                from service.url_input import preview
+                return self.send(200, preview(db.action(space), data))
             if op == "trace":
                 ensure(space == "demo", "예시 기록만 열 수 있어요.")
                 path = ROOT / "evaluation" / "reference" / "e27-demo.json"
@@ -276,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
                 op
                 in (
                     "state",
-                    "settings", "feedback", "read", "scenario", "scan", "confirm_condition",
+                    "settings", "feedback", "read", "scenario", "scan", "confirm_condition", "bookmark",
                     "reset",
                     "save",
                     "clarify",

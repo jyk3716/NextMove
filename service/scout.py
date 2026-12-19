@@ -10,6 +10,7 @@ import threading
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from service import agent, board, context_review, linked, notice, public_examples, sources
+from service.url_input import same_url
 
 
 def identity(url):
@@ -120,7 +121,7 @@ def evaluate(s, card, now, changed=False, profile=False):
     items = s["items"]
     item = next((v for v in items if v["id"] == card.get("item")), None)
     if not item:
-        item = next((v for v in items if (v["url"] and identity(v["url"]) == card["key"])
+        item = next((v for v in items if same_url(v["url"], card["url"])
                      or (v["title"], v["org"]) == (f["title"], f["org"])), None)
         if item:
             card.update(item=item["id"], manual=True)
@@ -171,6 +172,8 @@ def evaluate(s, card, now, changed=False, profile=False):
                 elif sample["decision"] in board.ACTIVE and not hidden:
                     card["item"] = board.mutate(s, "save", f, now, "mine")
                     item = board.find(s, card["item"])
+                    if card.pop("saved", False):
+                        item["saved"] = True
             result = item or sample
             action, why = result["decision"], result["message"]
             if card.get("months") and action == "RECOMMEND":
@@ -228,7 +231,7 @@ def ingest(s, records, reports, now):
                     report.update(status="partial", failures=report["failures"] + 1)
             continue
         retained = {k: v for k, v in (old or {}).items() if k in (
-            "item", "manual", "review", "paused", "changes", "previous", "unread", "notified",
+            "item", "manual", "review", "paused", "changes", "previous", "unread", "notified", "saved",
             "decision", "reason", "feedback", "weight", "practical", "conflict", "expired", "answer")}
         card = dict(retained, **extracted, key=key, site=row["site"], official=row["official"],
                     title=row["title"], url=row["url"], checked=now.isoformat())
@@ -265,7 +268,16 @@ class WatchBoard(board.Board):
             return self._action(space, op, data or {}, rev, now or board.clock())
 
     def _action(self, space, op, data, rev, now):
-        custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition")
+        # The frozen board checks exact URLs in its transaction. Check aliases
+        # under the same service lock, preserving revision conflicts across tabs.
+        if op == "save" and data.get("url"):
+            current = super().action(space, now=now)
+            if current["rev"] == rev:
+                url = board.txt(data["url"], 1500)
+                board.ensure(not any(a["id"] != data.get("id") and same_url(a["url"], url)
+                                     for a in current["items"]),
+                             "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
+        custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base:
             return base
@@ -320,6 +332,10 @@ class WatchBoard(board.Board):
                 card["changes"] = ["참여 조건 답변 변경"]
                 evaluate(s, card, now, profile=True)
                 board.log(s, {"title":card["title"]}, "탐색 공고의 조건 확인", now)
+        elif op == "bookmark":
+            card = cards.get(data["key"])
+            board.ensure(card and not card.get("item"), "현재 공고를 다시 확인하세요.")
+            card["saved"] = not card.get("saved", False)
         elif op == "feedback":
             key, value = data["key"], data["value"]
             board.ensure(key in cards and value in ("more", "less", "hide", ""), "피드백 값을 확인하세요.")
@@ -342,8 +358,9 @@ class WatchBoard(board.Board):
                     radar["feedback"][c["key"]] = "hide"
                     c.pop("item", None)
                     c.pop("manual", None)
-                elif op == "save" and (uid == base["focus"] or
-                                        (data.get("url") and identity(data["url"]) == c["key"])):
+                elif op == "save" and (uid == base["focus"] or same_url(data.get("url"), c["url"])):
+                    if c.pop("saved", False):
+                        board.find(s, base["focus"])["saved"] = True
                     c.update(manual=True, item=base["focus"], review=False)
                 elif op == "state":
                     deadline = c["fields"]["deadline"]
