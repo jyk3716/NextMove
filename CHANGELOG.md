@@ -2,7 +2,7 @@
 
 [현재 사용법](README.md) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [설계 근거](docs/ARCHITECTURE.md) · [배포 절차](docs/CONTRIBUTING.md)
 
-## v0.5.2 · 개발 중
+## [v0.5.2](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) · Pre-release (2026-12-19)
 
 - 모델이 공백이나 겹따옴표를 바꿔도 원문 한 줄에서 유일하게 대응하는 구절을 복원합니다. 원문 표기를 그대로 표시하고 숫자·단어가 달라지거나 다른 줄을 이어 붙인 인용은 거절합니다.
 - 전국 대학생 모집 문구와 별도의 소속 제한을 구분합니다. 필수·우대 대조, 사용자 답변과 일정 승인, 기본 모델 Qwen3 4B를 유지합니다.
