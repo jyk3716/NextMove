@@ -245,7 +245,9 @@ def evaluate(s, card, now, changed=False, profile=False):
         if radar.get("inScan"):
             radar["alerts"] += 1
         radar["history"].insert(0, dict(time=now.isoformat(), key=card["key"], title=f["title"],
-                                         decision=action, reason=why, changes=card["changes"]))
+                                         decision=action, reason=why, changes=card["changes"],
+                                         event=item["event"]["id"] if item else None,
+                                         approval=item["approval"] if item else "none"))
         del radar["history"][100:]
     elif action == "SILENT" or hidden or (item and item["approval"] in ("approved", "rejected", "cancelled")):
         card["unread"] = False
@@ -505,6 +507,21 @@ class WatchBoard(board.Board):
                 elif op != "profile" and (not uid or uid != data.get("id")):
                     continue
                 evaluate(s, c, now, profile=op == "profile" and not uid)
+        if op in ("ai_result", "approve", "reject", "cancel", "reopen"):
+            item = board.find(s, data["id"])
+            for entry in radar["history"]:
+                if entry.get("event") != item["event"]["id"]:
+                    continue
+                entry["approval"] = item["approval"]
+                ai = item.get("ai") or {}
+                trace = ai.get("trace", {})
+                if op == "ai_result" and trace.get("event") == entry["event"]:
+                    entry["assessment"] = dict(
+                        proposed=ai["action"], final=item["decision"], source=ai["source"],
+                        blocked=ai["guard"]["blocked"], steps=trace["steps"],
+                        context=trace["context_sha256"], previous=trace["previous"],
+                        tasks=ai["tasks"], at=ai["at"])
+                break
         if modified:
             with closing(sqlite3.connect(self.path)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
@@ -552,13 +569,33 @@ class WatchBoard(board.Board):
         if not candidates or not agent.busy.acquire(False):
             return state
         try:
+            candidates = [c for c in candidates if not c.get("manual")
+                          and c.get("feedback") != "hide"
+                          and board.find(state, c["item"])["approval"] == "pending"
+                          and not board.find(state, c["item"]).get("ai")]
+            if not candidates:
+                return state
             card = max(candidates, key=lambda x: (x["weight"], x["practical"]))
             item = board.find(state, card["item"])
             digest = agent.available()
             if digest and item["approval"] == "pending" and not item.get("ai"):
                 proposal = context_review.review(item, state["profile"], digest)
-                return self.action("mine", "ai_result",
-                                   dict(id=item["id"], stamp=item["stamp"], result=proposal))
+                # Do not install a late draft after rejection, opt-out or a newer scan.
+                with self.lock:
+                    latest = self.action("mine")
+                    current = latest["radar"]
+                    fresh = current["cards"].get(card["key"])
+                    if (not current.get("autoReview") or not fresh or fresh.get("manual")
+                            or (radar["enabled"] and not current["enabled"])
+                            or current["feedback"].get(card["key"]) == "hide"
+                            or fresh["version"] != card["version"] or fresh.get("item") != item["id"]):
+                        return latest
+                    target = board.find(latest, item["id"])
+                    if (target["stamp"] != item["stamp"] or target["approval"] != "pending"
+                            or target.get("ai") or target["decision"] not in board.ACTIVE):
+                        return latest
+                    return self.action("mine", "ai_result",
+                                       dict(id=item["id"], stamp=item["stamp"], result=proposal))
         except Exception as exc:
             print("NextMove local review", type(exc).__name__, flush=True)
         finally:
