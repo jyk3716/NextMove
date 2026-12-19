@@ -8,6 +8,8 @@ NextMove는 등록한 모집 공고를 내 자격·관심사·지원 이력과 �
 
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
+**실행 기록 6건** · [마감 변경부터 일정 거절까지](docs/EXECUTION.md) · [가상 공고 실측 JSON](evaluation/reference/e27-demo.json)
+
 **프로젝트 문서** · [개발 인수인계](docs/HANDOFF.md) · [진행 상황](docs/PROGRESS.md) · [사용 가이드](docs/SERVICE.md) · [설계와 권한](docs/ARCHITECTURE.md) · [평가 결과](docs/EVALUATION.md) · [개발·배포 원칙](docs/CONTRIBUTING.md)
 
 **바로 시작** · Windows에서 `START_BASIC.cmd`를 실행하면 모델 설치 없이 예시 공고를 체험할 수 있습니다. [3분 체험](#3분-안에-체험하기)
@@ -53,7 +55,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 - **입력** — 사용자가 붙여 넣은 공고에서 마감과 자격 근거를 추출합니다. 원문과 대조해 마감이 불명확하면 직접 입력을 요청합니다.
 - **자격** — 재학·휴학·기졸업 상태와 졸업예정 여부를 따로 대조합니다. 소속 대학과 졸업월은 선택 사항입니다. 성인·국민 여부는 필요한 공고에서 한 번만 확인합니다. 자격이 맞지 않는 경우와 정보가 더 필요한 경우를 구분합니다.
 - **보류 해소** — 공고 상세에서 **공고별 조건 확인**을 열어 원문과 질문을 대조합니다. 선택 기능인 **AI로 원문 근거 찾기**는 로컬 Qwen3로 관련 구절을 찾습니다. 답변은 직접 선택하고 정책이 다시 판단합니다. [공고별 답변 사용법](docs/SERVICE.md#notice-answers)
-- **판단** — 사용자가 확인한 필드로 정책을 판정합니다. AI 검토를 선택하면 Deep Agents가 근거를 검토하고 `submit_assessment`로 행동과 준비 목록을 제안합니다. 모델이 답하지 못해도 정책 판단은 유지됩니다.
+- **판단** — 사용자가 확인한 필드로 정책을 판정합니다. 서술형 AI 검토에서는 Deep Agents가 `read_context`로 공고와 이전 상태를 확인한 뒤 `submit_assessment`로 행동과 준비 목록을 제안합니다. 모델이 답하지 못해도 정책 판단은 유지됩니다.
 - **실행** — 사용자가 승인하면 앱 일정을 만들고 `.ics` 파일을 제공합니다. 마감이나 자격이 바뀌면 이전 추천과 승인 상태를 재검토합니다.
 
 공고 수집과 수정은 사용자가 직접 합니다. 자동 지원, 외부 사이트 변경 감시, 외부 캘린더 동기화는 지원하지 않습니다. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
@@ -162,7 +164,8 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스와 복합 자격 평가 | v0.5.3 · 실측 완료 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
+| 현재 웹 서비스 | v0.5.4 · 미배포 | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
+| 복합 자격 평가 | v0.5.3 · 실측 완료 | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
 | 복합 자격 평가 엔진과 인용 재생 | [v0.5.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.2) | [인용 검사](service/citations.py) · [실행기](scripts/evaluate_052.py) |
 | 모델 비교 기준 | v0.5.1 | [분류](service/conditions.py) · [인용 검사](service/condition_evidence.py) · [실행기](scripts/evaluate_051.py) |
