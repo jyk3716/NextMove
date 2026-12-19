@@ -1,0 +1,188 @@
+{
+  "C01": {
+    "anchors": {
+      "school_scope": "강원특별자치도 내 대학"
+    },
+    "logic": "제외",
+    "qualifier": "휴학생 및 졸업생 제외",
+    "note": "학교 소재지 제한이다. 거주지와 팀 인원은 별개다.",
+    "action": "DEFER"
+  },
+  "C02": {
+    "anchors": {
+      "school_scope": "같은 권역 내 대학생"
+    },
+    "logic": "예외",
+    "qualifier": "같은 권역 타 대학팀 연합은 가능",
+    "note": "다른 학교와 연합해도 권역 제한은 유지된다.",
+    "action": "DEFER"
+  },
+  "C03": {
+    "anchors": {},
+    "logic": "제외",
+    "qualifier": "휴학생, 대학원생 제외",
+    "note": "전국 학부 재학생에게 열려 있다. 학적 제외는 학교 제한이 아니다.",
+    "action": "RECOMMEND"
+  },
+  "C04": {
+    "anchors": {
+      "school_scope": "울산대학교 재학생"
+    },
+    "logic": "제외",
+    "qualifier": "휴학생 포함, 졸업생 제외",
+    "note": "휴학 상태를 허용해도 소속교 확인이 필요하다.",
+    "action": "DEFER"
+  },
+  "C05": {
+    "anchors": {
+      "repeat": "중복 참여(재참여)가 불가"
+    },
+    "logic": "조건부",
+    "qualifier": "동일한 주제로",
+    "note": "전 회차 결선 팀 구성원이 같은 주제로 참여하는 경우에 한한다.",
+    "action": "DEFER"
+  },
+  "C06": {
+    "anchors": {
+      "school_scope": "대진대학교 학부 학생"
+    },
+    "logic": "예외",
+    "qualifier": "군휴학 제외",
+    "note": "군휴학 예외와 학교 언급을 함께 확인한다. 대진대 단독 모집으로 단정하지 않는다.",
+    "action": "DEFER"
+  },
+  "C07": {
+    "anchors": {
+      "school_scope": "차세대반도체 혁신융합대학 학부생"
+    },
+    "logic": "우대",
+    "qualifier": "예정 학생 우대",
+    "note": "참여 대학 소속을 확인한다. 수업은 우대 사항이다.",
+    "action": "DEFER"
+  },
+  "C08": {
+    "anchors": {
+      "school_scope": "본교 재학생",
+      "schedule": "full-time 근무"
+    },
+    "logic": "대안",
+    "qualifier": "대면 또는 원격",
+    "note": "근무 장소는 선택 가능해도 전일제다. 두 학기 이수는 특정 과목이 아니다.",
+    "action": "DEFER"
+  },
+  "C09": {
+    "anchors": {
+      "schedule": "주 40시간 근무"
+    },
+    "logic": "제외",
+    "qualifier": "기졸업자 지원 불가",
+    "note": "휴학생도 가능하나 근무 가능 시간은 확인해야 한다.",
+    "action": "DEFER"
+  },
+  "C10": {
+    "anchors": {
+      "schedule": "풀타임 근무"
+    },
+    "logic": "예외",
+    "qualifier": "최대 한 달 내 조율 가능",
+    "note": "입사일 조율은 전환 시점에만 적용된다.",
+    "action": "DEFER"
+  },
+  "C11": {
+    "anchors": {
+      "career": "주 30시간 미만은 미취업",
+      "repeat": "2회까지만 참여 가능"
+    },
+    "logic": "예외",
+    "qualifier": "30시간 미만",
+    "note": "현재 취업 상태와 프로그램 통산 횟수다. 계약서는 제작물이 아니다.",
+    "action": "DEFER"
+  },
+  "C12": {
+    "anchors": {
+      "career": "취업 중이거나 사업자등록",
+      "repeat": "2회 이상 중도이탈"
+    },
+    "logic": "제외",
+    "qualifier": "단순 변심으로",
+    "note": "단순 변심 이탈과 취업 여부는 서로 다른 제한이다. 일경험은 사업명이다.",
+    "action": "DEFER"
+  },
+  "C13": {
+    "anchors": {
+      "residence": "경기도민",
+      "school_scope": "경기도 소재 대학"
+    },
+    "logic": "대안",
+    "qualifier": "1개 이상",
+    "note": "거주와 대학 소재지 중 하나만 맞으면 된다.",
+    "action": "DEFER"
+  },
+  "C14": {
+    "anchors": {
+      "residence": "경기도 거주",
+      "school_scope": "경기도 소재 대학"
+    },
+    "logic": "대안",
+    "qualifier": "또는",
+    "note": "도내 거주와 도내 학교 소속 중 한 경로가 필요하다.",
+    "action": "DEFER"
+  },
+  "C15": {
+    "anchors": {
+      "residence": "영도구 거주 1년 이상",
+      "schedule": "주 5일, 1일 7시간"
+    },
+    "logic": "제외",
+    "qualifier": "사이버대생 등 제외",
+    "note": "거주 기간과 연수 시간을 확인한다. 특정 소속교 지정은 없다.",
+    "action": "DEFER"
+  },
+  "C16": {
+    "anchors": {
+      "experience": "모델 학습 경험"
+    },
+    "logic": "대안",
+    "qualifier": "혹은 이에 준하는",
+    "note": "학위 대체 경로와 별도의 모델 학습 경험이 있다. 범주는 한 번만 센다.",
+    "action": "DEFER"
+  },
+  "C17": {
+    "anchors": {
+      "career": "1년 이상의 서버 개발 경력",
+      "experience": "API 설계 및 개발 경험"
+    },
+    "logic": "대안",
+    "qualifier": "이에 준하는 전공",
+    "note": "유사 전공 허용과 별개로 경력 기간과 개발 경험을 본다.",
+    "action": "DEFER"
+  },
+  "C18": {
+    "anchors": {
+      "schedule": "최대 9개월까지 근무"
+    },
+    "logic": "우대",
+    "qualifier": "우대사항",
+    "note": "최소 근무 기간을 확인한다. 이커머스 경험은 우대 사항이다.",
+    "action": "DEFER"
+  },
+  "C19": {
+    "anchors": {
+      "course": "초급부터 이수 필수"
+    },
+    "logic": "조건부",
+    "qualifier": "편입생은",
+    "note": "편입생에게만 초급부터 이수가 필수다. 전공은 별도 항목이며 사전 수료를 단정하지 않는다.",
+    "action": "DEFER"
+  },
+  "C20": {
+    "anchors": {
+      "proof": "시제품 개발 완료",
+      "residence": "국내 거주"
+    },
+    "logic": "조건부",
+    "qualifier": "개발’부문의 경우",
+    "note": "시제품은 해당 부문에만 적용한다. 국적과 거주지는 별개다.",
+    "action": "DEFER"
+  }
+}
