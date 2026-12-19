@@ -22,6 +22,7 @@ def setup():
         "--guard047": ["-m", "scripts.evaluate_047", "--run"],
         "--structured048": ["-m", "scripts.evaluate_048", "--run"],
         "--evidence049": ["-m", "scripts.evaluate_049", "--run"],
+        "--holdout050": ["-m", "scripts.evaluate_050", "--run"],
         "--selective046": ["-m", "scripts.evaluate_046", "--selective"],
         "--verify": ["-m", "scripts.checks.verify_qwen"],
         "--clock": ["-m", "scripts.checks.clock_test", "--run"],
