@@ -59,6 +59,23 @@ def image_bytes(url):
         conn.close()
 
 
+def merge_ocr(output):
+    primary, _, secondary = output.partition("\x1e")
+    text = primary.strip()
+    if len(text) < 24:
+        return secondary.strip()[:10000] if len(secondary.strip()) >= 24 else text
+    seen = {"".join(line.split()) for line in text.splitlines()}
+    extra = []
+    for line in secondary.splitlines():
+        key = "".join(line.split())
+        if key not in seen and re.search(r"신청|자격|접수|모집|마감|대상|학기|학점|재학|휴학|수강|\d[./:년월]", key):
+            seen.add(key)
+            extra.append(line.strip())
+    if extra:
+        text += "\n[배율 변경 판독 · 원본과 대조 필요]\n" + "\n".join(extra)
+    return text[:10000]
+
+
 def ocr(raw):
     if os.name != "nt":
         raise ValueError("ocr unavailable")
@@ -73,7 +90,7 @@ def ocr(raw):
                                   creationflags=subprocess.CREATE_NO_WINDOW, timeout=18)
         except subprocess.TimeoutExpired as exc:
             raise TimeoutError() from exc
-    text = proc.stdout.decode("utf-8", "replace").strip()
+    text = merge_ocr(proc.stdout.decode("utf-8", "replace"))
     if proc.returncode or len(text) < 24:
         raise ValueError("ocr unavailable")
     return text[:10000]

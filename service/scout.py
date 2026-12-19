@@ -308,7 +308,7 @@ def ingest(s, records, reports, now):
                 extracted.update(poster=row["poster"],
                                  version=hashlib.sha256((extracted["version"] + text).encode()).hexdigest())
                 extracted["posterLines"] = [l[:160] for l in text.splitlines() if re.search(
-                    r"모집|자격|대상|접수|신청|마감|일시|기간|20\d\d[.년]|\d[./]\d.+[~∼]", l)][:8]
+                    r"모집|자격|대상|접수|신청|마감|일시|기간|학점|재학|휴학|수강|20\d\d[.년]|\d[./]\d.+[~∼]", l)][:8]
                 extracted["flags"] = ["포스터 인식 결과 · 자격과 마감 원문 확인 필요"]
                 extracted["fields"]["source"] = (row["source"] + "\n[포스터 OCR · 확인 필요]\n" + text).strip()
         except (ValueError, KeyError, TypeError, OverflowError):
