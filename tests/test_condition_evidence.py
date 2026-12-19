@@ -38,11 +38,15 @@ class Evidence(unittest.TestCase):
         ]:
             self.assertFalse(check(q, ("schedule", q))["hits"])
         for q in [
+            "기간(약 4개월) 동안 Full-Time 근무가 가능한 분",
             "매주 8시간 상주",
             "최소 5주 이상 참여",
             "월 10시간 근무 (추가 근무 우대)",
         ]:
             self.assertEqual(check(q, ("schedule", q))["hits"]["schedule"], q)
+        src = "기간(약 4개월) 동안 Full-Time 근무가 가능한 분. 이수자 우대"
+        q = src.split(".")[0]
+        self.assertEqual(check(src, ("schedule", q))["hits"]["schedule"], q)
         q = "추가 근무 우대"
         self.assertFalse(check("월 10시간 근무 (" + q + ")", ("schedule", q))["hits"])
 

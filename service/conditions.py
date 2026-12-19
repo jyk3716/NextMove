@@ -50,10 +50,8 @@ def clauses(source):
             ):
                 optional = False
             body = line
-        for part in re.split(
-            r"(?<=[.!?])\s+|(?=\([^()]*우대[^()]*\))|(?<=\))\s+", body
-        ):
-            part = part.strip()
+        for part in re.split(r"(?<=[.!?])\s+|(\([^()]*(?:우대|가점)[^()]*\))", body):
+            part = (part or "").strip()
             if not part:
                 continue
             # A mixed sentence is not safe to discard as a preference.
