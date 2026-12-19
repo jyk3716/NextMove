@@ -113,6 +113,20 @@ class Holdout(unittest.TestCase):
             self.assertEqual(r["summary"]["combined"]["matched"], 17)
             self.assertEqual(evidence_search.payload("test")["model"], "qwen3:4b")
 
+    def test_shared_budget(self):
+        first = self.folder / "GENERALIZATION_LIVE_1.json"
+        second = self.folder / "GENERALIZATION_LIVE_2.json"
+        model, other = ex.MODELS
+        ex.reserve_trial(first, model)
+        with self.assertRaises(RuntimeError):
+            ex.reserve_trial(second, model)
+        ex.reserve_trial(second, other)
+        moved = self.folder / "moved"
+        moved.mkdir()
+        (moved / first.name).write_text(json.dumps({"model": model, "calls": 1}))
+        with self.assertRaises(RuntimeError):
+            ex.reserve_trial(moved / second.name, model)
+
     def test_abort(self):
         from nextmove import local_model
 

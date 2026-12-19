@@ -161,6 +161,23 @@ def summary(rows, live):
     return out
 
 
+def reserve_trial(path, model):
+    """Reserve one 20-case run per model, including interrupted attempts."""
+    for previous in path.parent.glob("GENERALIZATION_LIVE_*.json"):
+        if previous == path:
+            continue
+        saved = json.loads(previous.read_bytes())
+        if saved.get("model") == model and saved.get("calls"):
+            raise RuntimeError(f"기존 E26 실측 또는 중단 기록 확인 · {previous.name}")
+    # Concurrent launchers can pass the scan together. Only one may start.
+    marker = path.parent / (".E26_" + model.replace(":", "_") + ".run")
+    try:
+        with marker.open("x", encoding="utf-8") as f:
+            f.write(path.name)
+    except FileExistsError as exc:
+        raise RuntimeError(f"이미 시작한 E26 실행 확인 · {marker.name}") from exc
+
+
 def trial(report, path, requests):
     from nextmove.local_model import request
 
@@ -181,6 +198,8 @@ def trial(report, path, requests):
         row["request_hash"] = signature(body)
         if report["calls"] >= len(IDS) or row["request_hash"] != requests[row["id"]]:
             raise ValueError("요청 변경 또는 한도 초과")
+        if i == 1:
+            reserve_trial(path, model)
         print(f"{i}/{len(IDS)} {model} {row['id']} · 근거 탐색", flush=True)
         report["calls"] += 1
         timing = row["timing"] = {}
