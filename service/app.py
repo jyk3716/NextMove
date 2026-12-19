@@ -8,7 +8,14 @@ import threading
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from service.board import Board, ROOT, ensure, Bad, Conflict, find, ics, expired, clock
-from service import agent, clarify, evidence_search, review_guard, structured_review
+from service import (
+    agent,
+    clarify,
+    condition_evidence,
+    evidence_search,
+    review_guard,
+    structured_review,
+)
 from service.deadlines import resolve
 from service.extraction import selection_reason
 from service.conditions import classify, questions as current_questions
@@ -190,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ensure(agent.available(), "로컬 Qwen3 연결을 확인하세요.")
                     try:
-                        result = evidence_search.search(source)
+                        result = condition_evidence.search(source)
                     except (
                         ValueError,
                         TypeError,
