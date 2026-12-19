@@ -1,0 +1,27 @@
+name: Tag recruitment-kr v1.2.0
+on:
+  push:
+    branches: ['release/dataset-v1.2.0-069a118']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Create the annotated dataset tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: 069a11897407f175f72d2e66625ba340306a26fd
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/compare/$TARGET...main" --jq .merge_base_commit.sha)" = "$TARGET"
+          test "$(gh api "$repo" --jq .private)" = true
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.4.3
+          test "$(gh api "$repo/git/matching-refs/tags/dataset/v1.2.0" --jq length)" = 0
+          tag=$(gh api -X POST "$repo/git/tags" -f tag=dataset/v1.2.0 -f message="NextMove recruitment-kr v1.2.0" -f object="$TARGET" -f type=commit --jq .sha)
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/dataset/v1.2.0 -f sha="$tag" --silent
+          test "$(gh api "$repo/git/tags/$tag" --jq .object.sha)" = "$TARGET"
