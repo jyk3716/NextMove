@@ -122,6 +122,36 @@ def deadline(card, lines, window=None):
     return "", "", "마감 미확인"
 
 
+def registration_start(card):
+    """Only use the start of the very range used for the official closing date."""
+    if not card["official"] or any(card.get(k) for k in (
+            "poster", "truncated", "verified", "manual", "organizerStale", "zone")):
+        return ""
+    lines = criteria.lines_of(card["fields"]["source"])
+    end, proof, source = deadline(card, lines)
+    if not end or not proof or source != "원문" or "→" in proof or deadlines.FOREIGN.search(proof):
+        return ""
+    text = " ".join(criteria.lines_of(proof))
+    label = timing.JOINT.match(text) or notice.LABEL.match(text)
+    if not label:
+        return ""
+    raw = timing.full_years(label[1])
+    parts = deadlines.RANGE.split(raw)
+    if len(parts) != 2 or not parts[0] or parts[0] == "공고일":
+        return ""
+    try:
+        first = deadlines.point(parts[0], start=True)
+        has_clock = deadlines.POINT.fullmatch(parts[0])["hour"]
+        start = first.isoformat(timespec="minutes") if has_clock else first.date().isoformat()
+        if (start[:10] > end[:10] or (len(end) > 10 and start >= end)
+                or (len(end) == 10 and parse_period(raw) != end)
+                or (len(end) > 10 and timing.registration_time(raw).isoformat(timespec="minutes") != end)):
+            return ""
+        return start
+    except ValueError:
+        return ""
+
+
 def materials(card, lines):
     """Keep source order and stop at section boundaries, not at a colon or emoji."""
     found = []

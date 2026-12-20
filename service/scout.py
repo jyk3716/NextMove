@@ -90,6 +90,9 @@ def differences(old, card):
         return ["처음 발견"]
     changes = []
     before, after = old["fields"], card["fields"]
+    if old.get("registrationStart") != card.get("registrationStart"):
+        changes.append("접수 시작 " + (old.get("registrationStart") or "미확인") + " → " +
+                       (card.get("registrationStart") or "미확인"))
     if old.get("until") != card.get("until"):
         changes.append("접수 마감일 " + (old.get("until") or "미확인") + " → " + (card.get("until") or "미확인"))
     if before["deadline"] != after["deadline"]:
@@ -172,6 +175,7 @@ def evaluate(s, card, now, changed=False, profile=False):
     if card.get("months") or card.get("condition") in ("solo_prototype", "domestic_developer"):
         f["attendance"] = card.get("answer", "unknown")
     before_open = card.get("startsAt", card.get("opens", "")) > now.isoformat()[:16]
+    card["waitingForStart"] = before_open and not card["closed"] and not card.get("manual")
     card["conflict"] = clash
     if domains.administrative(card["title"], f["source"]) and not item:
         action, why = "SILENT", "행정·학사 안내예요."
@@ -380,7 +384,12 @@ def ingest(s, records, reports, now):
             "decision", "reason", "feedback", "weight", "practical", "conflict", "expired", "answer")}
         card = dict(retained, **extracted, key=key, site=row["site"], official=row["official"],
                     title=row["title"], url=row["url"], checked=now.isoformat())
-        changed = bool(old and old["version"] != card["version"])
+        if not (card.get("opens") or card.get("startsAt")):
+            set_registration_start(card)
+        if old and "registrationStart" not in old and not (old.get("opens") or old.get("startsAt")):
+            set_registration_start(old)
+        changed = bool(old and (old["version"] != card["version"] or
+                               (old.get("registrationStart") or "") != card.get("registrationStart", "")))
         if old and old.get("timeReview") and old["timeReview"]["source"] == time_agent.source_id(card):
             card["timeReview"] = old["timeReview"]
         if old and old.get("topicReview") and old["topicReview"]["source"] == topic_agent.source_id(card):
@@ -414,14 +423,25 @@ def ingest(s, records, reports, now):
             day = linked.registration_date(card, now)
             card.update(date_check=day, expired=day > card["until"])
             new_day = old and old.get("date_check") != day
-        if not old or changed or new_day or (start and old["checked"] < start <= now.isoformat()):
+        if (not old or changed or new_day or (start and not card.get("manual")
+                and bool(old.get("waitingForStart")) != (start > now.isoformat()[:16]))):
             evaluate(s, card, now, changed)
+        elif old.get("waitingForStart") and not card.get("manual"):
+            card["waitingForStart"] = True
     radar.pop("inScan", None)
     record_attempt(radar, reports, now)
     if radar["failed"]:
         board.log(s, {}, f"자동 탐색 실패 · 이번에 시도한 출처 {len(reports)}곳을 읽지 못함", now)
     else:
         board.log(s, {}, f"자동 탐색 · 원문과 목록 {len(seen)}건 · 새 알림 {radar['alerts']}건", now)
+
+
+def set_registration_start(card):
+    card["registrationStart"] = start = briefing.registration_start(card)
+    if start:
+        card["opens"] = start[:10]
+        if len(start) > 10:
+            card["startsAt"] = start
 
 
 class WatchBoard(board.Board):
@@ -661,8 +681,18 @@ class WatchBoard(board.Board):
                     if c.pop("saved", False):
                         board.find(s, base["focus"])["saved"] = True
                     c.update(manual=True, item=base["focus"], review=False)
+                    c.pop("waitingForStart", None)
                 elif op == "state":
                     deadline = c["fields"]["deadline"]
+                    if (c["site"] in radar["sites"] and not c.get("manual") and not c.get("closed")
+                            and not c.get("expired")):
+                        if "registrationStart" not in c and not (c.get("opens") or c.get("startsAt")):
+                            set_registration_start(c)
+                            modified = True
+                        start = c.get("startsAt") or c.get("opens")
+                        if start and bool(c.get("waitingForStart")) != (start > now.isoformat()[:16]):
+                            evaluate(s, c, now, profile=True)
+                            modified = True
                     if c.get("until"):
                         today = linked.registration_date(c, now)
                         if c.get("date_check") == today:

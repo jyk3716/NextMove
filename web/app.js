@@ -156,6 +156,7 @@ const get = (id) => state.items.find((x) => x.id === (id || active));
 const status = (a) =>
   a.applied ? "APPLIED" : a.reason === "CLOSED" ? "CLOSED" : a.decision;
 const badge = (a) => {
+  if (a.watch?.waitingForStart && !a.applied) return '<span class="badge DEFER">접수 예정</span>';
   const category = group(a);
   if (category==="outside" || category==="excluded")
     return '<span class="badge">'+tabs[category]+'</span>';
@@ -443,9 +444,10 @@ function stage() {
           '<span class="due ' +
           (days(a) <= 3 && days(a) >= 0 ? "hot" : "") +
           '">' +
-          (!a.deadline && a.watch?.brief?.eventLabel ? "행사일" : dd(a)) +
+          (a.watch?.waitingForStart ? "시작" : !a.deadline && a.watch?.brief?.eventLabel ? "행사일" : dd(a)) +
           '</span><span class="sd">' +
-          (a.deadline ? deadlineLabel(a, false) : e(a.watch?.brief?.eventLabel || "")) +
+          (a.watch?.waitingForStart ? e(shortDate(a.watch.startsAt || a.watch.opens,!!a.watch.startsAt))
+            : a.deadline ? deadlineLabel(a, false) : e(a.watch?.brief?.eventLabel || "")) +
           "</span></div></div></button>" +
           star(a) +
           "</div>",

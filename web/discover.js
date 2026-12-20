@@ -230,10 +230,14 @@ function deadlineSource(b) {
   return b.source+(b.deadline.length===10?" · 시각 미확인":" · 날짜와 시각");
 }
 function dateRows(a, label, value, controls) {
+  const start = a.watch?.waitingForStart && (a.watch.startsAt || a.watch.opens);
   const event = a.scheduleText ?? a.watch?.brief?.scheduleText;
   const period = event?.split(" ~ ").map(s=>'<span>'+e(s)+'</span>').join(" ~ ");
   const heading = (icon, title) => '<span class="date-label">'+ic(icon,17)+e(title)+'</span>';
-  return '<div class="dates"><div class="date-line">'+heading("calendar-days",label)+
+  return '<div class="dates">'+
+    (start?'<div class="date-line">'+heading("calendar-days","접수 시작")+
+      '<div class="date-value"><b>'+e(shortDate(start,start.length>10))+'</b></div></div>':"")+
+    '<div class="date-line">'+heading("calendar-days",label)+
     '<div class="date-value"><b>'+e(value)+'</b>'+(a.deadline?'<strong>'+e(dd(a))+'</strong>':"")+'</div>'+
     (controls?'<div class="date-actions">'+controls+'</div>':"")+'</div>'+
     (event?'<div class="date-line event-date">'+heading("clock-3","행사 일정")+
