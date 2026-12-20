@@ -1,0 +1,168 @@
+{
+  "experiment": "E63",
+  "mode": "excerpt",
+  "calls": 0,
+  "complete": true,
+  "dataset": "56de8dd6234f7edac0e8595d001524ded58348bd57955be70acd667d7197d35f",
+  "policies": {
+    "E58": {
+      "before": {
+        "expected": 7,
+        "shown": 9,
+        "hits": 7,
+        "missed": [],
+        "extra": [
+          "R06",
+          "R08"
+        ],
+        "exact": 8,
+        "ordinary": 3
+      },
+      "after": {
+        "expected": 7,
+        "shown": 9,
+        "hits": 7,
+        "missed": [],
+        "extra": [
+          "R06",
+          "R08"
+        ],
+        "exact": 8,
+        "ordinary": 5
+      }
+    },
+    "E63": {
+      "before": {
+        "expected": 9,
+        "shown": 9,
+        "hits": 9,
+        "missed": [],
+        "extra": [],
+        "exact": 8,
+        "ordinary": 3
+      },
+      "after": {
+        "expected": 9,
+        "shown": 9,
+        "hits": 9,
+        "missed": [],
+        "extra": [],
+        "exact": 10,
+        "ordinary": 5
+      }
+    }
+  },
+  "changed": [
+    "R06",
+    "R08"
+  ],
+  "cases": [
+    {
+      "id": "R06",
+      "decision": "DEFER",
+      "tasks": [
+        "지도교수 섭외",
+        "팀원 모집과 역할 분담"
+      ],
+      "facts": [
+        {
+          "label": "국내 대학 재학",
+          "status": "충족"
+        }
+      ],
+      "missing": [],
+      "repeat": 0,
+      "group": "good"
+    },
+    {
+      "id": "R08",
+      "decision": "DEFER",
+      "tasks": [
+        "참가 부문 선택",
+        "개발 부문 선택 시 시제품 핵심 기능 구현",
+        "개발 부문 선택 시 시제품 완성 및 시연 점검"
+      ],
+      "facts": [
+        {
+          "label": "대한민국 국민 요건",
+          "status": "충족"
+        }
+      ],
+      "missing": [],
+      "repeat": 0,
+      "group": "good"
+    },
+    {
+      "id": "N01",
+      "decision": "DEFER",
+      "tasks": [
+        "지도교수 섭외",
+        "팀원 모집과 역할 분담"
+      ],
+      "facts": [
+        {
+          "label": "학교별 참가 한도",
+          "status": "미확인"
+        }
+      ],
+      "missing": [],
+      "repeat": 0,
+      "group": "check"
+    },
+    {
+      "id": "N02",
+      "decision": "DEFER",
+      "tasks": [
+        "참가 부문 선택",
+        "기획 부문 선택 시 아이디어 기획안 정리",
+        "개발 부문 선택 시 시제품 핵심 기능 구현",
+        "개발 부문 선택 시 시제품 완성 및 시연 점검"
+      ],
+      "facts": [
+        {
+          "label": "기존 수상 이력",
+          "status": "미확인"
+        }
+      ],
+      "missing": [],
+      "repeat": 0,
+      "group": "conditional"
+    },
+    {
+      "id": "N03",
+      "decision": "DEFER",
+      "tasks": [
+        "참가 부문 선택",
+        "기획 부문 선택 시 아이디어 기획안 정리",
+        "개발 부문 선택 시 시제품 핵심 기능 구현",
+        "개발 부문 선택 시 시제품 완성 및 시연 점검"
+      ],
+      "facts": [
+        {
+          "label": "부문별 참가 자격",
+          "status": "미확인"
+        }
+      ],
+      "missing": [],
+      "repeat": 0,
+      "group": "conditional"
+    }
+  ],
+  "regression": {
+    "tab": 8,
+    "confirmed": 5,
+    "conditional": 4,
+    "expected": 7,
+    "shown": 9,
+    "hits": 7,
+    "wrong_school": 0,
+    "excluded": 4,
+    "date": 13,
+    "dates": 13,
+    "topic": 11,
+    "topics": 11,
+    "missing": 0,
+    "documents": 7,
+    "repeated": 0
+  }
+}
