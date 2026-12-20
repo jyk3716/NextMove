@@ -47,8 +47,57 @@ class ReadinessTests(unittest.TestCase):
         self.assertFalse(any(r["missing"] or r["repeat"] for r in d["cases"]))
         self.assertEqual(d["policies"]["E58"]["after"]["hits"], 7)
         self.assertEqual(d["policies"]["E63"]["after"]["hits"], 9)
-        self.assertEqual(d["policies"]["E63"]["after"]["exact"], 10)
+        baseline = json.loads(audit.EXTRA.with_name("e63-results.json").read_bytes())
+        self.assertEqual(d["dataset"], baseline["dataset"])
+        self.assertEqual(baseline["policies"]["E63"]["after"]["exact"], 10)
+        self.assertEqual(d["policies"]["E63"]["after"]["exact"], 14)
+        self.assertEqual(d["policies"]["E63"]["after"]["ordinary"], 8)
+        self.assertEqual(d["regression"]["wrong_school"], 0)
+        self.assertEqual(d["regression"]["repeated"], 0)
         self.assertTrue(all(r["facts"][-1]["status"] == "미확인" for r in d["cases"][2:]))
+
+    def test_individual_route_and_remaining_requirements(self):
+        text = "참가대상: 대한민국 국민 누구나 (개인 또는 최대 4인 팀)"
+        b = self.collect(text)
+        self.assertTrue(b["ready"])
+        self.assertIn("4명", b["prepReason"])
+        self.assertFalse(b["conditional"])
+        self.assertFalse(self.s["items"])
+        draft = self.pool.preview("mine", dict(id="found-"+self.key, stamp=b["token"], mode="dates"), self.s["rev"])
+        self.assertTrue(draft["tasks"])
+        self.change("profile", dict(self.s["profile"], citizen="unknown"))
+        self.assertFalse(self.brief()["ready"])
+        self.assertTrue(self.brief()["conditional"])
+        self.change("profile", dict(self.s["profile"], citizen="no"))
+        self.assertFalse(self.brief()["ready"] or self.brief()["conditional"])
+
+    def test_keep_exceptions_and_upper_age_bounds(self):
+        base = "참가대상: 만 18세 이상 누구나 (개인 또는 최대 3인 팀)"
+        self.assertFalse(self.collect(base)["ready"])
+        self.change("profile", dict(self.s["profile"], adult="yes"))
+        self.assertTrue(self.brief()["ready"])
+        for text in (base.replace("18세 이상", "18세 이상 34세 이하"), base.replace("18세", "21세"),
+                     base.replace("개인 또는 ", ""), base + "\n수상 이력 보유자 제외",
+                     base + "\n단, 서울 거주자만", base + "\n추가 자격은 첨부파일 참조",
+                     base + "\n참가 대상: 개발자", base + "\n팀원은 대학생 필수"):
+            with self.subTest(text=text):
+                self.assertFalse(self.collect(text)["ready"])
+        self.assertFalse(self.collect(base, truncated=True)["ready"])
+
+    def test_school_acronym_needs_corroboration(self):
+        from service.criteria import campus_mismatch
+        card = dict(url="https://events.su.edu/entry", official=True)
+        lines = ["Sample University only", "Who can join | SU students only"]
+        def compare(rows, school="단국대학교", **kw):
+            return campus_mismatch(dict(card, **kw), rows, school)
+        self.assertEqual(compare(lines), "Sample University")
+        for rows in (lines[:1], lines[1:], lines+["Guests welcome"], lines+["Other schools accepted"],
+                     [lines[0], "Who can join | DU students only"]):
+            self.assertFalse(compare(rows))
+        self.assertFalse(compare(lines, ""))
+        self.assertFalse(compare(lines, "Sample University"))
+        self.assertFalse(compare(lines, official=False))
+        self.assertFalse(compare(lines, url="https://su.edu.example.org/"))
 
     def test_restrictions_and_closing_date(self):
         team = self.collect("참가대상: 대학생\n팀 구성 필수")

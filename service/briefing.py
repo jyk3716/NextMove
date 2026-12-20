@@ -289,6 +289,8 @@ def describe(card, profile, now):
     gap = None
     disclosure = ""
     audience = readiness.audience(card, lines, profile, checks) if prep else ""
+    if not prep and card.get("decision") == "DEFER":
+        audience = readiness.individual_route(card, lines, profile, checks)
     only_date = card.get("deadlineOnly") and card.get("flags") == ["접수 마감 시각 미확인"]
     if not audience and not card.get("verified") and not only_date and ("other_unknown" in fields["rules"] or not quotes):
         disclosure = criteria.disclosure(card, quotes, lines, checks, value, source)
@@ -296,7 +298,13 @@ def describe(card, profile, now):
             quotes = [next(l for l in lines if criteria.OPEN.fullmatch(l))]
         if not disclosure:
             gap = (readiness.restriction(lines) if prep else None) or criteria.gap(card, quotes, lines)
-            add("확인", gap[1])
+            school = criteria.campus_mismatch(card, lines, profile.get("school")) if gap[0] == "지정 학교 소속" else ""
+            if school:
+                checks[school + " 학생 전용"] = "불충족"
+                quotes.extend(line for line in lines if "students only" in line.lower() and line not in quotes)
+                gap = None
+            else:
+                add("확인", gap[1])
     if (card.get("question") and card.get("answer", "unknown") == "unknown"
             and not (card.get("condition") == "adult_student" and profile.get("adult") == "yes")):
         add("확인", card["question"])

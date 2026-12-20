@@ -205,7 +205,9 @@ function foundEvidence(c) {
   const pending = (c.flags || []).filter(x=>!(b.deadline?.length===16 && x==="접수 마감 시각 미확인") &&
     !(b.disclosure && /^(지원 자격|필수 자격|자격 해석|공식 페이지의 자격)/.test(x)));
   const reason = b.ready ? b.prepReason+" 관심 분야와 맞아요. 아래 준비 과제를 마감 전에 진행하세요."
-    : b.conditional ? (b.disclosure ? "관심 분야가 맞아요. "+scope : conditionalReason) : category==="outside"
+    : b.conditional ? (b.disclosure ? "관심 분야가 맞아요. "+scope : conditionalReason)
+    : b.facts.some(f=>f.status==="불충족") ? "공고에서 요구하는 조건이 내 설정과 맞지 않아요."
+    : category==="outside"
     ? "내 관심 분야와 겹치지 않아요. 내 조건 설정에서 분야를 추가할 수 있어요."
     : b.related && !c.inviteOnly && !c.accessNote && category==="check"
     ? "개발 분야를 특정하지 않은 공고예요. 내 조건 설정에서 ‘개발 일반’을 선택하면 추천 대상으로 검토해요."

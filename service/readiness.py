@@ -70,6 +70,61 @@ def restriction(lines):
     return None
 
 
+INDIVIDUAL = re.compile(
+    r"(?P<target>.+?)(?:\s*[,，]\s*|\s*\(\s*|\s+)개인(?:\s*참가)?"
+    r"(?:\s*(?:또는|혹은|/)\s*최대\s*(?P<size>[2-9]|[1-9]\d)\s*(?:인|명)\s*팀)?\s*\)?[.]?")
+ADULT_FLOOR = re.compile(
+    r"만\s*18\s*세\s*이상(?:의)?\s*(?:대학(?:\(원\))?생\s*[,·]\s*취업\s*준비생\s*등\s*)?누구나")
+
+
+def individual_route(card, lines, profile, checks):
+    """Use an explicit solo route only. A team size cap does not bind a solo applicant."""
+    from service.eligibility import STATUS
+    fields = card["fields"]
+    if (not card["official"] or fields["kind"] != "non_kdt" or fields.get("topic_suggestions")
+            or any(card.get(k) for k in ("verified", "manual", "poster", "question", "truncated",
+                                         "inviteOnly", "accessNote", "organizerStale"))
+            or criteria.REFER.search(fields["source"])):
+        return ""
+    targets = [m[1] for line in lines if (m := criteria.TARGET.match(line))]
+    if (len(targets) != 1 or len(targets[0]) > 180 or targets[0].count("(") != targets[0].count(")")
+            or not (match := INDIVIDUAL.fullmatch(targets[0]))):
+        return ""
+    rest = "\n".join([card["title"], *(l for l in lines if not criteria.TARGET.match(l))])
+    if (LIMIT.search(rest) or criteria.LIMIT.search(rest) or
+            re.search(r"대표자|수상|개인|대학생|청년|팀원|스타트업|중복|추천\s*필요|단체|컨소시엄|"
+                      r"등록자|미성년|수도권|사업자|전용|자에\s*한|(?:재직|미취업|구직)자|[0-9]\s*년생", rest)):
+        return ""
+    target = match["target"].strip()
+    floor = ADULT_FLOOR.fullmatch(target)
+    allowed = {"접수 마감 시각 미확인", "필수 자격 추가 확인 필요"}
+    if floor:
+        allowed.add("예외·제한 조건 확인 필요")
+    if set(card.get("flags", [])) - allowed:
+        return ""
+    if CITIZEN.fullmatch(target):
+        checks["citizen_only"] = STATUS[profile.get("citizen") or "unknown"]
+        reason = "대한민국 국민 요건을 충족해요."
+    elif floor:
+        # Only a positive adult answer implies this lower bound. No upper bound or other age.
+        answer = checks.pop("age_range", "미확인")
+        confirmed = profile.get("adult") == "yes" and answer != "불충족"
+        checks["만 18세 이상"] = "충족" if confirmed else answer
+        reason = "성인이라고 답해 만 18세 이상 요건을 충족해요." if confirmed else "만 18세 이상 요건을 확인했어요."
+    elif re.fullmatch(r"대학(?:\(원\))?생\s*[,·/]\s*일반인(?:\s*[,·/]\s*스타트업)?", target):
+        if profile.get("education") != "student":
+            return ""
+        checks["대학생 자격"] = "충족"
+        reason = "대학생으로 참가할 수 있어요."
+    elif criteria.OPEN.fullmatch(target):
+        reason = "누구나 참가할 수 있어요."
+    else:
+        return ""
+    limit = match["size"]
+    checks["개인 참가 가능"] = "충족"
+    return reason + " 개인 지원이 가능해요." + (f" 팀으로 참가하면 최대 {limit}명이에요." if limit else "")
+
+
 def audience(card, lines, profile, checks):
     """Recognize narrow, explicit audiences. An unexplained constraint keeps the hold."""
     fields = card["fields"]

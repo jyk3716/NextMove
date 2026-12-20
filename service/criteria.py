@@ -1,5 +1,6 @@
 """Evidence for unverified notices. Never decide approval or clear a policy hold."""
 import re
+from urllib.parse import urlsplit
 
 from service import conditions
 
@@ -188,6 +189,33 @@ def disclosure(card, quotes, lines, checks, value, source):
     if instructions and ((value and source == "원문") or (len(body) >= 250 and len(lines) >= 5)):
         return "기재 없음"
     return ""
+
+
+def campus_mismatch(card, lines, school):
+    """Require a named university, a matching student-only clause and institutional host."""
+    from service.scout import campus_site
+    if not campus_site(school) or not card["official"] or any(card.get(k) for k in (
+            "manual", "poster", "accessNote", "truncated", "organizerStale", "verified")):
+        return ""
+    if re.search(r"\b(?:or|also|not|except|other|external|partner|outside|invited|open|guests?|unless|"
+                 r"non|example|alumni|including|visitors?|worldwide|anyone|everyone)\b|"
+                 r"타\s*대학|외부|예외|무관|누구나", "\n".join(lines), re.I):
+        return ""
+    names = [m[1] for line in lines if (m := re.search(
+        r"(?:^|[·|:]\s*)([A-Z][a-z]+(?: [A-Z][a-z]+){0,3} University) only[.]?$", line))]
+    if len(names) != 1 or sum("university" in l.lower() for l in lines) != 1:
+        return ""
+    initials = "".join(word[0] for word in names[0].split())
+    try:
+        host = urlsplit(card.get("url") or "").hostname or ""
+    except ValueError:
+        return ""
+    if not ("." + host).endswith("." + initials.lower() + ".edu"):
+        return ""
+    rule = re.compile(rf"(?:who can (?:join|apply|participate)\??|eligibility)\s*[|:]\s*{initials} students only[.]?", re.I)
+    if sum(bool(rule.fullmatch(l)) for l in lines) != 1 or sum("student" in l.lower() for l in lines) != 1:
+        return ""
+    return names[0]
 
 
 def gap(card, quotes, lines):
