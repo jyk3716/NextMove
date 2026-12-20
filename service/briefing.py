@@ -14,7 +14,7 @@ def parse_period(body, section=""):
     """A missing clock stays missing. Never infer a year from the workstation."""
     if deadlines.FOREIGN.search(body) or len(body) > 200:
         raise ValueError
-    body = body.removeprefix("공고일").strip()
+    body = timing.full_years(body.removeprefix("공고일").strip())
     parts = deadlines.RANGE.split(body)
     if len(parts) > 2:
         raise ValueError
@@ -51,7 +51,7 @@ def deadline(card, lines, window=None):
             r"(?:UTC|GMT|P[SD]T|E[SD]T|JST)\s*기준|모든\s*시간.{0,10}(?:UTC|GMT|P[SD]T|E[SD]T|JST)",
             f["source"], re.I)
         for i, line in enumerate(lines):
-            m = PERIOD.match(line)
+            m = timing.JOINT.match(line) or PERIOD.match(line)
             if not m and re.search(r"서류\s*제출\s*안내", card["title"]):
                 m = re.fullmatch(r"\[?제출\s*(?:기한|기간|마감)\]?\s*[:：]?\s*(.*)", line)
             if not m:
@@ -63,7 +63,7 @@ def deadline(card, lines, window=None):
                 j += 1
                 body += " " + lines[j]
             quote = " ".join(lines[i:j+1])
-            if not re.match(r"(?:\d|[~∼～]|공고일)", body):
+            if not re.match(r"(?:\d|[~∼～]|공고일)", timing.full_years(body)):
                 continue
             if blocked or deadlines.FOREIGN.search(body):
                 return "", quote, "변경·시간대 확인"
@@ -94,13 +94,15 @@ def deadline(card, lines, window=None):
     line = entries[0] if entries else ""
     if line:
         try:
-            value = parse_period(line.partition(":")[2].strip(), card.get("listingMonth", ""))
-            return value, line, "목록 기준"
+            body = line.partition(":")[2].strip()
+            restored = "" if card.get("listingMonth") else timing.legacy_month(card, body)
+            value = parse_period(body, restored or card.get("listingMonth", ""))
+            return value, line, "목록 · 수집월 대조" if restored else "목록 기준"
         except ValueError:
             return "", line, "목록 · 원문 확인"
     if card["official"] and card.get("applicationProof"):
         quote = card["applicationProof"]
-        m = PERIOD.match(quote.lstrip("•※ -"))
+        m = timing.JOINT.match(quote) or PERIOD.match(quote.lstrip("•※ -"))
         if m and not blocked and not deadlines.BLOCK.search(quote):
             try:
                 return parse_period(m[1]), quote, "신청 페이지"
@@ -155,11 +157,11 @@ def activity(card, lines):
                  if s.startswith("일시:")), "")
 
 
-def conditional_match(profile, fields, statuses):
+def conditional_match(profile, fields, statuses, *, disclosed=False):
     """Board visibility only. A matched interest never resolves a missing qualification."""
     return bool(set(profile["goals"]).intersection(fields["topics"])
                 and not (fields["kind"] == "advanced_kdt" and profile["preferences"]["advanced_kdt"] == "exclude")
-                and "미확인" in statuses and "불충족" not in statuses)
+                and (disclosed or "미확인" in statuses) and "불충족" not in statuses)
 
 
 def can_suggest(card, now):
@@ -217,29 +219,36 @@ def describe(card, profile, now):
         add("제출", doc)
     if source == "상시 모집":
         add("확인", "현재 접수 가능 여부와 조기 종료 조건 확인")
-    elif not value or len(value) == 10 or source in ("목록 기준", "신청 페이지"):
+    elif not value or len(value) == 10 or source == "신청 페이지":
         add("확인", "주최 측 원문에서 접수 마감 시각 확인" if value else "참가 신청 기간과 마감 시각 확인")
-    gap = None
-    only_date = card.get("deadlineOnly") and card.get("flags") == ["접수 마감 시각 미확인"]
-    if not card.get("verified") and not only_date and ("other_unknown" in fields["rules"] or not quotes):
-        gap = criteria.gap(card, quotes, lines)
-        add("확인", gap[1])
-    if (card.get("question") and card.get("answer", "unknown") == "unknown"
-            and not (card.get("condition") == "adult_student" and profile.get("adult") == "yes")):
-        add("확인", card["question"])
-    if not docs:
-        add("확인", "포스터 원본에서 제출 서류와 신청 방법 확인" if card.get("poster") else "제출물과 신청 방법 확인")
     checks = {}
     if card["official"]:
         rules = [r for r in fields["rules"] if r in board.RULES and r not in ("no_training_restriction", "other_unknown")]
         checks = board.checks({"requirements": rules}, board.policy_profile(profile, rules))
         checks.update(eligibility.compare(profile, fields))
+    gap = None
+    disclosure = ""
+    only_date = card.get("deadlineOnly") and card.get("flags") == ["접수 마감 시각 미확인"]
+    if not card.get("verified") and not only_date and ("other_unknown" in fields["rules"] or not quotes):
+        disclosure = criteria.disclosure(card, quotes, lines, checks, value, source)
+        if disclosure == "제한 없음" and not quotes:
+            quotes = [next(l for l in lines if criteria.OPEN.fullmatch(l))]
+        if not disclosure:
+            gap = criteria.gap(card, quotes, lines)
+            add("확인", gap[1])
+    if (card.get("question") and card.get("answer", "unknown") == "unknown"
+            and not (card.get("condition") == "adult_student" and profile.get("adult") == "yes")):
+        add("확인", card["question"])
+    if not docs:
+        add("확인", "포스터 원본에서 제출 서류와 신청 방법 확인" if card.get("poster") else "제출물과 신청 방법 확인")
     facts = [{"label": eligibility.LABELS.get(k, board.LABELS.get(k, k)), "status": v}
              for k, v in checks.items()]
     if joint:
         facts.append(dict(label="참가 신청 · 두 곳 모두 등록", status="필수"))
     if gap and card["official"]:
         facts.append(dict(label=gap[0], status="미확인"))
+    if disclosure:
+        facts.append(dict(label="공고 본문의 자격 제한", status=disclosure))
     if card.get("until") and card.get("condition"):
         domestic = card["condition"] == "domestic_student"
         education = profile["education"]
@@ -265,7 +274,7 @@ def describe(card, profile, now):
         add("확인", "내 조건 설정에서 " + " · ".join(missing) + " 확인")
     conditional = (card.get("decision") == "DEFER" and fields["topics"] != ["other"] and not ended and bool(value)
                    and source == "원문" and can_suggest(card, now)
-                   and conditional_match(profile, fields, [f["status"] for f in facts]))
+                   and conditional_match(profile, fields, [f["status"] for f in facts], disclosed=bool(disclosure)))
     goal = ""
     if value:
         goal = (datetime.fromisoformat(value).date() - timedelta(days=1)).isoformat()
@@ -273,6 +282,7 @@ def describe(card, profile, now):
     done = card.get("prepDone", {})
     hint = timing.poster_hint(card) if not value and not ended else ""
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
+                disclosure=disclosure,
                 conditional=conditional, missing=missing, related=domains.related(fields["topics"], profile["goals"]),
                 activity=event, pastEvent=bool(past_event), posterHint=hint,
                 posterRange=timing.poster_range(card["title"], hint) if hint else "",

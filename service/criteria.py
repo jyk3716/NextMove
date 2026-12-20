@@ -10,13 +10,27 @@ TARGET = re.compile(
 BOUNDARY = re.compile(
     r"^(?:평가|시상|문의|주최|장소|지원 방법|참가 신청|모집 분야|일시|모집 기간|신청 기간|제출물|"
     r"심사 기준|접수 기간|본선|선택|유의사항|선발 방법|일정|다음글|이전글|프로그램 세부|총상금|첨부해|"
-    r"우대|가점|접수 방법|choose a track|how to apply|prizes|timeline|apply now)", re.I)
+    r"우대|가점|(?:접수|신청|모집|지원)\s*(?:방법|기간|마감|기한)|choose a track|how to apply|prizes|timeline|apply now)", re.I)
 NOT_TARGET = re.compile(r"^(?:상|수상|시상|\(|·|\d+\s*(?:만?원|팀))|(?:\d+층|라운지|강당|회의실|상금|시상금|최우수상|우대 사항)")
 SENTENCE = re.compile(
     r"(?:학생|재학생|직장인|개발자)(?:이?라면|이면)\s*누구나|초대받은\s*사용자만|"
     r"성인은\s*참여할 수|(?:참가|신청|지원|참여)(?:할 수 있|이? 가능)한 (?:사람|분)은|"
     r"\b(?:open to (?:all|students)|must be (?:a |an )?(?:student|resident))\b", re.I)
 TEAM = re.compile(r"팀 지원 시\s*[^()]{1,36}소속 학생이 최소 (?:한|\d+) 명 포함돼야 합니다\.?")
+OPEN = re.compile(
+    r"(?:(?:(?:참가|참여|지원|신청)\s*)?(?:자격|대상|조건|요건)\s*[:：]?\s*)?"
+    r"(?:누구나(?:\s*(?:참여|지원|신청|참가)\s*가능(?:합니다)?)?|"
+    r"(?:(?:참가|참여|지원|신청)\s*)?제한(?:이|사항)?\s*없(?:음|습니다)|"
+    r"open to (?:everyone|all))[.!]?", re.I)
+REFER = re.compile(r"첨부\s*(?:파일|문서|자료|참조|확인)|붙임|포스터|상세\s*(?:공고|안내)\s*(?:확인|참조)|"
+                   r"(?:자격|조건|대상).{0,20}(?:별도|참조|참고|확인|추후)|\[포스터 OCR")
+LIMIT = re.compile(
+    r"자격|요건|(?:참가|신청|지원|모집|참여)\s*(?:대상|조건)|제한|대상자|(?:^|\s)단[,， ]|"
+    r"제외|예외|한정|한함|불가|한해|한하|필수|보유자|해당자|초대|선발자|국적|거주|국내|소속|"
+    r"학생|재학|휴학|졸업|학년|학위|성인|연령|나이|\d+\s*세|직장인|미취업|경력|"
+    r"팀\s*(?:구성|대표|단위|참가|참여|지원)|\d+\s*인(?:\s*팀|\s*이[상하])|"
+    r"만\s*(?:참여|신청|참가|지원|가능)|누구나|"
+    r"\b(?:eligible|eligibility|only|must|required|invitation|students?|residents?|ages?|teams?|except)\b", re.I)
 
 
 def lines_of(source):
@@ -81,6 +95,34 @@ def supplement(fields, lines):
         fields["department"] = "unknown"
 
 
+def disclosure(card, quotes, lines, checks, value, source):
+    """Describe what an official text says. This is not a grant of eligibility."""
+    f = card["fields"]
+    if (not card["official"] or checks or f["kind"] != "non_kdt"
+            or any(card.get(k) for k in ("inviteOnly", "poster", "truncated", "question", "accessNote", "manual"))
+            or REFER.search(f["source"]) or "예외·제한 조건 확인 필요" in card.get("flags", [])):
+        return ""
+    public = [line for line in lines if OPEN.fullmatch(line)]
+    rest = []
+    for i, line in enumerate(lines):
+        heading = TARGET.fullmatch(line)
+        if heading and not heading[1] and i+1 < len(lines) and lines[i+1] in public:
+            continue
+        if line not in public:
+            rest.append(line)
+    if (any(not OPEN.fullmatch(q) for q in quotes)
+            or any(TARGET.match(line) or LIMIT.search(line) for line in [card["title"], *rest])):
+        return ""
+    if public:
+        return "제한 없음"
+    # A title, button or date by itself says nothing about eligibility.
+    body = "\n".join(lines)
+    instructions = re.search(r"(?:접수|신청|참가|지원)\s*방법|제출\s*(?:서류|물|자료)|준비물|진행\s*순서|심사\s*기준", body)
+    if instructions and ((value and source == "원문") or (len(body) >= 250 and len(lines) >= 5)):
+        return "기재 없음"
+    return ""
+
+
 def gap(card, quotes, lines):
     """A concrete check and its next action, separate from any deadline issue."""
     if card.get("inviteOnly"):
@@ -107,5 +149,11 @@ def gap(card, quotes, lines):
     if not quotes:
         if any((m := TARGET.fullmatch(l)) and not m[1] for l in lines):
             return "자격란에 제목만 표시", "신청 페이지에서 지원 대상과 예외 조건 확인"
-        return "자격 문구를 찾지 못함", "신청서나 첨부 안내에서 지원 대상과 제한 사항 확인"
+        if card.get("truncated"):
+            return "본문 일부만 수집", "원문 전체에서 지원 대상과 제한 사항 확인"
+        if REFER.search(card["fields"]["source"]):
+            return "별도 안내 참조", "첨부 자료나 별도 안내에서 참가 조건 확인"
+        if any(LIMIT.search(l) for l in lines):
+            return "참가 조건 대조", "본문의 대상·제한 사항을 신청 조건과 대조"
+        return "상세 모집 요강 부족", "상세 모집 요강에서 참가 조건 확인"
     return "지원 범위·예외", "인용된 지원 대상과 추가 제한 사항 대조"

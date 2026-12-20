@@ -258,7 +258,7 @@ def application_proofs(rows, fetch, pause):
             row["applicationProof"] = lines[0]
 
 
-def developer_events(markdown, today):
+def developer_events(markdown, today, *, include_past=False):
     """Only the monthly event section. A listed event never confirms eligibility."""
     year = None
     for section in re.split(r"(?m)^## ", markdown):
@@ -266,7 +266,7 @@ def developer_events(markdown, today):
         if not m:
             continue
         year, month = 2000 + int(m[1]), int(m[2])
-        if (year, month) < (today.year, today.month):
+        if not 1 <= month <= 12 or (not include_past and (year, month) < (today.year, today.month)):
             continue
         for chunk in re.split(r"(?m)^- __\[", section)[1:]:
             head, _, body = chunk.partition("\n")
@@ -282,13 +282,32 @@ def developer_events(markdown, today):
             if parts:
                 try:
                     mm, day = map(int, parts[-1])
-                    if mm == month and date(year, mm, day) < today:
+                    if not include_past and mm == month and date(year, mm, day) < today:
                         continue
                 except ValueError:
                     continue
             text = "\n".join(k + ": " + v.replace("\x60", "") for k, v in fields.items())
             yield dict(site="dev", title=title[:100], url=link[:1500], listingMonth=f"{year}-{month:02d}",
                        org=fields["주최"][:72], source=text[:1600], official=False)
+
+
+def previous_months(content, today, previous):
+    """Recover headers for already stored entries without adding past leads to the fetch queue."""
+    wanted = {c["url"]: c for c in previous if c["site"] == "dev" and not c.get("listingMonth")
+              and not c.get("manual") and not c.get("archived") and c.get("fields")}
+    if not wanted:
+        return {}
+    matches = {}
+    for row in developer_events(content, today, include_past=True):
+        card = wanted.get(row["url"])
+        if not card or row["title"] != card["title"]:
+            continue
+        listing = card.get("listing") if card["official"] else card["fields"]["source"]
+        if listing == row["source"] and "접수:" in listing:
+            months = matches.setdefault(row["url"], [])
+            if row["listingMonth"] not in months:
+                months.append(row["listingMonth"])
+    return matches
 
 
 _cooldowns = {}
@@ -418,6 +437,13 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
         if site == "dev":
             from service import linked
             records = list(developer_events(content, today))[:100]
+            repairs = previous_months(content, today, previous)
+            if repairs:
+                report["monthRepairs"] = repairs
+                for row in records:
+                    if len(repairs.get(row["url"], [])) > 1:
+                        row.pop("listingMonth", None)
+                        row["ambiguousMonth"] = True
             report.update(found=len(records), read=len(records))
             if records or previous:
                 records, stats = linked.enrich(records, previous, fetch, pause, issues=issues, extra=extra)

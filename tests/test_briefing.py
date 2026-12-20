@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from service import board, briefing, scout, sources
+from service import board, briefing, notice, scout, sources
 
 NOW = datetime(2026, 12, 20, 13, tzinfo=board.KST)
 SOURCE = """기회 탐색 비서 — 지원 자격: 마감이 임박해도 자동 추천하지 않음
@@ -41,6 +41,98 @@ def show(row, now=NOW):
 
 
 class Briefing(unittest.TestCase):
+    def test_joint_registration_in_old_new_and_pasted_notices(self):
+        period = "25년 12월 10일(수) 13:00 ~ 26년 1월 31일(토) 18:00"
+        for label in ("참가신청 및 팀빌딩 기간: ", "참가 신청 · 팀 빌딩 기간\n", "[참가 접수 및 팀 구성 기간] "):
+            text = label + period
+            end = "2026-01-31T18:00"
+            self.assertEqual(notice.application_deadline(text), (end, text))
+            self.assertEqual(notice.resolve(text + "\n제출 마감: 2026.03.01 15:00")["value"], end)
+            self.assertTrue(show(record(text))["ended"])
+            card = dict(notice.extract(record(text)), official=True, title="가상 대회", timeReview={"quote": text})
+            card["fields"]["deadline"] = ""
+            card["proof"] = ""
+            before = NOW.replace(month=1, day=31, hour=17, minute=59)
+            b = briefing.describe(card, board.starter("mine", NOW)["profile"], before)
+            self.assertEqual(b["deadline"], end)
+            self.assertFalse(b["ended"])
+            self.assertTrue(briefing.describe(card, board.starter("mine", NOW)["profile"],
+                                              before+timedelta(minutes=1))["ended"])
+
+    def test_team_building_alone_and_conflicts_do_not_hide_cards(self):
+        prefix = "참가 신청 및 팀 빌딩 기간: "
+        valid = prefix + "25년 12월 10일(수) 13:00 ~ 26년 1월 31일(토) 18:00"
+        for text in (valid.replace("참가 신청 및 ", ""), "예시 " + valid, "이전글\n" + valid,
+                     valid.replace("(토)", "(일)"), valid.replace("(수)", "(월)"),
+                     valid.replace("26년", "24년"), valid + " UTC", valid + "\n마감 연장 예정",
+                     valid + "\n참가 접수: 2027.01.07 18:00"):
+            b = show(record(text))
+            self.assertFalse(b["ended"] or b["deadline"], text)
+            self.assertFalse(notice.resolve(text)["value"], text)
+        day = show(record(valid.removesuffix(" 18:00")))
+        self.assertEqual(day["deadline"], "2026-01-31")
+        self.assertTrue(day["ended"])
+
+    def test_directory_without_heading_reconciles_both_weekdays_on_read(self):
+        text = "접수: 12. 05(토) 09:30 ~ 12. 19(토) 09:30"
+        row = record(text, site="dev", official=False)
+        close = NOW.replace(day=19, hour=9, minute=30)
+        self.assertFalse(show(row, close-timedelta(minutes=1))["ended"])
+        b = show(row, close)
+        self.assertEqual((b["deadline"], b["source"]), ("2026-12-19T09:30", "목록 · 수집월 대조"))
+        self.assertTrue(b["ended"])
+        self.assertFalse(any("마감 시각" in x["label"] for x in b["tasks"]))
+        for uncertain in (text.replace("(토)", "(월)", 1), text.replace("(토)", ""), text+"\n"+text):
+            self.assertFalse(show(dict(row, source=uncertain))["deadline"])
+        self.assertFalse(show(row, NOW.replace(year=2027, month=1))["deadline"])
+
+    def test_refresh_recovers_past_heading_without_adding_leads(self):
+        markdown = """## `26년 12월`
+- __[가상 대회](https://example.org/a)__
+  - 주최: 테스트
+  - 접수: 12. 05 ~ 12. 19 09:30
+"""
+        row = next(sources.developer_events(markdown, NOW.date().replace(day=10)))
+        row.pop("listingMonth")
+        state = board.starter("mine", NOW)
+        state.update(radar=scout.initial(), now=NOW.isoformat())
+        scout.ingest(state, [row], [], NOW)
+        old = next(iter(state["radar"]["cards"].values()))
+        old["saved"] = True
+        self.assertFalse(sources.previous_months(markdown.replace("09:30", "09:31"), NOW.date(), [old]))
+        later = NOW.replace(year=2028, month=1)
+        for page, expected in ((markdown + markdown.replace("26년", "27년"), False), (markdown, True)):
+            rows, report = sources.collect_site("dev", later.date(), [old],
+                fetch=lambda url: "" if url.endswith("robots.txt") else page)
+            self.assertEqual(rows, [])
+            scout.ingest(state, rows, [report], later)
+            self.assertEqual(briefing.describe(old, state["profile"], later)["ended"], expected)
+            self.assertTrue(old["saved"])
+            self.assertEqual(state["radar"]["alerts"], 0)
+            self.assertNotIn("monthRepairs", report)
+        self.assertEqual(old["listingMonth"], "2026-12")
+
+    def test_eligibility_disclosure_neither_guesses_nor_auto_approves(self):
+        full = "\n신청 마감: 2026.12.22 20:00\n신청 방법: 홈페이지에서 신청\n제출물: 기획서"
+        for phrase in ("", "누구나 참여 가능", "참가 자격: 제한 없음", "참가 대상: 누구나", "참가 자격\n누구나"):
+            state = board.starter("mine", NOW)
+            state.update(radar=scout.initial(), now=NOW.isoformat())
+            scout.ingest(state, [record(phrase + full)], [], NOW)
+            briefing.present(state)
+            b = next(iter(state["radar"]["cards"].values()))["brief"]
+            self.assertEqual(b["disclosure"], "제한 없음" if phrase else "기재 없음", phrase)
+            self.assertTrue(b["conditional"])
+            self.assertNotIn("미확인", [v["status"] for v in b["facts"]])
+            self.assertFalse(any("자격" in t["label"] or "제한" in t["label"] for t in b["tasks"]))
+            self.assertFalse(state["items"] or state["radar"]["alerts"])
+        for phrase in ("대학생 누구나", "누구나 참여 가능\n단, 기존 참가자 제외", "초대받은 사용자만",
+                       "지원 자격\n평가 방법", "만 18세 이상", "첨부파일 참고", "팀 대표 요건 별도 확인",
+                       "only for residents", "신청은 재학생만 가능"):
+            self.assertFalse(show(record(phrase+full))["disclosure"], phrase)
+        for change in (dict(official=False), dict(truncated=True), dict(poster="image", ocr="참가 대상: 누구나")):
+            self.assertFalse(show(record(full, **change))["disclosure"])
+        self.assertFalse(show(record("신청 마감: 2026.12.22 20:00"))["disclosure"])
+
     def test_narrative_english_and_false_targets(self):
         for quote in ("영상 제작에 관심 있는 학생이라면 누구나!", "초대받은 사용자만 참여할 수 있습니다."):
             self.assertEqual(show(record(quote))["quotes"], [quote])

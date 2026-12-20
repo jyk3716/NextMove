@@ -1,6 +1,45 @@
-"""Board-only time evidence. Never convert an event or a poster into an application deadline."""
+"""Registration labels and board time evidence. Keep event and poster dates separate."""
+from datetime import datetime
 import re
 from service import deadlines
+
+
+JOINT = re.compile(deadlines.BULLET + r"(?:\[\s*)?(?:참가\s*)?(?:신청|접수|등록)\s*"
+                   r"(?:및|과|와|[·ㆍ&/+,])\s*팀\s*(?:빌딩|구성)\s*(?:기간|기한|마감(?:일시|일)?)"
+                   r"(?:\s*\])?\s*[:：]?\s*(.*)$")
+
+
+def full_years(body):
+    """Only expand explicit Korean years, never a bare month/day pair."""
+    return re.sub(r"(?<!\d)['’]?(\d{2})(?=\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일)", r"20\1", body)
+
+
+def legacy_month(card, body):
+    """Older directory entries were collected in or before their end month.
+
+    For a listing-only card accept the collection month only when both original
+    weekdays and the full date range agree. A detail refresh can change checked.
+    """
+    if (card.get("site") != "dev" or card.get("official") or card.get("manual")
+            or card.get("links") or not card.get("checked") or card.get("ambiguousMonth")):
+        return ""
+    parts = deadlines.RANGE.split(body)
+    if len(parts) != 2:
+        return ""
+    start, end = map(deadlines.POINT.fullmatch, parts)
+    if not all(m and m["weekday"] and not m["year"] for m in (start, end)):
+        return ""
+    try:
+        checked = datetime.fromisoformat(card["checked"])
+        if checked.month != int(end["month"]):
+            return ""
+        first = deadlines.point(parts[0], checked.year - (int(start["month"]) > checked.month), start=True)
+        last = deadlines.point(parts[1], checked.year, start=True)
+        if first <= last:
+            return checked.strftime("%Y-%m")
+    except ValueError:
+        pass
+    return ""
 
 
 EVENT = re.compile(r"^(?:시행|행사|대회|교육|활동)?\s*(?:일시|일자|날짜|개최일)\s*[:：]?\s*(.*)")

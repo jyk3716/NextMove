@@ -2,7 +2,7 @@
 
 import re
 
-from service import citations, conditions, criteria, deadlines, evidence_search, intake
+from service import citations, conditions, criteria, deadlines, evidence_search, intake, timing
 from service.evaluation import signature
 
 REGION = re.compile(r"전국\s*(?:대학(?:교)?|전문대)(?:\s*[·ㆍ,/]\s*(?:전문대|대학교?))+")
@@ -69,11 +69,13 @@ def search(source):
 
 def application_deadline(text):
     """Prefer explicitly labelled registration periods over later submission milestones."""
-    lines = [x.strip() for x in text.splitlines() if x.strip()]
+    lines = [x.strip() for x in text.partition("[포스터 OCR")[0].splitlines() if x.strip()]
     candidates = {}
     invalid = False
     for i, line in enumerate(lines):
-        m = LABEL.match(line)
+        if re.match(r"^(?:이전글|다음글)", line):
+            break
+        m = timing.JOINT.match(line) or LABEL.match(line)
         if not m:
             continue
         body = m[1]
@@ -83,7 +85,7 @@ def application_deadline(text):
         if not body and i + 1 < len(lines):
             j += 1
             body = lines[j]
-        if not re.match(r"^(?:20\d\d|[~∼]|공고일|\d{1,2}[./월])", body):
+        if not re.match(r"^(?:20\d\d|[~∼～]|공고일|\d{1,2}[./월])", timing.full_years(body)):
             continue
         if j + 1 < len(lines) and (re.match(r"^[~∼～]", lines[j+1]) or body.endswith(("~", "∼", "～"))):
             j += 1
@@ -92,7 +94,7 @@ def application_deadline(text):
             invalid = True
             continue
         try:
-            value = deadlines.parse_line(body).strftime("%Y-%m-%dT%H:%M")
+            value = deadlines.parse_line(timing.full_years(body)).strftime("%Y-%m-%dT%H:%M")
         except ValueError:
             invalid = True
         else:
@@ -114,7 +116,7 @@ def resolve(text):
         result.update(value=value, quote=quote, method="source", reason="unique",
                       message="참가 접수 마감을 확인했어요.",
                       warning="조기 마감 가능성을 확인하세요." if deadlines.CAUTION.search(text) else "")
-    elif any(LABEL.match(line) and re.search(r"마감|기간|기한|참가\s*접수", line)
+    elif any(timing.JOINT.match(line) or (LABEL.match(line) and re.search(r"마감|기간|기한|참가\s*접수", line))
              for line in text.splitlines()) and result["value"]:
         result.update(value="", quote="", method="manual", reason="ambiguous",
                       message="접수 마감을 직접 확인하세요.")

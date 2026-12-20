@@ -69,6 +69,17 @@ const detail = ctx.watchDetail({...cards.selected,activity:[],eligibility:[],rev
   changes:["접수 마감 2026-12-21T20:00 → 2026-12-22T20:00"]});
 assert.ok(detail.includes("접수 마감 2026-12-21 20:00 → 2026-12-22 20:00"));
 
+state.profile.goals = ["frontend"];
+ctx.topics = {frontend:"프론트엔드"};
+const notice = {official:true,fields:{topics:["frontend"]},flags:["접수 마감 시각 미확인","지원 자격 근거 부족"],
+  reason:"접수 마감 시각 미확인 · 지원 자격 근거 부족",brief:{quotes:[],facts:[],conditional:true,
+    deadline:active,source:"원문",disclosure:"기재 없음"}};
+assert.match(ctx.foundEvidence(notice),/별도 자격 제한이 적혀 있지 않아요/);
+notice.brief.conditional = false;
+assert.doesNotMatch(ctx.foundEvidence(notice),/미확인|근거 부족|누구나/);
+notice.brief.disclosure = "제한 없음";
+assert.match(ctx.foundEvidence(notice),/누구나/);
+
 // A change is an event on the card, not a separate destination.
 const previous = {proof:"2026-12-21 20:00",activity:[],eligibility:[]};
 for (const [item, destination] of [

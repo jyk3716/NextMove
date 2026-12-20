@@ -181,23 +181,29 @@ function foundChecklist(c) {
 function foundEvidence(c) {
   const b = c.brief;
   const good = c.fields.topics.filter(t=>state.profile.goals.includes(t)).map(t=>topics[t]);
-  const row = (label,value,ok) => '<div class="condition">'+ic(ok?"circle-check":"circle-help",16)+
-    e(label)+'<b class="'+(ok?"ok":"no")+'">'+e(value)+'</b></div>';
+  const row = (label,value,ok,neutral=false) => '<div class="condition">'+ic(neutral?"file-text":ok?"circle-check":"circle-help",16)+
+    e(label)+'<b class="'+(neutral?"":ok?"ok":"no")+'">'+e(value)+'</b></div>';
   const category = group({...c.fields,watch:c,discovered:true});
-  const reason = b.conditional ? conditionalReason : category==="outside"
+  const scope = b.disclosure==="제한 없음" ? "주최 측이 누구나 참여할 수 있다고 명시했어요." :
+    "확인한 공고 본문에 별도 자격 제한이 적혀 있지 않아요.";
+  const pending = (c.flags || []).filter(x=>!(b.deadline?.length===16 && x==="접수 마감 시각 미확인") &&
+    !(b.disclosure && /^(지원 자격|필수 자격|자격 해석|공식 페이지의 자격)/.test(x)));
+  const reason = b.conditional ? (b.disclosure ? "관심 분야가 맞아요. "+scope : conditionalReason) : category==="outside"
     ? "내 관심 분야와 겹치지 않아요. 내 조건 설정에서 분야를 추가할 수 있어요."
     : b.related && !c.inviteOnly && !c.accessNote && category==="check"
     ? "개발 분야를 특정하지 않은 공고예요. 내 조건 설정에서 ‘개발 일반’을 선택하면 추천 대상으로 검토해요."
     : c.fields.topics.includes("other") && category==="check" && !c.inviteOnly && !c.accessNote
     ? (c.official ? "공고에서 구체적인 기술 분야를 찾지 못했어요." : "목록의 제목과 분류만으로는 분야를 알기 어려워요.")
+    : c.flags?.length && c.reason===c.flags.join(" · ") && pending.length!==c.flags.length
+    ? [b.disclosure ? scope : "", ...pending].filter(Boolean).join(" · ") || "아래 접수 정보와 참가 조건을 확인하세요."
     : c.reason==="필수 자격 추가 확인 필요"
     ? (b.quotes.length ? "원문에 있는 조건 중 내 정보만으로 확인할 수 없는 항목이 있어요." :
        "지원 자격을 확정할 문구가 부족해 추천을 보류했어요. 아래 등록·제출 요건을 먼저 확인하세요.") : c.reason;
   return '<div class="why"><h3>'+ic("sparkles",18)+'판단 근거</h3><p>'+e(reason)+'</p>'+
     '<div class="evidence">'+
-    b.facts.map(f=>row(f.label,f.status,f.status==="충족")).join("")+
+    b.facts.map(f=>row(f.label,f.status,["충족","제한 없음"].includes(f.status),f.status==="기재 없음")).join("")+
     b.quotes.map(q=>'<p class="source-quote">'+e(q)+'</p>').join("")+
-    row("접수 정보",deadlineSource(b),Boolean(b.deadline && b.source==="원문"))+
+    row("접수 정보",deadlineSource(b),Boolean(b.deadline && b.source==="원문"),Boolean(b.deadline && b.source.startsWith("목록")))+
     row(good.length?"관심 분야 일치":"관심 분야",good.join(" · ")||(b.related?"개발 일반 연관":c.fields.topics.includes("other")?"분야 확인 후 비교":"겹치는 주제 없음"),good.length)+
     '</div>'+(b.missing?.length ? '<p>내 조건에서 '+e(b.missing.join(" · "))+' 정보를 확인해 주세요.</p>' : "")+
     (b.missing?.length || b.related ?
@@ -210,7 +216,7 @@ function deadlineSource(b) {
 function foundDetail(a) {
   const c = a.watch;
   const b = c.brief;
-  const review = c.timeReview ? '<p class="source-quote">'+(c.timeReview.quote ?
+  const review = b.deadline?.length===16 && b.source==="원문" ? "" : c.timeReview ? '<p class="source-quote">'+(c.timeReview.quote ?
     'AI가 찾은 접수 근거 · 원문 확인 필요<br>'+e(c.timeReview.quote) : "AI가 접수 마감 근거를 확정하지 못했어요.")+'</p>' :
     b.reviewTime && space==="mine" ? btn("watchTime","AI로 마감 근거 찾기","sparkles","soft small",'data-key="'+e(c.key)+'"') : "";
   const date = a.deadline ? shortDate(a.deadline,a.deadline.length>10) +

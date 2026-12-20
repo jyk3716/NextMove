@@ -308,6 +308,19 @@ def ingest(s, records, reports, now):
     radar = s["radar"]
     radar.update(alerts=0, inScan=True)
     seen = set()
+    for report in reports:
+        if report.get("site") != "dev":
+            continue
+        for url, months in report.pop("monthRepairs", {}).items():
+            old = radar["cards"].get(identity(url))
+            if (not old or old["site"] != "dev" or old["url"] != url
+                    or old.get("listingMonth") or old.get("manual")):
+                continue
+            if len(months) == 1:
+                old["listingMonth"] = months[0]
+                old.pop("ambiguousMonth", None)
+            else:
+                old["ambiguousMonth"] = True
     unavailable = {issue.get("host"): issue for report in reports for issue in report.get("issues", [])
                    if issue.get("redirect") or issue.get("code") == 429}
     for row in sorted(records, key=lambda x: not x["official"]):
@@ -318,7 +331,7 @@ def ingest(s, records, reports, now):
         seen.add(key)
         try:
             extracted = notice.extract(row)
-            for name in ("truncated", "applicationProof", "applicationUrl"):
+            for name in ("truncated", "applicationProof", "applicationUrl", "ambiguousMonth"):
                 if row.get(name):
                     extracted[name] = row[name]
             if row.get("links"):
