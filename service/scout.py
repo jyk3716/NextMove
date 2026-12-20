@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from service import agent, board, briefing, context_review, domains, linked, notice, public_examples, sources, topic_agent, visual_review
+from service import agent, board, briefing, context_review, domains, linked, notice, public_examples, sources, time_agent, topic_agent, visual_review
 from service.url_input import same_url
 from nextmove import policy
 
@@ -318,6 +318,9 @@ def ingest(s, records, reports, now):
         seen.add(key)
         try:
             extracted = notice.extract(row)
+            for name in ("truncated", "applicationProof", "applicationUrl"):
+                if row.get(name):
+                    extracted[name] = row[name]
             if row.get("links"):
                 extracted = linked.inspect(row, extracted)
             if not row["official"] and row["site"] == "dev":
@@ -355,6 +358,8 @@ def ingest(s, records, reports, now):
         card = dict(retained, **extracted, key=key, site=row["site"], official=row["official"],
                     title=row["title"], url=row["url"], checked=now.isoformat())
         changed = bool(old and old["version"] != card["version"])
+        if old and old.get("timeReview") and old["timeReview"]["source"] == time_agent.source_id(card):
+            card["timeReview"] = old["timeReview"]
         if old and old.get("topicReview") and old["topicReview"]["source"] == topic_agent.source_id(card):
             topic_agent.apply(card, old["topicReview"])
         elif old and old.get("topicReview"):
@@ -401,6 +406,15 @@ class WatchBoard(board.Board):
         self.wake = threading.Event()
 
     def action(self, space, op="state", data=None, rev=None, now=None):
+        if op == "time_review":
+            board.ensure(space == "mine", "내 공고에서 사용할 수 있어요.")
+            state = self.action(space, now=now)
+            if state["rev"] != rev:
+                raise board.Conflict("공고가 변경됐어요. 다시 확인하세요.")
+            card = self.time_candidate(state, data["key"], now or board.clock())
+            quote = time_agent.review(card)
+            return self.action(space, "time_result", dict(key=card["key"], source=time_agent.source_id(card),
+                                                         quote=quote), rev, now)
         if op == "topic_review":
             board.ensure(space == "mine", "내 공고에서 사용할 수 있어요.")
             state = self.action(space, now=now)
@@ -424,7 +438,7 @@ class WatchBoard(board.Board):
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
-                        "vision_result", "accept_plan", "clear_plan", "watch_check", "topic_result", "set_topic")
+                        "vision_result", "accept_plan", "clear_plan", "watch_check", "topic_result", "set_topic", "time_result")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
@@ -438,6 +452,12 @@ class WatchBoard(board.Board):
         modified = custom or op != "state" or (changed_sources and existing)
         if op == "reset":
             s.pop("radar")
+        elif op == "time_result":
+            card = self.time_candidate(s, data["key"], now)
+            board.ensure(space == "mine" and data["source"] == time_agent.source_id(card)
+                         and (data["quote"] == "" or data["quote"] in time_agent.evidence(card)),
+                         "공고가 바뀌어 마감 검토를 반영하지 않았어요.")
+            card["timeReview"] = dict(source=data["source"], quote=data["quote"])
         elif op == "set_topic":
             card = cards.get(data["key"])
             topic = data.get("topic")
@@ -624,6 +644,16 @@ class WatchBoard(board.Board):
         if op == "settings" or (changed_sources and radar["enabled"]):
             self.wake.set()
         return dict(**s, space=space, now=now.isoformat(), focus=base["focus"])
+
+    @staticmethod
+    def time_candidate(state, key, now):
+        radar = state["radar"]
+        card = radar["cards"].get(key)
+        board.ensure(card and card["site"] in radar["sites"]
+                     and not domains.administrative(card["title"], card["fields"]["source"])
+                     and time_agent.possible(card, briefing.describe(card, state["profile"], now)),
+                     "마감일을 검토할 근거가 없거나 이미 검토한 공고예요.")
+        return card
 
     def review_topic(self, state, key, now=None):
         radar = state["radar"]

@@ -210,8 +210,52 @@ def detail(site, link, title, html):
     if site == "af" and "참가 접수" not in text and "참가 자격" not in text:
         if not ("접수 마감" in lines and "조기 마감되었습니다" in text):
             raise ValueError("대회 정보 없음")
-    return dict(site=site, url=link, title=title[:100], org=SITES[site][0],
-                source=text[:20000], truncated=len(text) > 20000, official=True)
+    row = dict(site=site, url=link, title=title[:100], org=SITES[site][0],
+               source=text[:20000], truncated=len(text) > 20000, official=True)
+    if site in ("daegu", "khu", "dku", "koreatech"):
+        forms = {url for url, label in page.links
+                 if re.search("신청|접수|등록|구글폼", label) and FORM.fullmatch(url)}
+        if len(forms) == 1:
+            row["applicationUrl"] = forms.pop()
+    return row
+
+
+FORM = re.compile(r"https://docs\.google\.com/forms/d/e/[A-Za-z0-9_-]{28,100}/viewform")
+
+
+def application_proofs(rows, fetch, pause):
+    """Read only public application instructions, never answers, sign-in or submission URLs."""
+    candidates = [r for r in rows if FORM.fullmatch(r.get("applicationUrl", "")) and
+                  not re.search(r"(?:접수|신청|사전등록|모집)\s*(?:기간|마감|기한)?\s*[:：(]?\s*[~∼～\d]", r["source"])]
+    if not candidates:
+        return
+    robots = RobotFileParser()
+    try:
+        robots.parse(fetch("https://docs.google.com/robots.txt").splitlines())
+    except (OSError, ValueError, http.client.HTTPException):
+        return
+    delay = max(1, robots.crawl_delay(BOT) or 0)
+    if delay > 15:
+        return
+    for row in candidates[:3]:
+        url = row["applicationUrl"]
+        if not robots.can_fetch(BOT, url):
+            continue
+        try:
+            pause(delay)
+            page = Page(fetch(url))
+        except (OSError, ValueError, http.client.HTTPException):
+            continue
+        title = re.sub(r"^\s*\[[^\]]+\]\s*|\s*개최\s*$", "", row["title"])
+        compact = lambda v: re.sub(r"[\W_]", "", v.casefold())
+        header = page.headings.get("title", "") + "\n" + page.text[:600]
+        if len(compact(title)) < 6 or compact(title) not in compact(header):
+            continue
+        lines = [l for l in page.lines[:25] if len(l) < 160 and
+                 re.match(r"^[•※\s-]*(?:참가\s*)?(?:신청|접수|모집|지원)\s*(?:기간|마감|기한)", l)
+                 and re.search(r"\d+[월./-]\s*\d+", l) and not re.search(r"@|https?://|연락처|전화번호", l)]
+        if len(lines) == 1:
+            row["applicationProof"] = lines[0]
 
 
 def developer_events(markdown, today):
@@ -405,7 +449,7 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
                 pause(delay)
                 try:
                     html = fetch(link)
-                    images = public_media.Posters(link, html).urls if extra and site in ("dku", "khu") else []
+                    images = public_media.Posters(link, html).urls if extra and site in ("dku", "khu", "daegu") else []
                     try:
                         row = detail(site, link, indexed[link], html)
                     except ValueError as exc:
@@ -413,7 +457,8 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
                             raise
                         row = dict(site=site, title=indexed[link][:100], url=link, source="",
                                    official=False, org=label)
-                    if images and len(row["source"]) < 400:
+                    if images and (len(row["source"]) < 400 or not re.search(
+                            r"(?:접수|모집|신청|지원)\s*(?:기한|마감|기간)", row["source"])):
                         image = images[0]
                         try:
                             if not robots.can_fetch(BOT, image):
@@ -461,4 +506,6 @@ def collect(sites, now, previous, *, fetch=download, pause=sleep, extra=None, ba
         extra = public_media.extra
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda key: collect_site(key, now.date(), previous, fetch, pause, extra=extra, balance=balance), sites))
-    return [x for rows, _ in results for x in rows], [info for _, info in results]
+    rows = [x for batch, _ in results for x in batch]
+    application_proofs(rows, fetch, pause)
+    return rows, [info for _, info in results]

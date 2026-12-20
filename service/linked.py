@@ -8,7 +8,7 @@ from time import monotonic, sleep
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
-from service import deadlines, sources
+from service import deadlines, domains, sources
 from service.evaluation import signature
 
 # Only these paths are eligible. A directory row cannot choose a redirect or a query.
@@ -580,6 +580,7 @@ def inspect(row, original):
         original["version"] = signature([original["version"], closed, row["links"]])
         return original
     terms = result.pop("terms")
+    domains.activity_topics(terms["topics"], row["title"] + "\n" + text)
     fields = dict(title=row["title"], org=row["org"], source=text, url=row["url"],
                   kind="non_kdt", rules=["no_training_restriction"], topic_suggestions=[], notices=[], **terms)
     original.update(result, fields=fields, flags=[], verified=True,

@@ -37,7 +37,7 @@ function group(a) {
     return "excluded";
   if (c?.inviteOnly || c?.review || c?.paused || c?.accessNote ||
       c?.startsAt > state.now.slice(0,16) || c?.opens > state.now.slice(0,10)) return "check";
-  if (a.topics?.includes("other")) return "check";
+  if (a.topics?.includes("other") || a.related || (a.discovered && c?.brief?.related)) return "check";
   if (a.topics?.length && p?.goals && !a.topics.some(t=>p.goals.includes(t))) return "outside";
   return "check";
 }
@@ -183,9 +183,11 @@ function foundEvidence(c) {
   const good = c.fields.topics.filter(t=>state.profile.goals.includes(t)).map(t=>topics[t]);
   const row = (label,value,ok) => '<div class="condition">'+ic(ok?"circle-check":"circle-help",16)+
     e(label)+'<b class="'+(ok?"ok":"no")+'">'+e(value)+'</b></div>';
-  const category = group({...c.fields,watch:c});
+  const category = group({...c.fields,watch:c,discovered:true});
   const reason = b.conditional ? conditionalReason : category==="outside"
     ? "내 관심 분야와 겹치지 않아요. 내 조건 설정에서 분야를 추가할 수 있어요."
+    : b.related && !c.inviteOnly && !c.accessNote && category==="check"
+    ? "개발 분야를 특정하지 않은 공고예요. 내 조건 설정에서 ‘개발 일반’을 선택하면 추천 대상으로 검토해요."
     : c.fields.topics.includes("other") && category==="check" && !c.inviteOnly && !c.accessNote
     ? (c.official ? "공고에서 구체적인 기술 분야를 찾지 못했어요." : "목록의 제목과 분류만으로는 분야를 알기 어려워요.")
     : c.reason==="필수 자격 추가 확인 필요"
@@ -196,23 +198,33 @@ function foundEvidence(c) {
     b.facts.map(f=>row(f.label,f.status,f.status==="충족")).join("")+
     b.quotes.map(q=>'<p class="source-quote">'+e(q)+'</p>').join("")+
     row("접수 정보",deadlineSource(b),Boolean(b.deadline && b.source==="원문"))+
-    row(good.length?"관심 분야 일치":"관심 분야",good.join(" · ")||(c.fields.topics.includes("other")?"분야 확인 후 비교":"겹치는 주제 없음"),good.length)+
-    '</div>'+(b.missing?.length ? '<p>내 조건에서 '+e(b.missing.join(" · "))+' 정보를 확인해 주세요.</p>'+
+    row(good.length?"관심 분야 일치":"관심 분야",good.join(" · ")||(b.related?"개발 일반 연관":c.fields.topics.includes("other")?"분야 확인 후 비교":"겹치는 주제 없음"),good.length)+
+    '</div>'+(b.missing?.length ? '<p>내 조건에서 '+e(b.missing.join(" · "))+' 정보를 확인해 주세요.</p>' : "")+
+    (b.missing?.length || b.related ?
       btn("profile","내 조건 설정","sliders-horizontal","outline small") : "")+'</div>';
 }
 function deadlineSource(b) {
-  if (!b.deadline) return b.source;
+  if (!b.deadline || b.source==="항목별 시각 확인") return b.source;
   return b.source+(b.deadline.length===10?" · 시각 미확인":" · 날짜와 시각");
 }
 function foundDetail(a) {
   const c = a.watch;
+  const b = c.brief;
+  const review = c.timeReview ? '<p class="source-quote">'+(c.timeReview.quote ?
+    'AI가 찾은 접수 근거 · 원문 확인 필요<br>'+e(c.timeReview.quote) : "AI가 접수 마감 근거를 확정하지 못했어요.")+'</p>' :
+    b.reviewTime && space==="mine" ? btn("watchTime","AI로 마감 근거 찾기","sparkles","soft small",'data-key="'+e(c.key)+'"') : "";
   const date = a.deadline ? shortDate(a.deadline,a.deadline.length>10) +
-    (a.deadline.length===10 ? " · 시각 미확인" : "") : "원문 확인 필요";
+    (a.deadline.length===10 ? (b.source==="항목별 시각 확인"?" · 항목별 시각 확인":" · 시각 미확인") : "") :
+    b.pastEvent ? "행사 종료" : b.source==="행사일만 확인" ? "마감 미확인" : b.source;
   return btn("back","목록으로","arrow-left","back")+
     '<div class="panel">'+hero(a)+'<div class="inside"><div class="dates"><div>'+
-    ic("calendar-days",17)+'<span>'+(c.brief.source==="서류 제출"?"제출 마감":"접수 마감")+'</span><b>'+e(date)+'</b><strong>'+(a.deadline?dd(a):"")+'</strong></div></div>'+
-    (!a.deadline && c.brief.proof?'<p class="source-quote">'+e(c.brief.proof)+'</p>':"")+
+    ic("calendar-days",17)+'<span>'+(b.source==="서류 제출"?"제출 마감":!a.deadline?"접수":"접수 마감")+'</span><b>'+e(date)+'</b><strong>'+(a.deadline?dd(a):"")+'</strong></div></div>'+
+    ((!a.deadline || b.source==="신청 페이지" || b.source==="항목별 시각 확인") && b.proof?'<p class="source-quote">'+e(b.proof)+'</p>':"")+
+    (b.posterHint?'<p class="source-quote">포스터 날짜 후보 · 원본 대조 필요<br>'+
+      (b.posterRange?e(b.posterRange)+' (제목 연도 기준)<br>':"")+e(b.posterHint)+'</p>':"")+
+    (c.applicationUrl?.startsWith("https://docs.google.com/forms/")?'<p><a target="_blank" rel="noopener noreferrer" href="'+e(c.applicationUrl)+'">신청 페이지 열기 ↗</a></p>':"")+
     (!a.deadline && c.brief.activity?'<p class="source-quote">행사·활동 일정　'+e(c.brief.activity)+'</p>':"")+
+    review+
     foundEvidence(c)+foundChecklist(c)+watchDetail(c)+
     '</div><div class="bottom">'+star(a)+'<span class="spacer"></span>'+
     (!c.brief.ended ? btn("watchEdit","정보 보완","pencil","outline small",'data-key="'+e(c.key)+'"') : "")+
@@ -304,6 +316,15 @@ async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
   if (act==="watchOptions") return watchOptions();
   if (act==="watchHistory") return watchHistory();
+  if (act==="watchTime") {
+    const label = b.innerHTML;
+    b.disabled=true; b.textContent="접수 근거 확인 중…";
+    try {
+      await change("time_review",{key});
+      if (space==="mine") focusOpportunity("",key,tab);
+    } finally { b.disabled=false; b.innerHTML=label; }
+    return;
+  }
   if (act==="watchSetTopic") {
     const topic = b.closest("details").querySelector("select").value;
     await change("set_topic",{key,topic});

@@ -971,6 +971,23 @@ fieldset {
 legend {
   margin-bottom: 8px;
 }
+.development-goals {
+  background: #f8f9fd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.development-goals > label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.development-goals small { margin-left: auto; color: var(--soft); }
+.development-goals .chips { margin-bottom: 0; }
+#allDevelopment { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .chips {
   display: flex;
   gap: 7px;

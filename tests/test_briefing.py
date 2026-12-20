@@ -157,7 +157,7 @@ class Briefing(unittest.TestCase):
         self.assertFalse(show(dict(row, source=row["source"]+"\n모든 시간은 PST 기준"))["deadline"])
 
     def test_no_guessing(self):
-        for source in ("행사 일시: 2026년 11월 14일 (토) 09:00 ~ 21:30", "접수 기간: ~12.20(일)",
+        for source in ("행사 일시: 2026년 12월 24일 (목) 09:00 ~ 21:30", "접수 기간: ~12.20(일)",
                        "신청기간: 2026.02.30", "신청 마감: 2026.12.18(일)",
                        "접수기간: 2026.12.10 PST", "공지기간2020-10-08 ~ 2026-01-01",
                        "신청 기한: 2026.12.01\n신청 기한: 2026.12.21",
@@ -167,6 +167,47 @@ class Briefing(unittest.TestCase):
                 self.assertFalse(b["ended"])
                 self.assertFalse(b["deadline"])
                 self.assertTrue(all(t["kind"] == "확인" for t in b["tasks"]))
+
+    def test_past_event_is_not_a_registration_deadline(self):
+        line = "행사 일시: 2026년 11월 14일 (토) 09:00 ~ 21:30"
+        b = show(record(line))
+        self.assertTrue(b["ended"] and b["pastEvent"])
+        self.assertFalse(b["deadline"])
+        self.assertFalse(b["conditional"])
+        for other in ("일정 변경 예정", "접수 기한: 2026.12.24", "상시 모집",
+                      "행사 일시: 2027년 1월 2일", "결선 일정: 12월 23일"):
+            self.assertFalse(show(record(line + "\n" + other))["ended"], other)
+        self.assertFalse(show(record(line.replace("(토)", "(월)")))["ended"])
+        self.assertFalse(show(record(line, truncated=True))["ended"])
+
+    def test_early_registration_needs_a_unique_year_and_consistent_deadlines(self):
+        date = "일시: 2026. 11. 25(수) ~ 11. 26(목)\n"
+        early = "페스티벌 사전등록 (~ 11/24(화) 18시까지)"
+        b = show(record(date+early))
+        self.assertEqual(b["deadline"], "2026-11-24T18:00")
+        self.assertEqual(show(record(date+"신청 마감: 11/24(화) 18시"))["deadline"], "2026-11-24T18:00")
+        self.assertTrue(b["ended"])
+        self.assertEqual(show(record(date+early+"\n특강 사전신청 (~11/24(화)까지)"))["deadline"], "2026-11-24")
+        for text in (early, date+early.replace("(화)", "(토)"), date+early+"\n특강 사전신청 (~11/23까지)",
+                     date+early.replace("11/24", "12/24"), date+early+"\n마감일 변경 예정"):
+            self.assertFalse(show(record(text))["deadline"], text)
+
+    def test_rolling_and_form_are_distinct(self):
+        self.assertEqual(show(record("신청 기간: 상시 접수"))["source"], "상시 모집")
+        self.assertNotEqual(show(record("상시 모집 아님"))["source"], "상시 모집")
+        b = show(record("신청 페이지 참고", applicationProof="신청 마감: 2026.12.25 13:00"))
+        self.assertEqual((b["deadline"], b["source"]), ("2026-12-25T13:00","신청 페이지"))
+        self.assertFalse(b["conditional"])
+        self.assertFalse(show(record("기간 미정", applicationProof="접수 기간: 2025.01.01"))["ended"])
+
+    def test_poster_candidates_never_close_or_confirm(self):
+        for text, expected in (("8.21.금~9.30.수", "2026-08-21 ~ 2026-09-30"),
+                               ("26.0921 -09.28 2611.11 WED", "2026-09-21 ~ 2026-09-28"),
+                               ("2.30~3.03", ""), ("8.21.월~9.30.수", ""), ("학점 2.0 이상", "")):
+            b = show(record("신청 안내", title="2026 가상 대회", poster="https://example.org/image.png",
+                            ocr="모집기간\n"+text))
+            self.assertEqual(b["posterRange"], expected, text)
+            self.assertFalse(b["ended"] or b["deadline"] or b["conditional"])
 
     def test_month_header_and_cross_year(self):
         markdown = """## \x6027년 01월\x60

@@ -48,6 +48,27 @@ def process(rows, adult="yes"):
 
 
 class Media(unittest.TestCase):
+    def test_daegu_poster_and_application_boundaries(self):
+        image = "https://aisw.daegu.ac.kr/cmmn/fileView?path=/ckeditor//notice25&physical=1791779004083.png&contentType=image"
+        self.assertTrue(public_media.allowed_image(image))
+        for invalid in (image+"#test", image+"&url=a", image.replace("notice25", "other"), image.replace(".png", ".html")):
+            self.assertFalse(public_media.allowed_image(invalid))
+        form = "https://docs.google.com/forms/d/e/" + "a"*40 + "/viewform"
+        def candidate():
+            return dict(title="[모집] 여름 개발자 해커톤", source="접수 바로가기", applicationUrl=form)
+        for policy, title, expected in (("", "여름 개발자 해커톤", True), ("", "다른 공고", False),
+                                        ("User-agent: *\nDisallow: /", "여름 개발자 해커톤", False)):
+            def fetch(url):
+                if url.endswith("robots.txt"):
+                    return policy
+                self.assertEqual(url, form)
+                self.assertFalse(policy)
+                return "<h1>"+title+"</h1><p>신청 마감: 2027.08.01 18:00</p><p>이름</p>"
+            item = candidate()
+            sources.application_proofs([item], fetch, lambda _: None)
+            self.assertEqual("applicationProof" in item, expected)
+        sources.application_proofs([dict(candidate(), applicationUrl=form+"?send=1")], self.fail, self.fail)
+
     def test_external_images_and_traversal(self):
         good = "https://cms.dankook.ac.kr" + POSTER
         self.assertTrue(public_media.allowed_image(good))

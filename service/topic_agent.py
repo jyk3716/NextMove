@@ -17,7 +17,7 @@ HINTS = {
     "data": r"통계|예측|지표|대시보드|차트|시각화|피벗|pivot|SQL",
     "backend": r"서버|API|데이터베이스|서버리스",
     "web_development": r"웹|웹사이트|website|HTML",
-    "ml": r"모델\s*학습|신경망|분류기|추론|학습\s*데이터",
+    "ml": domains.MODEL.pattern,
     "ai_agent": r"도구\s*호출|멀티\s*에이전트|작업\s*자동화|tool calling",
     "nlp": r"문장|텍스트|언어\s*모델|번역|요약",
     "cloud": r"배포|인프라|CI/CD|컨테이너",

@@ -19,6 +19,9 @@ MAX_BYTES = 7_000_000
 
 def allowed_image(url):
     p = urlsplit(url)
+    if p.netloc == "aisw.daegu.ac.kr":
+        return bool(re.fullmatch(r"https://aisw\.daegu\.ac\.kr/cmmn/fileView\?path=/ckeditor//notice25"
+                                 r"&physical=[0-9]{10,19}\.(?:png|jpe?g)&contentType=image", url))
     return (p.scheme == "https" and p.netloc in POSTERS and not p.fragment
             and p.query in ("", "imagePreview=1") and url.isascii() and len(url) <= 1800
             and not re.search(r"\\|\.\.|%(?:2e|2f|5c|25|00|0d|0a)", p.path, re.I)

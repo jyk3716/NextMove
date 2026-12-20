@@ -4,8 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from importlib.util import find_spec
 
-from service import board, briefing, domains, intake, scout, topic_agent
+from service import board, briefing, domains, intake, scout, time_agent, topic_agent
 
 NOW = datetime(2026, 12, 20, 13, tzinfo=board.KST)
 
@@ -76,6 +77,72 @@ class Domains(unittest.TestCase):
         self.action("settings", enabled=False, sites=["dku"], interval=6)
         with self.assertRaises(board.Bad):
             self.action("set_topic", key=key, topic="game")
+
+    def test_applied_ai_preserves_specific_activities(self):
+        for body, topic in (("AI로 게임 개발하는 대회", "game"), ("생성형 AI 활용 웹 서비스 개발 아카데미", "web_development"),
+                            ("AI 도구로 MVP를 만들어 배포하는 해커톤", "software"),
+                            ("AI를 활용한 React 프론트엔드 개발 실습", "frontend")):
+            topics = intake.classify(body)["topics"]
+            self.assertIn(topic, topics)
+            self.assertNotIn("ai_development", topics)
+            self.assertNotIn("ml", topics)
+        mixed = intake.classify("AI 모델 학습과 앱 개발 해커톤")["topics"]
+        self.assertTrue({"ml","mobile"} <= set(mixed))
+        for text in ("AI 해커톤\n모델 학습 정확도 경쟁", "AI 모델 학습 아카데미"):
+            self.assertEqual(intake.classify(text)["topics"], ["ml"])
+        for text in ("AI 영상제", "주최: AI 해커톤 센터\n기술 세미나", "AI융합대학 행사"):
+            self.assertEqual(intake.classify(text)["topics"], ["other"])
+        self.assertEqual(intake.classify("AI 도구 사용 금지 게임 개발")["topics"], ["game"])
+        self.assertNotIn("ai_development", domains.LABELS)
+        self.assertEqual(intake.classify("개발자가 AI로 서비스를 만들어 배포하는 아카데미")["topics"], ["software"])
+        self.assertNotIn("software", intake.classify("게임 분야를 위한 AI 핵심 기술을 연구·개발하는 조직")["topics"])
+        self.assertEqual(intake.classify("모델 학습 없이 AI 도구로 앱 개발")["topics"], ["mobile"])
+
+    def test_related_does_not_set_preferences_or_override_policy(self):
+        self.rows[0] = row(title="AI 해커톤", text="AI 도구로 하루 만에 MVP를 만들어 배포해요.")
+        card = self.scan()[0]
+        self.assertTrue(card["brief"]["related"])
+        self.assertFalse(card["brief"]["conditional"])
+        self.assertNotIn("software", self.action("state")["profile"]["goals"])
+        self.action("profile", **dict(self.profile, goals=sorted(domains.DEVELOPMENT)))
+        card = self.scan()[0]
+        self.assertFalse(card["brief"]["related"])
+        self.assertTrue(card["brief"]["conditional"])
+        self.assertEqual(self.action("state")["items"], [])
+
+    @patch("service.time_agent.review")
+    def test_time_review_only_returns_evidence_for_an_unchanged_source(self, review):
+        text = "지원하시는 분은 12월 27일까지 신청해 주세요."
+        self.rows[0]["source"] = text + "\n행사 일시: 2027.01.01 13:00"
+        card = self.scan()[0]
+        self.assertTrue(card["brief"]["reviewTime"])
+        self.assertEqual(time_agent.evidence(card), [text])
+        with self.assertRaises(board.Bad):
+            time_agent.checked([text], 2)
+        key = card["key"]
+        review.return_value = "접수 마감: 2030.01.01"
+        with self.assertRaises(board.Bad):
+            self.action("time_review", key=key)
+        review.return_value = text
+        self.action("time_review", key=key)
+        updated = self.scan()[0]
+        self.assertEqual(updated["timeReview"]["quote"], text)
+        self.assertFalse(updated["brief"]["deadline"])
+        self.assertFalse(updated["brief"]["reviewTime"])
+        self.assertEqual(card["decision"], updated["decision"])
+        self.assertEqual(self.action("state")["items"], [])
+        self.rows[0]["source"] += "\n신청 변경"
+        self.assertNotIn("timeReview", self.scan()[0])
+
+    @unittest.skipUnless(find_spec("deepagents"), "AI runtime required")
+    @patch("nextmove.local_model.request")
+    def test_deadline_agent_selects_a_quote_not_a_generated_date(self, request):
+        request.return_value = dict(model="qwen3:4b", done=True, done_reason="stop",
+                                    message=dict(content='{"line":1}'))
+        line = "신청서는 12월 27일까지 받습니다."
+        self.assertEqual(time_agent.propose([line], "mock"), line)
+        self.assertEqual(request.call_count, 1)
+        self.assertIn(line, request.call_args.args[1]["messages"][-1]["content"])
 
     def test_profile_and_manual_save(self):
         legacy = sorted(board.TOPICS)

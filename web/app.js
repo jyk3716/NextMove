@@ -70,7 +70,7 @@ const topics = {
   design: "UI·UX 디자인",
   algorithm: "알고리즘",
   blockchain: "블록체인",
-  software: "소프트웨어 개발",
+  software: "개발 일반",
   quantum: "양자 컴퓨팅",
   other: "분야 미확인",
 };
@@ -137,7 +137,8 @@ const days = (a) =>
     (Date.parse(a.deadline.slice(0, 10)) - Date.parse(a.watch?.brief?.today || nowDay())) / 86400000,
   );
 const dd = (a) =>
-  !a.deadline ? "마감 미확인" : days(a) < 0 || a.reason === "CLOSED"
+  !a.deadline ? (a.watch?.brief?.pastEvent ? "행사 종료" :
+    ({"상시 모집":"상시 모집","행사일만 확인":"행사일만 확인","포스터 확인 필요":"포스터 확인","신청 페이지 확인":"신청 페이지 확인"})[a.watch?.brief?.source] || "마감 미확인") : days(a) < 0 || a.reason === "CLOSED"
     ? "마감"
     : days(a)
       ? "D-" + days(a)
@@ -150,6 +151,7 @@ const badge = (a) => {
   if (category==="outside" || category==="excluded")
     return '<span class="badge">'+tabs[category]+'</span>';
   if (category==="check" && a.topics.includes("other")) return '<span class="badge DEFER">분야 미확인</span>';
+  if (category==="check" && (a.related || (a.discovered && a.watch?.brief?.related))) return '<span class="badge DEFER">관련 개발 기회</span>';
   const key = a.conditional ? "CONDITIONAL" : status(a);
   return '<span class="badge ' + key + '">' + acts[key] + "</span>";
 };
@@ -565,7 +567,7 @@ function detail(a) {
         '관심 분야 일치<b class="ok">' +
         good.map((t) => topics[t]).join(" · ") +
         "</b></div>"
-      : '<div class="condition">' + ic("target", 16) + '관심 분야<b class="no">겹치는 주제 없음</b></div>') +
+      : '<div class="condition">' + ic("target", 16) + '관심 분야<b class="no">'+(a.related?"개발 일반 연관":"겹치는 주제 없음")+'</b></div>') +
     "</div></div>" +
     (art
       ? '<section class="prep"><div class="sectiontitle"><h3>준비 체크리스트 <small>' +
@@ -847,6 +849,31 @@ function confirmCommon(a) {
     '<p class="note">' + e(a.title) + '에 필요한 항목이에요. 이 공간에 답을 저장해 같은 조건에 다시 사용해요. 내 조건 설정에서 변경하거나 지울 수 있어요.</p>' +
     commonFields(neededAnswers(a)), "저장하고 다시 판단");
 }
+const developmentKeys = ["backend","frontend","web_development","mobile","game","software"];
+function goalControls(goals) {
+  const development = Object.fromEntries(developmentKeys.map(k => [k,topics[k]]));
+  const others = Object.fromEntries(Object.entries(topics).filter(([k])=>
+    !developmentKeys.includes(k) && (k!=="other" || goals.includes(k))));
+  return '<div class="development-goals"><label><input type="checkbox" id="allDevelopment"> 개발 전체'+
+    '<small id="developmentCount" aria-live="polite"></small></label>'+
+    chips("goals",development,goals)+'</div>'+chips("goals",others,goals);
+}
+function connectDevelopment() {
+  const all = $("#allDevelopment");
+  const fields = $$('.development-goals input[name="goals"]');
+  function sync() {
+    const count = fields.filter(el=>el.checked).length;
+    all.checked = count === fields.length;
+    all.indeterminate = count > 0 && !all.checked;
+    $("#developmentCount").textContent = count+" / "+fields.length+" 선택";
+  }
+  all.addEventListener("change",()=>{
+    fields.forEach(el=>{ el.checked=all.checked; });
+    sync();
+  });
+  fields.forEach(el=>el.addEventListener("change",sync));
+  sync();
+}
 function conditions() {
   let p = state.profile;
   pending = "profile";
@@ -859,7 +886,7 @@ function conditions() {
       '</p><label>이름<input required maxlength="24" name="name" value="' +
       e(p.name) +
       '"></label><fieldset><legend>관심 분야</legend>' +
-      chips("goals", Object.fromEntries(Object.entries(topics).filter(([k])=>k!=="other" || p.goals.includes(k))), p.goals) +
+      goalControls(p.goals) +
       '</fieldset><div class="pair"><label>학적<select name="education">' +
       opts(
         {
@@ -910,6 +937,7 @@ function conditions() {
     "설정 저장",
   );
   const f = $("#form").elements;
+  connectDevelopment();
   function graduation() {
     f.expected_graduation.disabled = f.education.value === "graduate";
     if (f.expected_graduation.disabled) f.expected_graduation.value = "";

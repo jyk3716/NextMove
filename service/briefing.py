@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 import re
 
-from service import board, criteria, deadlines, domains, eligibility, linked
+from service import board, criteria, deadlines, domains, eligibility, linked, time_agent, timing
 from service.evaluation import signature
 
 
@@ -39,7 +39,7 @@ def parse_period(body, section=""):
     return value.isoformat(timespec="minutes") if m["hour"] else value.date().isoformat()
 
 
-def deadline(card, lines):
+def deadline(card, lines, window=None):
     f = card["fields"]
     if f["deadline"] or card.get("until"):
         return f["deadline"] or card["until"], card.get("proof", ""), "원문"
@@ -69,7 +69,11 @@ def deadline(card, lines):
                 return "", quote, "변경·시간대 확인"
             try:
                 before, arrow, revised = body.partition("→")
-                end = parse_period(before.strip())
+                raw = before.strip()
+                if window and not re.search(r"20\d\d[./년-]", raw) and (
+                        raw.startswith(("~", "∼", "～")) or re.search("마감|기한|까지", quote)):
+                    raw = timing.with_event_year(raw, window)
+                end = parse_period(raw)
                 if arrow:
                     end = parse_period(end[:10] + " ~ " + revised.strip())
                 explicit[end] = quote
@@ -80,6 +84,10 @@ def deadline(card, lines):
         return value, quote, "서류 제출" if "제출" in quote else "원문"
     if explicit:
         return "", " / ".join(explicit.values())[:240], "복수 기간 확인"
+    if card["official"] and not blocked:
+        extra = timing.early_registration(lines, window, parse_period)
+        if extra:
+            return extra
     entries = [s for s in listing.splitlines() if s.startswith("접수:")]
     if len(entries) > 1:
         return "", " / ".join(entries)[:240], "복수 기간 확인"
@@ -90,6 +98,15 @@ def deadline(card, lines):
             return value, line, "목록 기준"
         except ValueError:
             return "", line, "목록 · 원문 확인"
+    if card["official"] and card.get("applicationProof"):
+        quote = card["applicationProof"]
+        m = PERIOD.match(quote.lstrip("•※ -"))
+        if m and not blocked and not deadlines.BLOCK.search(quote):
+            try:
+                return parse_period(m[1]), quote, "신청 페이지"
+            except ValueError:
+                pass
+        return "", quote, "신청 페이지 확인"
     return "", "", "마감 미확인"
 
 
@@ -128,12 +145,13 @@ def activity(card, lines):
     if card.get("activity"):
         return card["activity"][0][:135]
     for i, line in enumerate(lines):
-        match = re.match(r"^(?:시행|행사|활동|교육)?\s*일시\s*[:：]?\s*(.*)", line)
+        match = timing.EVENT.match(line)
         if match:
             text = match[1] or (lines[i+1] if i+1 < len(lines) else "")
             if re.search(r"\d+[./월년]", text):
                 return text[:135]
-    return next((s[3:].strip()[:135] for s in card.get("listing", "").splitlines()
+    listing = card.get("listing") or (card["fields"]["source"] if not card["official"] else "")
+    return next((s[3:].strip()[:135] for s in listing.splitlines()
                  if s.startswith("일시:")), "")
 
 
@@ -153,11 +171,21 @@ def can_suggest(card, now):
 def describe(card, profile, now):
     fields = card["fields"]
     lines = criteria.lines_of(fields["source"])
-    value, proof, source = deadline(card, lines)
+    window = timing.event_dates(lines) if card["official"] else None
+    value, proof, source = deadline(card, lines, window)
     day = linked.registration_date(card, now)
-    ended = bool(card.get("closed") or card.get("expired")
+    event = activity(card, lines)
+    source = timing.status(card, lines, value, source, window, day)
+    if source == "마감 미확인" and event and not window:
+        source = "행사일만 확인"
+    if source == "신청 페이지" and value and (value < day if len(value) == 10 else value <= now.isoformat()[:16]):
+        value, source = "", "신청 페이지 확인"
+    past_event = (not value and source in ("마감 미확인", "포스터 확인 필요", "신청 페이지 확인")
+                  and not proof and timing.event_over(window, lines, day)
+                  and not card.get("manual") and not card.get("truncated"))
+    ended = bool(card.get("closed") or card.get("expired") or past_event
                  or re.search(r"^\[(?:접수\s*|모집\s*)?(?:마감|종료|완료)\]", card["title"]) or
-                 (value and (value < day if len(value) == 10 else value <= now.isoformat()[:16])))
+                 (source != "신청 페이지" and value and (value < day if len(value) == 10 else value <= now.isoformat()[:16])))
     quotes = card["eligibility"][:3] if card.get("verified") else (
         criteria.quotations(lines) if card["official"] else [])
     docs = materials(card, lines) if card["official"] else []
@@ -187,7 +215,9 @@ def describe(card, profile, now):
                 add("등록", "포스터 QR코드로 신청서 작성")
     for doc in docs:
         add("제출", doc)
-    if not value or len(value) == 10 or source == "목록 기준":
+    if source == "상시 모집":
+        add("확인", "현재 접수 가능 여부와 조기 종료 조건 확인")
+    elif not value or len(value) == 10 or source in ("목록 기준", "신청 페이지"):
         add("확인", "주최 측 원문에서 접수 마감 시각 확인" if value else "참가 신청 기간과 마감 시각 확인")
     gap = None
     only_date = card.get("deadlineOnly") and card.get("flags") == ["접수 마감 시각 미확인"]
@@ -241,9 +271,11 @@ def describe(card, profile, now):
         goal = (datetime.fromisoformat(value).date() - timedelta(days=1)).isoformat()
     token = signature([card["version"], value, todo])
     done = card.get("prepDone", {})
+    hint = timing.poster_hint(card) if not value and not ended else ""
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
-                conditional=conditional, missing=missing,
-                activity=activity(card, lines),
+                conditional=conditional, missing=missing, related=domains.related(fields["topics"], profile["goals"]),
+                activity=event, pastEvent=bool(past_event), posterHint=hint,
+                posterRange=timing.poster_range(card["title"], hint) if hint else "",
                 target=goal if goal >= day else "", facts=facts, tasks=todo, token=token,
                 done=done.get("indices", []) if done.get("token") == token else [])
 
@@ -256,7 +288,9 @@ def present(state):
     for c in cards:
         c["administrative"] = domains.administrative(c["title"], c["fields"]["source"])
         c["brief"] = describe(c, state["profile"], now)
+        c["brief"]["reviewTime"] = not c["administrative"] and time_agent.possible(c, c["brief"])
     for item in state["items"]:
+        item["related"] = domains.related(item["topics"], state["profile"]["goals"])
         card = by_item.get(item["id"])
         item["conditional"] = (
             item["decision"] == "DEFER" and item["reason"] == "ELIGIBILITY_UNCONFIRMED"
