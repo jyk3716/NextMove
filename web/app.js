@@ -102,6 +102,7 @@ const fields = {
 };
 const nav = {
   board: ["layout-grid", "기회 보드"],
+  tasks: ["list-checks", "준비할 일"],
   saved: ["bookmark", "저장한 기회"],
   calendar: ["calendar-days", "내 일정"],
   history: ["history", "활동 기록"],
@@ -290,6 +291,7 @@ const star = (a) =>
   );
 function sidebar() {
   let p = state.profile;
+  const openTasks = preparationRows().filter(r=>r.group!=="done" && (r.group!=="next" || r.overlap)).length;
   return (
     '<aside><div class="brand"><img src="/logo.svg" alt="">NextMove</div><div class="switch">' +
     ["demo", "mine"]
@@ -311,7 +313,7 @@ function sidebar() {
           label +
             (k === "board"
               ? '<span class="count">' + opportunities().filter(a=>matchesTab(a,"all")).length + "</span>"
-              : ""),
+              : k==="tasks" && openTasks ? '<span class="count" title="오늘 · 준비일 지남 · 미배정 · 날짜 겹침">' + openTasks + "</span>" : ""),
           icon,
           page === k ? "current" : "",
           'data-page="' + k + '"',
@@ -372,6 +374,10 @@ function render() {
 }
 function stage() {
   const area = $("#stage");
+  if (page === "tasks") {
+    area.innerHTML = preparationPage();
+    return;
+  }
   if (page === "reports") return showReports(area);
   if (page === "calendar" || page === "history") {
     area.innerHTML = other();
@@ -1202,10 +1208,11 @@ async function action(b) {
     id = b.dataset.id,
     a = get(id);
   if (op.startsWith("watch")) return watchAction(b);
+  if (op === "taskOpen") return focusOpportunity(id, null, "good");
   if ((op === "plan" || op === "clearPlan") && !a) {
     const found = opportunities().find(x=>x.id===(id||active));
     if (!found?.watch?.brief?.ready) return toast("현재 공고를 다시 선택하세요.");
-    a = {...found, stamp:found.watch.brief.token, end:found.deadline};
+    a = {...found, plan:found.watch.brief.plan, stamp:found.watch.brief.token, end:found.deadline};
   }
   if (op === "plan") return planForm(a);
   if (op === "clearPlan") return change("clear_plan", {id:a.id}, "기본 목록을 복원했어요.");
@@ -1433,7 +1440,8 @@ document.addEventListener("change", (ev) => {
     return;
   }
   if (ev.target.dataset.task != null) {
-    let a = get();
+    const a = get(ev.target.dataset.id);
+    ev.target.disabled = true;
     change("check", { id: a.id, doc: a.docs[+ev.target.dataset.task] }).catch(
       (err) => {
         fail(err);

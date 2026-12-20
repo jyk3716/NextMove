@@ -45,6 +45,67 @@ function planLabel(a, i, fallback) {
   return '<b>'+e(task.day ? shortDate(task.day,false) : "시간 부족")+' · '+e(task.doc)+'</b><br>'+e(task.action);
 }
 
+// Project the same approved plans and checklist indices as the detail pane.
+function preparationRows() {
+  const today = nowDay(), rows = [], bookings = new Map();
+  for (const a of opportunities()) {
+    if (a.applied || a.watch?.feedback==="hide" || group(a)!=="good") continue;
+    const brief = a.discovered ? a.watch.brief : null;
+    if (brief ? !brief.ready : !a.artifact || a.planStamp!==a.stamp) continue;
+    const plan = brief ? brief.plan : a.plan;
+    if (!plan?.length) continue;
+    const docs = brief ? brief.tasks.map(t=>t.label) : a.docs;
+    for (const task of plan) {
+      const index = docs.indexOf(task.doc);
+      if (index<0 || (a.visibleDocs && !a.visibleDocs.includes(task.doc))) continue;
+      const done = brief ? brief.done.includes(index) : a.done.includes(task.doc);
+      const group = done ? "done" : !task.day ? "unassigned" : task.day < today ? "late" :
+        task.day===today ? "today" : "next";
+      if (task.day && !done) bookings.set(task.day,(bookings.get(task.day)||0)+1);
+      rows.push({a, task, index, group});
+    }
+  }
+  for (const row of rows) row.overlap = row.group!=="done" && bookings.get(row.task.day)>1;
+  return rows.sort((x,y)=>x.task.day.localeCompare(y.task.day) ||
+    x.a.deadline.localeCompare(y.a.deadline) || x.a.title.localeCompare(y.a.title,"ko") || x.index-y.index);
+}
+
+function preparationPage() {
+  const rows = preparationRows();
+  if (!rows.length) return '<section class="panel empty">'+ic("list-checks",34)+
+    '<h2>아직 적용한 준비 계획이 없어요</h2><p>추천 공고에서 맞춤 지원 계획을 만들고 준비 목록에 적용해 보세요.</p>'+
+    btn("nav","기회 보드로","layout-grid","primary",'data-page="board"')+'</section>';
+  const labels = {late:"준비일 지남",today:"오늘 할 일",unassigned:"날짜 미배정",next:"앞으로 할 일",done:"완료"};
+  const completed = rows.filter(r=>r.group==="done").length;
+  const count = new Set(rows.map(r=>r.a.id)).size;
+  const replan = new Set();
+  const entry = ({a,task,index,group,overlap}) => {
+    const attrs = 'data-id="'+e(a.id)+'"';
+    const check = a.discovered ? 'data-prep="'+index+'" data-key="'+e(a.watch.key)+'"' : 'data-task="'+index+'" '+attrs;
+    const offer = (overlap || ["late","unassigned"].includes(group)) && !replan.has(a.id);
+    if (offer) replan.add(a.id);
+    return '<article class="agenda-entry"><div class="agenda-meta"><button type="button" class="link" data-act="taskOpen" '+
+      attrs+'>'+e(a.title)+ic("arrow-right",14)+'</button><span>마감 '+e(deadlineLabel(a,a.deadline.length>10))+
+      (a.deadline.length===10?' · 시각 미확인':'')+'</span></div>'+
+      '<label class="todo"><input type="checkbox" '+check+(group==="done"?" checked":"")+'><span>'+
+      (task.day?'<b>'+e(shortDate(task.day,false))+'</b> ':'')+e(task.doc)+'</span></label>'+
+      '<p>'+e(task.action)+'</p>'+(overlap?'<p class="overlap">다른 과제와 준비일이 겹쳐요.</p>':'')+
+      (offer?btn("plan","다시 계획하기","calendar-days","soft small",attrs):"")+'</article>';
+  };
+  return '<div class="agenda"><section class="panel agenda-progress"><div class="sectiontitle"><h2>지원 준비 현황</h2>'+
+    '<span>공고 '+count+'건 · '+completed+' / '+rows.length+' 완료</span></div>'+
+    '<div class="progress"><i style="width:'+Math.round(completed*100/rows.length)+'%"></i></div>'+
+    '<p>완료 표시는 공고의 체크리스트와 연동돼요.</p></section>'+
+    Object.entries(labels).map(([key,label])=>{
+      const items = rows.filter(r=>r.group===key);
+      if (!items.length) return "";
+      const name = e(label)+' <small>'+items.length+'건</small>';
+      const body = items.map(entry).join("");
+      return key==="done" ? '<details class="panel agenda-group"><summary>'+name+'</summary>'+body+'</details>' :
+        '<section class="panel agenda-group '+key+'"><h3>'+name+'</h3>'+body+'</section>';
+    }).join("")+'</div>';
+}
+
 function planButtons(a) {
   if (a.applied || !["RECOMMEND","UPDATE"].includes(a.decision)) return "";
   return '<div class="watch-line plan-actions">'+
@@ -93,7 +154,7 @@ function planForm(a) {
   edit = a;
   const sample = "동아리 축제에서 부스 장식을 담당했다.\nPython으로 AI 에이전트의 도구 호출 오류를 분석하고 재시도 로직을 구현했다.";
   openDialog("맞춤 지원 계획",
-    '<section class="plan-intro"><b>'+e(a.title)+'</b><p>마감 '+e(shortDate(a.end,a.end.length>10))+
+    '<section class="plan-intro"><b>'+e(a.title)+'</b><p>마감 '+e(deadlineLabel(a,a.deadline.length>10))+
     (a.end.length===10?" · 시각 미확인":"")+'</p></section>'+
     '<label>계획 방식<select id="planMode" name="mode"><option value="ai">AI로 경험 연결</option>'+
     '<option value="dates">준비일만 배정</option></select></label>'+
@@ -157,7 +218,7 @@ async function previewPlan(form, values) {
       "연결한 경험 없음 · 직접 확인"))+'</small></article>').join("");
   openDialog("준비 계획 검토",
     '<input type="hidden" name="token" value="'+e(preview.token)+'">'+
-    '<p class="plan-note">'+e(a.title)+' · '+e(shortDate(a.end))+' 마감<br>일정 파일에서 제외한 날 '+fromFile.length+'일 · 한국 시간</p>'+
+    '<p class="plan-note">'+e(a.title)+' · '+e(deadlineLabel(a,a.deadline.length>10))+' 마감<br>일정 파일에서 제외한 날 '+fromFile.length+'일 · 한국 시간</p>'+
     '<p class="plan-note"><b>준비 가능 '+free+'일 · 미완료 '+preview.tasks.length+'건</b>'+
     (reserved.length?'<br>다른 공고 준비일 제외 · '+skipped+(reserved.length>3?' 외 '+(reserved.length-3)+'일':''):'')+
     (shortage?'<br><strong>시간이 부족해 '+shortage+'건은 날짜 없이 남겨요.</strong>':'')+'</p>'+
