@@ -1,0 +1,130 @@
+{
+  "experiment": "E66",
+  "mode": "excerpt",
+  "dataset": "56de8dd6234f7edac0e8595d001524ded58348bd57955be70acd667d7197d35f",
+  "calls": 0,
+  "complete": true,
+  "baseline": "e63-results.json",
+  "baseline_sha256": "1a4b796d06d2ca7a90ea9f413c1a48dd144fbdc4876c1a85d3031b7c0a304aac",
+  "before": {
+    "expected": 9,
+    "shown": 9,
+    "hits": 9,
+    "missed": [],
+    "extra": [],
+    "exact": 10,
+    "ordinary": 5
+  },
+  "after": {
+    "expected": 9,
+    "shown": 9,
+    "hits": 9,
+    "missed": [],
+    "extra": [],
+    "exact": 14,
+    "ordinary": 8
+  },
+  "regression": {
+    "tab": 12,
+    "confirmed": 8,
+    "conditional": 1,
+    "expected": 7,
+    "shown": 9,
+    "hits": 7,
+    "wrong_school": 0,
+    "excluded": 5,
+    "date": 13,
+    "dates": 13,
+    "topic": 11,
+    "topics": 11,
+    "missing": 0,
+    "documents": 7,
+    "repeated": 0
+  },
+  "rows": [
+    {
+      "id": "R01",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R02",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R03",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R04",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R05",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R06",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R07",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R08",
+      "expected": "good",
+      "observed": "good",
+      "repeated": 0
+    },
+    {
+      "id": "R09",
+      "expected": "conditional",
+      "observed": "conditional",
+      "repeated": 0
+    },
+    {
+      "id": "R10",
+      "expected": "excluded",
+      "observed": "excluded",
+      "repeated": 0
+    },
+    {
+      "id": "R11",
+      "expected": "excluded",
+      "observed": "excluded",
+      "repeated": 0
+    },
+    {
+      "id": "R12",
+      "expected": "excluded",
+      "observed": "excluded",
+      "repeated": 0
+    },
+    {
+      "id": "R13",
+      "expected": "excluded",
+      "observed": "excluded",
+      "repeated": 0
+    },
+    {
+      "id": "R14",
+      "expected": "excluded",
+      "observed": "excluded",
+      "repeated": 0
+    }
+  ]
+}
