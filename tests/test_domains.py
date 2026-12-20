@@ -37,6 +37,10 @@ class Domains(unittest.TestCase):
         return list(state["radar"]["cards"].values())
 
     def test_subjects(self):
+        self.assertEqual(intake.classify("Quantum Bridge Hackathon 2027")["topics"], ["quantum"])
+        self.assertEqual(intake.classify("해커톤에서 직접 서비스를 만들어보세요")["topics"], ["software"])
+        for neutral in ("주최: Quantum Lab", "SW중심대학사업단 현장실습", "Apple 디벨로퍼 아카데미 세미나"):
+            self.assertEqual(intake.classify(neutral)["topics"], ["other"])
         for topic, source in {
             "frontend":"프론트엔드 Vue.js", "game":"Global Game Jam", "mobile":"React Native",
             "security":"정보보안", "design":"UI/UX", "data":"데이터 분석", "ml":"머신러닝",
@@ -52,6 +56,26 @@ class Domains(unittest.TestCase):
         js = (Path(__file__).parents[1]/"web/app.js").read_text(encoding="utf8")
         for key, label in domains.LABELS.items():
             self.assertIn(f'{key}: "{label}"', js)
+
+    def test_choose_subject_without_deadline(self):
+        self.rows[0]["source"] = "특별 강연을 진행합니다."
+        card = self.scan()[0]
+        key = card["key"]
+        with self.assertRaises(board.Bad):
+            self.action("set_topic", key=key, topic="fake")
+        self.action("set_topic", key=key, topic="quantum")
+        card = self.scan()[0]
+        self.assertEqual(card["fields"]["topics"], ["quantum"])
+        self.assertFalse(card["brief"]["conditional"])
+        self.assertEqual(self.action("state")["items"], [])
+        self.action("set_topic", key=key, topic="other")
+        self.assertTrue(topic_agent.possible(self.scan()[0]))
+        self.action("set_topic", key=key, topic="game")
+        self.rows[0]["source"] += "\n새 안내"
+        self.assertEqual(self.scan()[0]["fields"]["topics"], ["other"])
+        self.action("settings", enabled=False, sites=["dku"], interval=6)
+        with self.assertRaises(board.Bad):
+            self.action("set_topic", key=key, topic="game")
 
     def test_profile_and_manual_save(self):
         legacy = sorted(board.TOPICS)

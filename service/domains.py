@@ -10,6 +10,7 @@ LABELS = {
     "mobile": "모바일 앱", "data": "데이터 분석", "ml": "AI·머신러닝",
     "security": "정보보안", "cloud": "클라우드·DevOps", "embedded": "임베디드·로봇",
     "design": "UI·UX 디자인", "algorithm": "알고리즘", "blockchain": "블록체인",
+    "software": "소프트웨어 개발", "quantum": "양자 컴퓨팅",
 }
 
 _live = ContextVar("live_board_topics", default=False)
@@ -55,6 +56,8 @@ PATTERNS = {
     "design": r"사용자\s*경험\s*디자인|프로덕트\s*디자인|(?<![a-z])(?:ui/?ux|ux/?ui|ui\s*디자인|ux\s*디자인|figma)(?![a-z])",
     "algorithm": r"알고리즘\s*(?:대회|경진|공부|스터디|문제|강의|교육|캠프|특강|설계)|코딩\s*(?:테스트|경진대회)|코테\s*습관|competitive programming|algorithm contest",
     "blockchain": r"블록체인|스마트\s*컨트랙트|blockchain|web3|smart contract",
+    "software": r"(?:소프트웨어|\bSW)[ \t]*(?:개발|제작|설계|엔지니어링)|\bsoftware (?:development|engineering)\b",
+    "quantum": r"양자[ \t]*(?:컴퓨팅|컴퓨터|알고리즘|해커톤)|\bquantum (?:computing|computer|algorithm|(?:\w+ ){0,2}hackathon)\b",
 }
 
 # A heading that explicitly opens applications takes priority over administrative terms.
@@ -84,6 +87,8 @@ def enrich(fields, source):
             topics.append(key)
     if "web_development" not in topics and re.search(r"풀\s*스택|full[- ]?stack|웹\s*개발|next\.js|web development", text, re.I):
         topics.append("web_development")
+    if not topics and "해커톤" in text and re.search(r"직접 (?:서비스|프로그램)[을를]? ?(?:만들|만드|개발|구현)", text):
+        topics.append("software")
     fields["topics"] = topics or ["other"]
     fields["topic_suggestions"] = [k for k in fields.get("topic_suggestions", []) if k not in topics]
     return fields

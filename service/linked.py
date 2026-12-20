@@ -24,7 +24,9 @@ PATHS = {
     "www.genrank.com": r"/ko-kr/contest",
     "selectstar.ai": r"/redteamchallenge/",
     "challenge.deepx.ai": r"/",
-    "developeracademy.postech.ac.kr": r"/apply",
+    "developeracademy.postech.ac.kr": r"/(?:apply|event/[a-z0-9-]{1,90})",
+    "event-us.kr": r"/[a-zA-Z0-9_-]{1,64}/event/[0-9]{1,12}",
+    "www.meetup.com": r"/[a-zA-Z0-9_-]{1,90}/events/[0-9]{1,12}/?",
     "openapi.kiwoom.com": r"/m/hackathon/hackathonIntro",
 }
 FAIL = (ValueError, OSError, HTTPException)
@@ -74,6 +76,16 @@ def plan(leads, previous):
     for host, jobs in groups.items():
         groups[host] = sorted(jobs, key=lambda j: last.get(j[0]["url"], ""))[:3]
     return groups
+
+
+def event_matches(title, body):
+    """Require the listed event near the top and some indication of actual event content."""
+    def compact(s):
+        return re.sub(r"[\W_]+", "", s.casefold())
+
+    name = compact(title)
+    return (len(name) >= 6 and name in compact(body[:1600])
+            and bool(re.search(r"참가|접수|모집|신청|행사|세미나|일시|registration|attend|rsvp|details", body, re.I)))
 
 
 def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=None, issues=None, extra=None):
@@ -128,6 +140,10 @@ def enrich(leads, previous, fetch=sources.download, pause=sleep, *, rendered=Non
                     rules = section[1] if section else pages[1].partition("Join hackathon")[2]
                     pages[1] = "[Devpost eligibility]\n" + rules
                 body = "\n".join(pages)
+                if (host in ("www.meetup.com", "event-us.kr") or
+                        (host == "developeracademy.postech.ac.kr" and urlsplit(urls[0]).path.startswith("/event/"))):
+                    if not event_matches(lead["title"], body):
+                        raise ValueError("목록과 일치하는 행사 본문 미확인")
                 # Stop before the developer API, user gallery and unrelated collaboration form.
                 if host == "silsokplus.com" and "오픈 접수 —" in body:
                     body = body.split("오픈 접수 —", 1)[0].strip()

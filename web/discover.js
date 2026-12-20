@@ -144,13 +144,21 @@ function watchDetail(c) {
     '<pre>'+e(f.source)+'</pre>';
   const change = c.previous || c.review;
   const review = c.topicReview;
-  const subject = review ? '<p class="topic-review">'+ic("sparkles",15)+
+  const editable = space==="mine" && !c.item && !c.manual && (review || f.topics.includes("other")) &&
+    onBoard(c) && c.feedback!=="hide";
+  const picker = editable ? '<details><summary>분야 직접 선택'+ic("chevron-down",15)+'</summary>'+
+    '<p>마감일 없이 분야만 저장할 수 있어요. 원문이 바뀌면 다시 분류해요.</p>'+
+    '<div class="watch-line"><select aria-label="공고 분야">'+Object.entries(topics).map(([value,label])=>
+      '<option value="'+e(value)+'"'+(f.topics.includes(value)?" selected":"")+'>'+e(label)+'</option>').join("")+
+    '</select>'+btn("watchSetTopic","분야 저장","","soft small",key)+'</div></details>' : "";
+  const subject = review?.manual ? '<p class="topic-review">직접 선택 · '+e(topics[review.topic])+'</p>' :
+    review ? '<p class="topic-review">'+ic("sparkles",15)+
     (review.quote ? 'AI 분야 분류 · '+e(topics[review.topic])+'<br>“'+e(review.quote)+'”' :
-     'AI가 분야를 확정하지 못했어요. 정보 보완에서 직접 선택할 수 있어요.')+'</p>' :
-    space==="mine" && !c.item && c.fields.topics.includes("other") && onBoard(c) && c.feedback!=="hide"
+     'AI가 분야를 확정하지 못했어요. 원문을 보고 분야를 직접 선택할 수 있어요.')+'</p>' :
+    editable
       ? btn("watchTopic","AI로 분야 확인","sparkles","soft small",key) : "";
   return '<section class="watch">'+
-    subject+
+    subject+picker+
     (c.accessNote ? '<p class="notice">'+e(c.accessNote)+'</p>' : "")+
     (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(?=\d)/g,"$1 "))+'</div>':"")+
     (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+
@@ -179,7 +187,7 @@ function foundEvidence(c) {
   const reason = b.conditional ? conditionalReason : category==="outside"
     ? "내 관심 분야와 겹치지 않아요. 내 조건 설정에서 분야를 추가할 수 있어요."
     : c.fields.topics.includes("other") && category==="check" && !c.inviteOnly && !c.accessNote
-    ? "모집 분야를 특정하기 어려워요. 원문을 검토하거나 정보 보완에서 분야를 선택하세요."
+    ? (c.official ? "공고에서 구체적인 기술 분야를 찾지 못했어요." : "목록의 제목과 분류만으로는 분야를 알기 어려워요.")
     : c.reason==="필수 자격 추가 확인 필요"
     ? (b.quotes.length ? "원문에 있는 조건 중 내 정보만으로 확인할 수 없는 항목이 있어요." :
        "지원 자격을 확정할 문구가 부족해 추천을 보류했어요. 아래 등록·제출 요건을 먼저 확인하세요.") : c.reason;
@@ -188,8 +196,9 @@ function foundEvidence(c) {
     b.facts.map(f=>row(f.label,f.status,f.status==="충족")).join("")+
     b.quotes.map(q=>'<p class="source-quote">'+e(q)+'</p>').join("")+
     row("접수 정보",deadlineSource(b),Boolean(b.deadline && b.source==="원문"))+
-    row(good.length?"관심 분야 일치":"관심 분야",good.join(" · ")||"겹치는 주제 없음",good.length)+
-    '</div></div>';
+    row(good.length?"관심 분야 일치":"관심 분야",good.join(" · ")||(c.fields.topics.includes("other")?"분야 확인 후 비교":"겹치는 주제 없음"),good.length)+
+    '</div>'+(b.missing?.length ? '<p>내 조건에서 '+e(b.missing.join(" · "))+' 정보를 확인해 주세요.</p>'+
+      btn("profile","내 조건 설정","sliders-horizontal","outline small") : "")+'</div>';
 }
 function deadlineSource(b) {
   if (!b.deadline) return b.source;
@@ -295,6 +304,12 @@ async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
   if (act==="watchOptions") return watchOptions();
   if (act==="watchHistory") return watchHistory();
+  if (act==="watchSetTopic") {
+    const topic = b.closest("details").querySelector("select").value;
+    await change("set_topic",{key,topic});
+    if (space==="mine") focusOpportunity("",key,"good");
+    return;
+  }
   if (act==="watchTopic") {
     const label = b.innerHTML;
     b.disabled=true; b.textContent="분야 검토 중…";

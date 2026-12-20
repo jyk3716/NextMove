@@ -1,0 +1,111 @@
+"""Evidence for unverified notices. Never decide approval or clear a policy hold."""
+import re
+
+from service import conditions
+
+PREFIX = re.compile(r"^(?:(?:[가-하]|\d{1,2})[.)]\s*|[❍Ο●○◯◆◇•■□▶▷✔✓※*#·ㆍ①-⑳➊-➓-]\s*)+")
+TARGET = re.compile(
+    r"^(?:(?:참가|지원|모집|신청|교육|참여|선발)\s*(?:대상|자격|요건|조건)|자격\s*요건|대\s*상|"
+    r"eligibility(?: requirements)?|who can (?:apply|participate)\??)(?:\s*[:：]\s*|\s+|$)(.*)", re.I)
+BOUNDARY = re.compile(
+    r"^(?:평가|시상|문의|주최|장소|지원 방법|참가 신청|모집 분야|일시|모집 기간|신청 기간|제출물|"
+    r"심사 기준|접수 기간|본선|선택|유의사항|선발 방법|일정|다음글|이전글|프로그램 세부|총상금|첨부해|"
+    r"우대|가점|접수 방법|choose a track|how to apply|prizes|timeline|apply now)", re.I)
+NOT_TARGET = re.compile(r"^(?:상|수상|시상|\(|·|\d+\s*(?:만?원|팀))|(?:\d+층|라운지|강당|회의실|상금|시상금|최우수상|우대 사항)")
+SENTENCE = re.compile(
+    r"(?:학생|재학생|직장인|개발자)(?:이?라면|이면)\s*누구나|초대받은\s*사용자만|"
+    r"성인은\s*참여할 수|(?:참가|신청|지원|참여)(?:할 수 있|이? 가능)한 (?:사람|분)은|"
+    r"\b(?:open to (?:all|students)|must be (?:a |an )?(?:student|resident))\b", re.I)
+TEAM = re.compile(r"팀 지원 시\s*[^()]{1,36}소속 학생이 최소 (?:한|\d+) 명 포함돼야 합니다\.?")
+
+
+def lines_of(source):
+    body = source.partition("[포스터 OCR")[0]
+    lines = []
+    for text in body.splitlines():
+        if re.match(r"^\s*(이전글|다음글)", text):
+            break
+        text = PREFIX.sub("", text.strip()).strip()
+        text = re.sub(r"^\[((?:참가|지원|접수|모집|신청|제출|필수|자격|대상|준비)[ 가-힣]{0,12})\]", r"\1 ", text).strip()
+        if text:
+            lines.append(text)
+    return lines
+
+
+def quotations(lines):
+    """Keep exceptions with the target. Avoid venue, prize, navigation and example text."""
+    found = []
+    for i, line in enumerate(lines):
+        match = TARGET.match(line)
+        if not match:
+            continue
+        body = match[1].strip()
+        rows = [body] if body else lines[i+1:i+3]
+        for row in rows:
+            if len(row) < 3 or BOUNDARY.match(row) or NOT_TARGET.search(row) or TARGET.match(row):
+                break
+            found.append(row)
+    if not found:
+        for line in lines:
+            if re.search(r"예시|예를 들어|우대|가점|예제|https?://", line):
+                continue
+            for part in re.split(r"(?<=[.!?])\s+", line):
+                if SENTENCE.search(part):
+                    found.append(part)
+    return list(dict.fromkeys(q if len(q) <= 240 else q[:239] + "…" for q in found))[:3]
+
+
+def supplement(fields, lines):
+    """Only single, explicit target sections. Leave alternatives and exceptions unresolved."""
+    if fields["kind"] != "non_kdt" or sum(bool(TARGET.match(l)) for l in lines) != 1:
+        return
+    body = "\n".join(lines)
+    if re.search(r"타\s*대학|다른\s*대학|전국|무관|제외|예외|외부|가점|예시|대학원생|누구든|"
+                 r"이외|제한 없|(?:^|\n)(?:또는|혹은|단,)|(?:참여|신청|참가|지원)\s*가능", body):
+        return
+    quotes = quotations(lines)
+    if not quotes:
+        return
+    first = quotes[0]
+    school, _, team = first.partition("(")
+    if (TEAM.fullmatch(team.removesuffix(")")) and first.endswith(")") and
+            re.fullmatch(r"[가-힣]+대학교 재학생 및 휴학생 누구나", school) and
+            body.count("대학교") == 1 and not fields.get("schools")):
+        fields["schools"] = conditions.school_name(school)
+    if re.fullmatch(r"[가-힣A-Za-z]+(?:융합|공과|사범|예술|과학)대학 재학생 및 휴학생", first) and not fields.get("department"):
+        fields["department"] = "unknown"
+    if (re.fullmatch(r"[\w· ,()]{1,70}관련 학과 졸업예정자\s*\(또는 기졸업자\)", first)
+            and body.count("졸업예정자") == 1 and not fields.get("study_options")
+            and not re.search(r"재학생|휴학생|비전공|(?:지원|참가) 가능|중 하나", body)):
+        fields["study_options"] = "expected,graduate"
+        fields["department"] = "unknown"
+
+
+def gap(card, quotes, lines):
+    """A concrete check and its next action, separate from any deadline issue."""
+    if card.get("inviteOnly"):
+        return "초대 여부", "주최 측에서 받은 초대 링크나 코드 확인"
+    if not card["official"] and not card.get("poster"):
+        return "목록만 수집", "주최 측 원문에서 참가 대상과 제한 사항 확인"
+    text = " ".join(quotes)
+    if "대표 요건" in "\n".join(lines) and "참가제한" in text and any("한국 국적자" in l for l in lines):
+        return "트랙·대표 자격", "트랙별 참가 제한과 개인·팀 대표의 국적 및 소속 요건 확인"
+    if TEAM.search(text):
+        return "팀 지원 시 소속 요건", "팀으로 지원한다면 지정 단과대 소속 팀원이 있는지 확인"
+    if "수강생 중" in text and "결선 통과" in text:
+        return "수강·예선 이력", "해당 과목 수강 및 결선 진출 여부 확인"
+    if "구성원" in text:
+        return "기관 소속", "공고에서 지정한 기관의 구성원에 해당하는지 확인"
+    if "보유자" in text and "역량" in text:
+        return "직무 역량", "자격 요건에 적힌 기술을 활용할 수 있는지 확인"
+    if "미성년자" in text:
+        return "연령별 참여 조건", "연령에 따른 운영진 확인 절차와 참여 범위 대조"
+    if "students worldwide" in text.lower() and "teams of up to" in text.lower():
+        return "학생 신분·팀 구성", "허용 학적과 팀 인원 한도를 원문과 대조"
+    if card.get("poster"):
+        return "포스터 대조 필요", "포스터 원본에서 참가 대상과 예외 조건 확인"
+    if not quotes:
+        if any((m := TARGET.fullmatch(l)) and not m[1] for l in lines):
+            return "자격란에 제목만 표시", "신청 페이지에서 지원 대상과 예외 조건 확인"
+        return "자격 문구를 찾지 못함", "신청서나 첨부 안내에서 지원 대상과 제한 사항 확인"
+    return "지원 범위·예외", "인용된 지원 대상과 추가 제한 사항 대조"

@@ -424,7 +424,7 @@ class WatchBoard(board.Board):
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
-                        "vision_result", "accept_plan", "clear_plan", "watch_check", "topic_result")
+                        "vision_result", "accept_plan", "clear_plan", "watch_check", "topic_result", "set_topic")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
@@ -438,6 +438,15 @@ class WatchBoard(board.Board):
         modified = custom or op != "state" or (changed_sources and existing)
         if op == "reset":
             s.pop("radar")
+        elif op == "set_topic":
+            card = cards.get(data["key"])
+            topic = data.get("topic")
+            board.ensure(space == "mine" and card and card["site"] in radar["sites"]
+                         and topic_agent.editable(card) and not briefing.describe(card, s["profile"], now)["ended"]
+                         and isinstance(topic, str) and (topic == "other" or topic in domains.LABELS),
+                         "공고와 분야를 다시 확인하세요.")
+            topic_agent.apply(card, dict(topic=topic, quote="", manual=True))
+            evaluate(s, card, now, profile=True)
         elif op == "topic_result":
             card = cards.get(data["key"])
             board.ensure(card and card["site"] in radar["sites"] and topic_agent.possible(card)

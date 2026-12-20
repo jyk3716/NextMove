@@ -26,6 +26,8 @@ HINTS = {
     "embedded": r"반도체|칩셋|센서|회로|보드|microchip",
     "algorithm": r"자료구조|문제\s*풀이|코테",
     "blockchain": r"분산원장|탈중앙|스마트 계약",
+    "software": r"소프트웨어|서비스를 만들|프로그래밍|software development",
+    "quantum": r"양자 컴퓨|양자 회로|큐비트|qubit|quantum computing",
 }
 
 
@@ -40,11 +42,15 @@ def source_id(card):
     return signature([card["version"], card["title"], card["fields"]["source"]])
 
 
-def possible(card):
-    return (card["fields"]["topics"] == ["other"] and not card.get("item")
-            and not card.get("topicReview") and not card.get("manual")
+def editable(card):
+    return ((card["fields"]["topics"] == ["other"] or card.get("topicReview"))
+            and not card.get("item") and not card.get("manual")
             and not domains.administrative(card["title"], card["fields"]["source"])
             and not card.get("closed") and not card.get("expired") and card.get("feedback") != "hide")
+
+
+def possible(card):
+    return editable(card) and not card.get("topicReview")
 
 
 def checked(brief, topic, line):
@@ -89,6 +95,10 @@ def review(card):
 
 
 def apply(card, result):
+    if result.get("manual") and result["topic"] == "other":
+        card.pop("topicReview", None)
+        card["fields"]["topics"] = ["other"]
+        return
     card["topicReview"] = dict(result, source=source_id(card))
     if result["topic"] != "other":
         card["fields"]["topics"] = [result["topic"]]

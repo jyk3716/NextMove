@@ -70,6 +70,8 @@ const topics = {
   design: "UI·UX 디자인",
   algorithm: "알고리즘",
   blockchain: "블록체인",
+  software: "소프트웨어 개발",
+  quantum: "양자 컴퓨팅",
   other: "분야 미확인",
 };
 const rules = {

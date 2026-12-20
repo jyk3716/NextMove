@@ -41,6 +41,45 @@ def show(row, now=NOW):
 
 
 class Briefing(unittest.TestCase):
+    def test_narrative_english_and_false_targets(self):
+        for quote in ("영상 제작에 관심 있는 학생이라면 누구나!", "초대받은 사용자만 참여할 수 있습니다."):
+            self.assertEqual(show(record(quote))["quotes"], [quote])
+        english = "Undergraduate and graduate students worldwide, including those on leave"
+        self.assertEqual(show(record("Eligibility\n"+english+"\nChoose a track\nVision"))["quotes"], [english])
+        self.assertEqual(show(record("대상: 교원 17층 라운지\n대상: 100만원\n이전글\n참가 대상: 재학생"))["quotes"], [])
+        self.assertFalse(show(record("학생이라면 누구나!", official=False))["quotes"])
+        self.assertFalse(show(record("안내\n[포스터 OCR]\n대상: 재학생"))["quotes"])
+
+    def test_clock_alone_is_not_an_unknown_qualification(self):
+        brief = show(record("참가 대상: 재학생 및 휴학생"))
+        self.assertEqual(brief["facts"], [dict(label="허용 학적", status="충족")])
+        self.assertFalse(brief["conditional"])
+        self.assertTrue(any("마감 시각" in t["label"] for t in brief["tasks"]))
+        self.assertTrue(any(f["status"] == "미확인" for f in show(record("참가 대상: 재학생\n참가제한 있음"))["facts"]))
+
+    def test_team_and_personal_requirements_are_separate(self):
+        text = "참가 대상: 가상대학교 재학생 및 휴학생 누구나(팀 지원 시 AI융합대학 소속 학생이 최소 한 명 포함돼야 합니다.)"
+        state = board.starter("mine", NOW)
+        state.update(radar=scout.initial(), now=NOW.isoformat())
+        scout.ingest(state, [record(text + "\n신청 마감: 2026.12.22 20:00")], [], NOW)
+        card = next(iter(state["radar"]["cards"].values()))
+        for school, expected in (("가상대","충족"), ("예시대","불충족"), ("","미확인")):
+            brief = briefing.describe(card, dict(state["profile"], school=school), NOW)
+            facts = {x["label"]:x["status"] for x in brief["facts"]}
+            self.assertEqual(facts["소속 대학"], expected)
+            self.assertEqual(facts["팀 지원 시 소속 요건"], "미확인")
+            self.assertEqual(brief["conditional"], expected != "불충족")
+        self.assertNotIn("소속 대학", show(record(text+"\n타 대학도 지원 가능"))["missing"])
+        self.assertNotIn("소속 대학", show(record("주최: 가상대학교\n참가 대상: AI융합대학 재학생 및 휴학생"))["missing"])
+
+    def test_job_requirement_does_not_infer_graduation_or_skill(self):
+        text = "4. 자격 요건\n- 컴퓨터공학 등 관련 학과 졸업예정자 (또는 기졸업자)\n- 개발 역량 보유자\n5. 우대 사항\n- 경력자"
+        brief = show(record(text))
+        self.assertEqual(len(brief["quotes"]), 2)
+        self.assertEqual(brief["missing"], ["학적·졸업예정 여부"])
+        self.assertIn(dict(label="직무 역량", status="미확인"), brief["facts"])
+        self.assertFalse(show(record(text + "\n비전공자도 지원 가능"))["missing"])
+
     def test_conditional_discovery_never_overrides_conflicts(self):
         s = board.starter("mine", NOW)
         s.update(radar=scout.initial(), now=NOW.isoformat())

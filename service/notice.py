@@ -2,7 +2,7 @@
 
 import re
 
-from service import citations, conditions, deadlines, evidence_search, intake
+from service import citations, conditions, criteria, deadlines, evidence_search, intake
 from service.evaluation import signature
 
 REGION = re.compile(r"전국\s*(?:대학(?:교)?|전문대)(?:\s*[·ㆍ,/]\s*(?:전문대|대학교?))+")
@@ -141,6 +141,11 @@ def extract(record):
             docs.extend(x.strip() for x in re.split(r"[,，]| 및 ", m[1]) if 1 <= len(x.strip()) <= 80)
     combined = title + "\n" + text
     fields = intake.classify(combined)
+    quotes = []
+    if record["official"]:
+        clean = criteria.lines_of(text)
+        criteria.supplement(fields, clean)
+        quotes = criteria.quotations(clean)
     closed = bool(CLOSED.search(title) or any(CLOSED.search(l) for l in lines if len(l) < 95 and "수 있" not in l))
     flags = []
     if not record["official"]:
@@ -148,15 +153,18 @@ def extract(record):
     if not end:
         flags.append("접수 마감 시각 미확인")
     if not evidence:
-        flags.append("지원 자격 근거 부족")
+        flags.append("지원 자격 원문 대조 필요" if quotes else "지원 자격 근거 부족")
     if record.get("truncated") or deadlines.CAUTION.search(combined):
         flags.append("본문 일부 또는 조기 마감 확인 필요")
     rules = set(fields["rules"])
-    if RESTRICTION.search("\n".join(evidence)) or re.search(r"참가제한|신청이 불가|참여 제한|전문대|재참여 제한", text):
+    if RESTRICTION.search("\n".join(evidence + quotes)) or re.search(r"참가제한|신청이 불가|참여 제한|전문대|재참여 제한", text):
         flags.append("예외·제한 조건 확인 필요")
 
     if fields["topics"] == ["other"] or fields["topic_suggestions"]:
         flags.append("세부 활동 분야 확인 필요")
+    deadline_only = (flags == ["접수 마감 시각 미확인"] and "other_unknown" not in rules
+                     and len(quotes) == 1 and quotes[0] in ("재학생", "재학생 및 휴학생")
+                     and bool(fields.get("study_options") or "undergraduate" in rules))
     if flags or "other_unknown" in rules:
         rules.add("other_unknown")
     if fields["kind"] == "card_other" and "no_training_restriction" not in rules:
@@ -170,7 +178,9 @@ def extract(record):
                   source=text, title=title, org=record["org"], url=record["url"], deadline=end)
     facts = {k: v for k, v in fields.items() if k not in ("source", "notices", "topic_suggestions", "title", "org", "url")}
     compact = lambda s: re.sub(r"\s+", "", s)
-    facts.update(terms=compact("\n".join(evidence)), activity=compact("\n".join(activity)), closed=closed,
+    terms = list(dict.fromkeys(evidence + [q for q in quotes if not any(q in e for e in evidence)]))
+    facts.update(terms=compact("\n".join(terms)), activity=compact("\n".join(activity)), closed=closed,
                  constraints=compact("\n".join(l for l in lines if RESTRICTION.search(l))))
-    return dict(fields=fields, proof=proof, eligibility=list(dict.fromkeys(evidence))[:6],
+    return dict(fields=fields, proof=proof, eligibility=quotes or list(dict.fromkeys(evidence))[:6],
+                deadlineOnly=deadline_only,
                 activity=activity[:4], flags=flags, closed=closed, version=signature(facts))

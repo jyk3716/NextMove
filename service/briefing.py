@@ -2,28 +2,12 @@
 from datetime import datetime, timedelta
 import re
 
-from service import board, deadlines, domains, eligibility, linked
+from service import board, criteria, deadlines, domains, eligibility, linked
 from service.evaluation import signature
 
 
-PREFIX = re.compile(r"^(?:(?:[가-하]|\d{1,2})[.)]\s*|[❍Ο●○◯◆◇•■□▶▷✔✓※*#·ㆍ①-⑳➊-➓-]\s*)+")
 PERIOD = re.compile(r"^(?:참가\s*)?(?:지원서\s*)?(?:신청|접수|모집|지원)\s*(?:기간|기한|마감(?:일시|일|시각)?)?\s*(?:[:：]\s*|(?=[~∼～\d])|$)(.*)$")
-TARGET = re.compile(r"^(?:(?:참가|지원|모집|신청|교육|참여|선발)\s*(?:대상|자격|요건|조건)|자격\s*요건|대\s*상)(?:\s*[:：]\s*|\s+|$)(.*)")
-STOP = re.compile(r"^(?:평가|시상|문의|주최|장소|지원 방법|참가 신청|모집 분야|일시|모집 기간|신청 기간|제출물|심사 기준|접수 기간|본선|선택|유의사항|선발 방법|일정|다음글|이전글|프로그램 세부|총상금|첨부해)")
 PLACEHOLDER = "공식 공고에서 제출물 확인"
-
-
-def lines_of(card):
-    body = card["fields"]["source"].partition("[포스터 OCR")[0]
-    lines = []
-    for text in body.splitlines():
-        if re.match(r"^\s*(이전글|다음글)", text):
-            break
-        text = PREFIX.sub("", text.strip()).strip()
-        text = re.sub(r"^\[((?:참가|지원|접수|모집|신청|제출|필수|자격|대상|준비)[ 가-힣]{0,12})\]", r"\1 ", text).strip()
-        if text:
-            lines.append(text)
-    return lines
 
 
 def parse_period(body, section=""):
@@ -109,25 +93,6 @@ def deadline(card, lines):
     return "", "", "마감 미확인"
 
 
-def requirements(card, lines):
-    if card.get("verified"):
-        return card["eligibility"][:3]
-    quotes = []
-    for i, line in enumerate(lines):
-        match = TARGET.match(line)
-        if not match:
-            continue
-        body = match[1]
-        if body and not body.startswith(("상", "수상", "시상", "(", "·")):
-            quotes.append(body)
-        if not body:
-            for row in lines[i+1:i+3]:
-                if STOP.match(row) or len(row) < 4:
-                    break
-                quotes.append(row)
-    return list(dict.fromkeys(q[:180] for q in quotes if len(q) >= 4))[:3]
-
-
 def materials(card, lines):
     """Keep source order and stop at section boundaries, not at a colon or emoji."""
     found = []
@@ -146,7 +111,7 @@ def materials(card, lines):
             continue
         if not section:
             continue
-        if STOP.match(line) or re.match(r"^[📆📅🏆⚠💡📢🔷]|^(?:제출\s*(?:방법|기한|기간)|접수\s*방법|참고|문의|신청방법|심사|선택)", line):
+        if criteria.BOUNDARY.match(line) or re.match(r"^[📆📅🏆⚠💡📢🔷]|^(?:제출\s*(?:방법|기한|기간)|접수\s*방법|참고|문의|신청방법|심사|선택)", line):
             section = False
             continue
         if line in ("필수", "공통"):
@@ -187,13 +152,14 @@ def can_suggest(card, now):
 
 def describe(card, profile, now):
     fields = card["fields"]
-    lines = lines_of(card)
+    lines = criteria.lines_of(fields["source"])
     value, proof, source = deadline(card, lines)
     day = linked.registration_date(card, now)
     ended = bool(card.get("closed") or card.get("expired")
                  or re.search(r"^\[(?:접수\s*|모집\s*)?(?:마감|종료|완료)\]", card["title"]) or
                  (value and (value < day if len(value) == 10 else value <= now.isoformat()[:16])))
-    quotes = requirements(card, lines)
+    quotes = card["eligibility"][:3] if card.get("verified") else (
+        criteria.quotations(lines) if card["official"] else [])
     docs = materials(card, lines) if card["official"] else []
     todo = []
 
@@ -223,9 +189,13 @@ def describe(card, profile, now):
         add("제출", doc)
     if not value or len(value) == 10 or source == "목록 기준":
         add("확인", "주최 측 원문에서 접수 마감 시각 확인" if value else "참가 신청 기간과 마감 시각 확인")
-    if not card.get("verified") and ("other_unknown" in fields["rules"] or not quotes):
-        add("확인", "지원 대상과 예외 조건 대조" if quotes else "참가 자격과 제한 사항 확인")
-    if card.get("question") and card.get("answer", "unknown") == "unknown":
+    gap = None
+    only_date = card.get("deadlineOnly") and card.get("flags") == ["접수 마감 시각 미확인"]
+    if not card.get("verified") and not only_date and ("other_unknown" in fields["rules"] or not quotes):
+        gap = criteria.gap(card, quotes, lines)
+        add("확인", gap[1])
+    if (card.get("question") and card.get("answer", "unknown") == "unknown"
+            and not (card.get("condition") == "adult_student" and profile.get("adult") == "yes")):
         add("확인", card["question"])
     if not docs:
         add("확인", "포스터 원본에서 제출 서류와 신청 방법 확인" if card.get("poster") else "제출물과 신청 방법 확인")
@@ -238,8 +208,8 @@ def describe(card, profile, now):
              for k, v in checks.items()]
     if joint:
         facts.append(dict(label="참가 신청 · 두 곳 모두 등록", status="필수"))
-    if "other_unknown" in fields["rules"]:
-        facts.append(dict(label="참가 자격과 제한 사항", status="미확인"))
+    if gap and card["official"]:
+        facts.append(dict(label=gap[0], status="미확인"))
     if card.get("until") and card.get("condition"):
         domestic = card["condition"] == "domestic_student"
         education = profile["education"]
@@ -252,7 +222,17 @@ def describe(card, profile, now):
         elif card.get("question") and card.get("decision") == "DEFER":
             facts.append(dict(label="참가 조건 답변", status=eligibility.STATUS[card.get("answer") or "unknown"]))
     if not card["official"]:
-        facts.append(dict(label="주최 측 원문", status="확인 필요"))
+        label = "주최 측 원문"
+        if card.get("poster"):
+            label = "포스터 원본 대조"
+        elif card.get("site") == "dev":
+            label = "목록만 수집 · 원문 미확보" if linked.routes(card["url"]) else "목록만 수집 · 원문 자동 조회 미지원"
+        facts.append(dict(label=label, status="확인 필요"))
+    missing = [label for k, label in (("school_only", "소속 대학"), ("study_options", "학적·졸업예정 여부"),
+                                      ("graduation_range", "졸업월"), ("adult_only", "성인 여부"),
+                                      ("citizen_only", "국적")) if checks.get(k) == "미확인"]
+    if missing:
+        add("확인", "내 조건 설정에서 " + " · ".join(missing) + " 확인")
     conditional = (card.get("decision") == "DEFER" and fields["topics"] != ["other"] and not ended and bool(value)
                    and source == "원문" and can_suggest(card, now)
                    and conditional_match(profile, fields, [f["status"] for f in facts]))
@@ -262,7 +242,7 @@ def describe(card, profile, now):
     token = signature([card["version"], value, todo])
     done = card.get("prepDone", {})
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
-                conditional=conditional,
+                conditional=conditional, missing=missing,
                 activity=activity(card, lines),
                 target=goal if goal >= day else "", facts=facts, tasks=todo, token=token,
                 done=done.get("indices", []) if done.get("token") == token else [])

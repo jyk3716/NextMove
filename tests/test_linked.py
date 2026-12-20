@@ -45,6 +45,26 @@ def lead(url):
 
 
 class Linked(unittest.TestCase):
+    def test_directory_event_requires_matching_public_detail(self):
+        urls = ["https://event-us.kr/team/event/12345", "https://www.meetup.com/team/events/67890/",
+                "https://developeracademy.postech.ac.kr/event/program-intro"]
+        text = "AI 프로젝트\n참가 대상: 재학생 및 휴학생\n" + "행사 신청 안내입니다. " * 6
+        for u in urls:
+            self.assertEqual(linked.routes(u), [u])
+            for invalid in (u + "?ref=home", u + "#other", u + "/../profile", u.replace("https:", "http:")):
+                self.assertFalse(linked.routes(invalid))
+            for body, expected in ((text, True), (text.replace("AI 프로젝트", "다른 행사"), False), ("", False)):
+                rows, _ = linked.enrich([lead(u)], [], rendered={u:body})
+                self.assertEqual(rows[0]["official"], expected)
+                if expected:
+                    card = linked.inspect(rows[0], scout.notice.extract(rows[0]))
+                    self.assertIn("other_unknown", card["fields"]["rules"])
+                    self.assertFalse(card.get("verified"))
+            def blocked(url):
+                self.assertTrue(url.endswith("robots.txt"))
+                return "User-agent: *\nDisallow: /"
+            self.assertFalse(linked.enrich([lead(u)], [], blocked)[0][0]["official"])
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
