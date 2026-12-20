@@ -33,6 +33,11 @@ LIMIT = re.compile(
     r"\b(?:eligible|eligibility|only|must|required|invitation|students?|residents?|ages?|teams?|except)\b", re.I)
 
 
+def table_label(text):
+    return re.sub(r"^((?:참가|신청|지원|접수|모집)\s*(?:기간|기한|마감|대상|자격|방법))\s*[|｜]\s*",
+                  r"\1: ", text)
+
+
 def lines_of(source):
     body = source.partition("[포스터 OCR")[0]
     lines = []
@@ -40,6 +45,9 @@ def lines_of(source):
         if re.match(r"^\s*(이전글|다음글)", text):
             break
         text = PREFIX.sub("", text.strip()).strip()
+        text = re.sub(r"^(?:👥|📝)\s*", "", text)
+        # Some public boards convert two-column tables to a line with a vertical bar.
+        text = table_label(text)
         text = re.sub(r"^\[((?:참가|지원|접수|모집|신청|제출|필수|자격|대상|준비)[ 가-힣]{0,12})\]", r"\1 ", text).strip()
         if text:
             lines.append(text)
@@ -66,13 +74,72 @@ def quotations(lines):
             for part in re.split(r"(?<=[.!?])\s+", line):
                 if SENTENCE.search(part) or re.match(r"만\s*\d{1,2}세\s*이상\s*또는.{1,80}졸업.{0,32}지원\s*가능", part):
                     found.append(part)
+    if any("참여학과" in q for q in found):
+        found.extend(l for l in lines if re.match(r"모집\s*인원\s*[:：]\s*[가-힣]+대학교\s+학생", l))
+    if not found:
+        found.extend(l for l in lines if re.search(r"\bUniversity\s+only\b", l, re.I))
     return list(dict.fromkeys(q if len(q) <= 240 else q[:239] + "…" for q in found))[:3]
+
+
+def campus_limit(lines):
+    """A school must be named in the participant condition, never just the host or venue."""
+    targets = [m[1] for line in lines if (m := TARGET.match(line))]
+    if len(targets) != 1 or re.search(
+            r"타\s*대학|다른\s*대학|전국|무관|우대|가점|누구나|제한\s*없|예외|또는|외부|지원\s*가능|참가\s*가능",
+            "\n".join(lines)):
+        return ""
+    target = targets[0]
+    school = r"(?!(?:참여|소속|주최|운영|협약|우리|해당)대학교)[가-힣]{2,14}대학교"
+    group = re.fullmatch(rf"({school}(?:\s*[,·]\s*{school})+)\s+소속\s+재학생[.]?", target)
+    if group and 2 <= target.count("대학교") <= 16:
+        return ", ".join(re.split(r"\s*[,·]\s*", group[1]))
+    faculty = re.fullmatch(
+        rf"({school})\s+[가-힣A-Za-z· /()]+(?:학부|학과|대학|전공)\)?\s+재학생"
+        r"(?:\s*(?:※|\().{0,35}제외\)?)?", target)
+    if faculty and target.count("대학교") == 1:
+        return faculty[1]
+    if re.fullmatch(r".{0,32}참여학과\s*소속\s*재학생", target):
+        quotas = [m[1] for line in lines if (m := re.fullmatch(
+            rf"모집\s*인원\s*[:：]\s*({school})\s+학생\s*\d+\s*명(?:\s*내외)?(?:\s*\([^()]+\))?", line))]
+        if len(quotas) == 1 and "\n".join(lines).count("대학교") == 1:
+            return quotas[0]
+    return ""
+
+
+def application_forms(lines):
+    """Collect named documents only. Do not copy email addresses, links or optional examples."""
+    forms = []
+    for i, line in enumerate(lines):
+        if re.search(r"선택|예시|면제|불필요|생략|택\s*1|또는|필요\s*없", line):
+            continue
+        method = re.match(r"^(?:접수|신청|지원)\s*방법\s*[:：]\s*(.+)", line)
+        if method and re.search(r"제출|작성|접수", method[1]):
+            form = re.search(r"접수양식\s*\(([^()]{1,20}서)\)|((?:참가\s*)?신청\s*(?:서식|서)|제안서|기획서)", method[1])
+            if form and re.fullmatch(r"[가-힣 ]+", form[1] or form[2]):
+                forms.append(form[1] or form[2])
+        if re.fullmatch(r"(?:신청방법\s*&\s*)?제출\s*서류", line):
+            if sum(bool(re.fullmatch(r"\d+부문", part)) for part in lines[i+1:]) > 1:
+                continue
+            for doc in lines[i+1:i+5]:
+                if re.fullmatch(r"\d+부문", doc):
+                    if doc != lines[i+1]:
+                        break
+                    continue
+                if not re.fullmatch(r"[가-힣 ]{2,50}(?:서|서류|서식)", doc) or re.search(
+                        r"선택|예시|면제|해당자|또는|생략|불필요", doc):
+                    break
+                forms.extend(re.split(" 및 ", doc))
+    return list(dict.fromkeys(forms))
 
 
 def supplement(fields, lines):
     """Only single, explicit target sections. Leave alternatives and exceptions unresolved."""
     if fields["kind"] != "non_kdt" or sum(bool(TARGET.match(l)) for l in lines) != 1:
         return
+    if not fields.get("schools") and (school := campus_limit(lines)):
+        fields["schools"] = school
+        if re.search(r"학부|학과|전공|대학 재학생", "\n".join(lines)):
+            fields["department"] = "unknown"
     body = "\n".join(lines)
     if re.search(r"타\s*대학|다른\s*대학|전국|무관|제외|예외|외부|가점|예시|대학원생|누구든|"
                  r"이외|제한 없|(?:^|\n)(?:또는|혹은|단,)|(?:참여|신청|참가|지원)\s*가능", body):
@@ -130,6 +197,12 @@ def gap(card, quotes, lines):
     if not card["official"] and not card.get("poster"):
         return "목록만 수집", "주최 측 원문에서 참가 대상과 제한 사항 확인"
     text = " ".join(quotes)
+    if re.search(r"지도교수\s*포함", text):
+        return "지도교수 포함 여부", "지도교수를 포함한 팀 구성과 인원 상한 확인"
+    if re.search(r"마감일?까지\s*시제품이?\s*완료", "\n".join(lines)):
+        return "시제품 준비 여부", "지원하려는 부문에서 접수 마감까지 시제품이 필요한지 확인"
+    if re.search(r"\b(?:University|students)\s+only\b", "\n".join(lines), re.I):
+        return "지정 학교 소속", "주최 측이 지정한 학교와 재학 중인 학교의 영문명 대조"
     if "대표 요건" in "\n".join(lines) and "참가제한" in text and any("한국 국적자" in l for l in lines):
         return "트랙·대표 자격", "트랙별 참가 제한과 개인·팀 대표의 국적 및 소속 요건 확인"
     if TEAM.search(text):

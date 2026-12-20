@@ -51,7 +51,7 @@ PATTERNS = {
     "data": r"데이터\s*(?:분석|엔지니어링|시각화|과학|사이언스(?!학과))|빅데이터|data (?:analy|science|engineer|visuali)",
     "security": r"보안(?!학과|·개인정보)|화이트\s*해커|해킹|(?<![a-z])(?:cyber[- ]?)?security(?![a-z])|\bCTF\b",
     "cloud": r"클라우드|쿠버네티스|데브옵스|\b(?:devops|cloud|kubernetes|docker|awskrug|aws|azure|gcp)\b",
-    "embedded": r"임베디드|펌웨어|로봇|온디바이스|아두이노|(?<![a-z])(?:embedded|robotics|iot|firmware|microcontroller)(?![a-z])",
+    "embedded": r"임베디드|펌웨어|로봇|온디바이스|아두이노|자율\s*주행\s*(?:챌린지|경진대회|로봇|차량|개발)|(?<![a-z])(?:embedded|robotics|iot|firmware|microcontroller)(?![a-z])",
     "design": r"사용자\s*경험\s*디자인|프로덕트\s*디자인|(?<![a-z])(?:ui/?ux|ux/?ui|ui\s*디자인|ux\s*디자인|figma)(?![a-z])",
     "algorithm": r"알고리즘\s*(?:대회|경진|공부|스터디|문제|강의|교육|캠프|특강|설계)|코딩\s*(?:테스트|경진대회)|코테\s*습관|competitive programming|algorithm contest",
     "blockchain": r"블록체인|스마트\s*컨트랙트|blockchain|web3|smart contract",

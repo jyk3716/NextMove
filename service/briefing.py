@@ -79,6 +79,7 @@ def deadline(card, lines, window=None):
             try:
                 before, arrow, revised = body.partition("→")
                 raw = timing.organizer_range(before.strip(), card["title"]) if extra else before.strip()
+                raw = timing.printed_period(raw, card["title"])
                 if window and not re.search(r"20\d\d[./년-]", raw) and (
                         raw.startswith(("~", "∼", "～")) or re.search("마감|기한|까지", quote)):
                     raw = timing.with_event_year(raw, window)
@@ -157,7 +158,7 @@ def materials(card, lines):
             found.append(doc)
         if len(found) >= 12:
             break
-    return list(dict.fromkeys(found))[:12]
+    return list(dict.fromkeys(found or criteria.application_forms(lines)))[:12]
 
 
 def activity(card, lines):

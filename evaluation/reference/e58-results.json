@@ -1,0 +1,375 @@
+{
+  "first": {
+    "experiment": "E58",
+    "mode": "excerpt",
+    "complete": true,
+    "calls": 0,
+    "dataset": "d6befffa87f13f98dfe513a777e091664928f4dc7267721e581ab8251d2a59da",
+    "engine": "a4c00ebbbc53504978880fa468bf17c5531cda8bf5b7850d1dc099b447684669",
+    "rows": [
+      {
+        "id": "R01",
+        "decision": "RECOMMEND",
+        "deadline": "2026-08-14T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [
+          "신청 서식"
+        ],
+        "group": "good"
+      },
+      {
+        "id": "R02",
+        "decision": "RECOMMEND",
+        "deadline": "2026-11-20T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "good"
+      },
+      {
+        "id": "R03",
+        "decision": "RECOMMEND",
+        "deadline": "2026-06-15T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [
+          "분석보고서",
+          "분석요약서"
+        ],
+        "group": "good"
+      },
+      {
+        "id": "R04",
+        "decision": "DEFER",
+        "deadline": "",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "check"
+      },
+      {
+        "id": "R05",
+        "decision": "DEFER",
+        "deadline": "2026-07-12T23:59",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R06",
+        "decision": "SILENT",
+        "deadline": "2027-01-29",
+        "topics": [
+          "other"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "check"
+      },
+      {
+        "id": "R07",
+        "decision": "DEFER",
+        "deadline": "2026-11-15",
+        "topics": [
+          "mobile"
+        ],
+        "repeated": 0,
+        "missing": [
+          "기획서"
+        ],
+        "group": "conditional"
+      },
+      {
+        "id": "R08",
+        "decision": "DEFER",
+        "deadline": "",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [
+          "참가 신청서"
+        ],
+        "group": "check"
+      },
+      {
+        "id": "R09",
+        "decision": "DEFER",
+        "deadline": "2026-07-03T18:00",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [
+          "제안서"
+        ],
+        "group": "conditional"
+      },
+      {
+        "id": "R10",
+        "decision": "SILENT",
+        "deadline": "",
+        "topics": [
+          "other"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "check"
+      },
+      {
+        "id": "R11",
+        "decision": "DEFER",
+        "deadline": "2026-09-28T17:00",
+        "topics": [
+          "ai_agent"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R12",
+        "decision": "DEFER",
+        "deadline": "",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [
+          "참가신청서"
+        ],
+        "group": "check"
+      },
+      {
+        "id": "R13",
+        "decision": "DEFER",
+        "deadline": "",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "check"
+      },
+      {
+        "id": "R14",
+        "decision": "DEFER",
+        "deadline": "",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "check"
+      }
+    ],
+    "summary": {
+      "tab": 6,
+      "expected": 7,
+      "shown": 7,
+      "hits": 6,
+      "wrong_school": 1,
+      "excluded": 0,
+      "date": 8,
+      "dates": 13,
+      "topic": 10,
+      "topics": 11,
+      "missing": 7,
+      "documents": 7,
+      "repeated": 0
+    }
+  },
+  "replay": {
+    "experiment": "E58",
+    "mode": "excerpt",
+    "complete": true,
+    "calls": 0,
+    "dataset": "d6befffa87f13f98dfe513a777e091664928f4dc7267721e581ab8251d2a59da",
+    "engine": "5d279aa8007fee1259068a49e5c04531cdace39bf64209ef5a0f8a612730a601",
+    "rows": [
+      {
+        "id": "R01",
+        "decision": "RECOMMEND",
+        "deadline": "2026-08-14T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "good"
+      },
+      {
+        "id": "R02",
+        "decision": "RECOMMEND",
+        "deadline": "2026-11-20T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "good"
+      },
+      {
+        "id": "R03",
+        "decision": "RECOMMEND",
+        "deadline": "2026-06-15T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "good"
+      },
+      {
+        "id": "R04",
+        "decision": "DEFER",
+        "deadline": "2026-09-23T18:00",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R05",
+        "decision": "DEFER",
+        "deadline": "2026-07-12T23:59",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R06",
+        "decision": "DEFER",
+        "deadline": "2027-01-29",
+        "topics": [
+          "embedded"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R07",
+        "decision": "DEFER",
+        "deadline": "2026-11-15",
+        "topics": [
+          "mobile"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R08",
+        "decision": "DEFER",
+        "deadline": "2026-06-28",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R09",
+        "decision": "DEFER",
+        "deadline": "2026-07-03T18:00",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "conditional"
+      },
+      {
+        "id": "R10",
+        "decision": "SILENT",
+        "deadline": "2026-10-26T13:00",
+        "topics": [
+          "other"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "excluded"
+      },
+      {
+        "id": "R11",
+        "decision": "SILENT",
+        "deadline": "2026-09-28T17:00",
+        "topics": [
+          "ai_agent"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "excluded"
+      },
+      {
+        "id": "R12",
+        "decision": "DEFER",
+        "deadline": "2026-10-01T23:59",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "excluded"
+      },
+      {
+        "id": "R13",
+        "decision": "DEFER",
+        "deadline": "2026-10-18",
+        "topics": [
+          "software"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "excluded"
+      },
+      {
+        "id": "R14",
+        "decision": "DEFER",
+        "deadline": "",
+        "topics": [
+          "data"
+        ],
+        "repeated": 0,
+        "missing": [],
+        "group": "check"
+      }
+    ],
+    "summary": {
+      "tab": 8,
+      "confirmed": 3,
+      "conditional": 6,
+      "expected": 7,
+      "shown": 9,
+      "hits": 7,
+      "wrong_school": 0,
+      "excluded": 4,
+      "date": 13,
+      "dates": 13,
+      "topic": 11,
+      "topics": 11,
+      "missing": 0,
+      "documents": 7,
+      "repeated": 0
+    }
+  }
+}

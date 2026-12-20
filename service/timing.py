@@ -33,6 +33,23 @@ def organizer_range(body, title):
     return raw
 
 
+def printed_period(raw, title):
+    """Display only. Require the title edition AND matching weekdays for abbreviated dates."""
+    raw = re.sub(r"(?<=까지)\s+(?:온라인\s*)?(?:참가\s*)?신청서\s*제출[.]?$", "", raw)
+    years = set(re.findall(r"(?<!\d)20\d\d(?!\d)", title))
+    if len(years) != 1 or not re.search(r"까지|[~∼～]", raw):
+        return raw
+    parts = deadlines.RANGE.split(raw)
+    points = [deadlines.POINT.fullmatch(part) for part in parts if part]
+    if not points or not all(m and not m["year"] and m["weekday"] for m in points):
+        return raw
+    year = years.pop()
+    for part in parts:
+        if part:
+            deadlines.point(part, int(year), start=True)
+    return year + "년 " + raw.lstrip("~∼～ ")
+
+
 def full_years(body):
     """Only expand explicit Korean years, never a bare month/day pair."""
     return re.sub(r"(?<!\d)['’]?(\d{2})(?=\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일)", r"20\1", body)

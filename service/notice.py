@@ -76,7 +76,8 @@ def application_deadline(text, *, organizer_title=""):
         if re.match(r"^(?:이전글|다음글)", line):
             break
         extra = organizer_title and timing.ORGANIZER.match(line)
-        m = extra or timing.JOINT.match(line) or LABEL.match(line)
+        m = extra or timing.JOINT.match(line) or LABEL.match(
+            criteria.table_label(criteria.PREFIX.sub("", line))) or LABEL.match(line)
         if not m:
             continue
         body = m[1]
@@ -154,6 +155,8 @@ def extract(record):
     if record["official"]:
         clean = criteria.lines_of(text)
         criteria.supplement(fields, clean)
+        if not docs:
+            docs.extend(criteria.application_forms(clean))
         quotes = criteria.quotations(clean)
     closed = bool(CLOSED.search(title) or any(CLOSED.search(l) for l in lines if len(l) < 95 and "수 있" not in l))
     flags = []
