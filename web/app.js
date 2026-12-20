@@ -105,7 +105,7 @@ const nav = {
   history: ["history", "활동 기록"],
   reports: ["target", "평가 결과"],
 };
-const tabs = { good:"추천", check:"확인 필요", changed:"변경", outside:"관심 분야 밖",
+const tabs = { good:"추천", check:"확인 필요", outside:"관심 분야 밖",
   excluded:"제외", applied:"지원 완료", all:"전체", hide:"숨김" };
 const images = ["orbit", "braces", "blocks", "zap", "database", "network"];
 const demoKey = "nextmove-workspace";

@@ -63,3 +63,16 @@ state.profile = {};
 const detail = ctx.watchDetail({...cards.selected,activity:[],eligibility:[],review:true,
   changes:["접수 마감 2026-12-21T20:00 → 2026-12-22T20:00"]});
 assert.ok(detail.includes("접수 마감 2026-12-21 20:00 → 2026-12-22 20:00"));
+
+// A change is an event on the card, not a separate destination.
+const previous = {proof:"2026-12-21 20:00",activity:[],eligibility:[]};
+for (const [item, destination] of [
+  [{discovered:true,decision:"UPDATE",watch:{previous}}, "good"],
+  [{decision:"RETRACT",reason:"LOST_ELIGIBILITY",watch:{previous}}, "excluded"],
+  [{decision:"DEFER",watch:{review:true,previous}}, "check"],
+  [{applied:true,watch:{previous}}, "applied"],
+]) {
+  assert.ok(ctx.matchesTab(item,"all"));
+  assert.ok(ctx.matchesTab(item,destination));
+  assert.ok(!ctx.matchesTab(item,"changed"));
+}

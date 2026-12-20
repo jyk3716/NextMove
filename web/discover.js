@@ -44,8 +44,6 @@ function group(a) {
 function matchesTab(a, key) {
   if (a.watch?.feedback === "hide") return key === "hide";
   if (key === "all") return true;
-  if (key === "changed") return ["UPDATE","RETRACT"].includes(status(a)) ||
-    ["UPDATE","RETRACT"].includes(a.watch?.decision) || !!a.watch?.review || !!a.watch?.previous;
   return group(a) === key;
 }
 function compareRows(a,b) {
@@ -344,7 +342,7 @@ async function watchAction(b) {
     if (["start","public"].includes(step) && r.anchor && !confirm("이전 자동 탐색 예시와 해당 예시 일정을 초기화할까요?")) return;
     await change("scenario",{step});
     const candidate = Object.values(state.radar.cards).find(c=>["RECOMMEND","RETRACT","UPDATE"].includes(c.decision)) || Object.values(state.radar.cards)[0];
-    if (candidate) focusOpportunity("",candidate.key,step==="public"?"all":["earlier","lost"].includes(step)?"changed":"good");
+    if (candidate) focusOpportunity("",candidate.key,step==="public"?"all":"good");
     toast("새 알림 "+state.radar.alerts+"건");
     return;
   }
