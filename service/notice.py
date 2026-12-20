@@ -2,7 +2,7 @@
 
 import re
 
-from service import citations, conditions, criteria, deadlines, evidence_search, intake, timing
+from service import citations, conditions, criteria, deadlines, evidence_search, intake, readiness, timing
 from service.evaluation import signature
 
 REGION = re.compile(r"전국\s*(?:대학(?:교)?|전문대)(?:\s*[·ㆍ,/]\s*(?:전문대|대학교?))+")
@@ -152,14 +152,22 @@ def extract(record):
     combined = title + "\n" + text
     fields = intake.classify(combined)
     quotes = []
+    pending_restriction = None
     if record["official"]:
         clean = criteria.lines_of(text)
         criteria.supplement(fields, clean)
         if not docs:
             docs.extend(criteria.application_forms(clean))
         quotes = criteria.quotations(clean)
+        # Active notices with a precise deadline use the normal item checklist.
+        if end and (prep := readiness.actions(clean)):
+            pending_restriction = readiness.restriction(clean)
+            docs = list(dict.fromkeys(docs or ["공식 공고에서 제출물 확인"]))
+            docs = prep[:max(0, 12 - len(docs))] + docs
     closed = bool(CLOSED.search(title) or any(CLOSED.search(l) for l in lines if len(l) < 95 and "수 있" not in l))
     flags = []
+    if pending_restriction:
+        flags.append(pending_restriction[0] + " 확인 필요")
     if not record["official"]:
         flags.append("목록에서 발견 · 주최 측 자격 확인 필요")
     if not end:

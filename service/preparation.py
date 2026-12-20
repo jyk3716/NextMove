@@ -6,15 +6,38 @@ from typing import TypedDict
 import re
 import secrets
 
-from service import agent, board, plan_agent
+from service import agent, board, plan_agent, readiness
 
 CONTACT = re.compile(r"@|(?:01[016789]|02|0[3-6]\d)[ -]?\d{3,4}[ -]?\d{4}|\d{6}-?\d{7}|https?://", re.I)
 
 
+def planning_item(snapshot, uid, now):
+    """Resolve the current server-side task list without creating an application or calendar."""
+    if not isinstance(uid, str) or not uid.startswith("found-"):
+        item = board.find(snapshot, uid)
+        if readiness.TRACK in item["docs"]:
+            for card in snapshot.get("radar", {}).get("cards", {}).values():
+                if card.get("item") == uid and card.get("prepTrack") and not card.get("manual"):
+                    return dict(item, docs=readiness.visible_docs(item["docs"], card["prepTrack"]))
+        return item
+    from service import briefing, domains
+    radar = snapshot.get("radar", {})
+    card = radar.get("cards", {}).get(uid[6:])
+    board.ensure(card and card["site"] in radar["sites"] and radar["feedback"].get(card["key"]) != "hide"
+                 and not domains.administrative(card["title"], card["fields"]["source"]), "공고를 다시 선택하세요.")
+    b = briefing.describe(card, snapshot["profile"], now)
+    board.ensure(b["ready"], "추천 조건이나 마감이 바뀌었어요. 공고를 다시 확인하세요.")
+    labels = [t["label"] for t in b["tasks"]]
+    return dict(id=uid, stamp=b["token"], preparationOnly=True, title=card["title"],
+                source=card["fields"]["source"], docs=labels, done=[labels[i] for i in b["done"]],
+                lastDay=b["closingDay"] or b["deadline"][:10])
+
+
 def eligible(item, now):
-    board.ensure(item["decision"] in board.ACTIVE and item["artifact"] and not item["applied"]
-                 and not board.expired(item, now),
-                 "현재 추천 중인 공고에서만 준비 계획을 만들 수 있어요.")
+    if not item.get("preparationOnly"):
+        board.ensure(item["decision"] in board.ACTIVE and item["artifact"] and not item["applied"]
+                     and not board.expired(item, now),
+                     "현재 추천 중인 공고에서만 준비 계획을 만들 수 있어요.")
     docs = [d for d in item["docs"] if d not in item["done"]]
     board.ensure(docs, "모든 준비를 마쳤어요.")
     return docs
@@ -30,6 +53,8 @@ def context(item, docs, text):
 
 
 def guidance(doc):
+    if guide := readiness.guide(doc):
+        return guide
     if "증명서" in doc:
         return f"{doc} 발급처와 제출용 유효기간을 확인하세요."
     if "기획" in doc or "계획" in doc:
@@ -49,6 +74,9 @@ def supported(doc, action, index, experiences):
     body = action[len(doc):].casefold()
     if set(re.findall(r"\d+(?:[.]\d+)?%?", body)) - set(re.findall(r"\d+(?:[.]\d+)?%?", evidence)):
         return False
+    if readiness.guide(doc):
+        if not index or not re.search(r"문의|요청|담당|섭외|모집|구현|검증|실행|테스트|점검|비교|설계|정리", body):
+            return False
     if "증명서" in doc:
         return not index and bool(re.search(r"발급|유효기간|유효 기간", action))
     if not index:
@@ -77,7 +105,7 @@ def arrange(item, docs, brief, steps, busy, today):
     """One task per day from today, never promise the deadline day or a busy date."""
     board.ensure([s["document"] for s in steps] == list(range(1, len(brief["제출물"]) + 1)),
                  "제출물 번호가 맞지 않아 기존 목록을 유지했어요.")
-    limit = datetime.strptime(item["end"], board.FORMAT).date()
+    limit = deadline_day(item)
     day = today
     result = []
     actions = [re.sub(r"\s+", "", board.txt(t["action"], 160, True)) for t in steps]
@@ -101,6 +129,12 @@ def arrange(item, docs, brief, steps, busy, today):
     return result
 
 
+def deadline_day(item):
+    if item.get("preparationOnly"):
+        return datetime.fromisoformat(item["lastDay"]).date()
+    return datetime.strptime(item["end"], board.FORMAT).date()
+
+
 class Flow(TypedDict, total=False):
     uid: str
     stamp: str
@@ -120,7 +154,7 @@ def workflow(db, space, inputs, now):
 
     def current(state):
         snapshot = db.action(space, now=now())
-        item = board.find(snapshot, state["uid"])
+        item = planning_item(snapshot, state["uid"], now())
         if (snapshot["rev"] != state["rev"] or item["stamp"] != state["stamp"]
                 or snapshot["now"][:10] != state["day"]):
             raise board.Conflict("공고나 일정이 바뀌었어요. 새로 계획해 주세요.")
@@ -142,6 +176,13 @@ def workflow(db, space, inputs, now):
         board.ensure(isinstance(extra, list) and len(extra) <= 366, "제외할 날짜를 확인하세요.")
         busy = set(snapshot.get("radar", {}).get("busyDays", []))
         busy.update(datetime.strptime(d, "%Y-%m-%d").date().isoformat() for d in extra)
+        if any(readiness.guide(d) for d in docs):
+            last = deadline_day(item)
+            today = datetime.fromisoformat(state["day"]).date()
+            brief["준비 가능 일수"] = max(0, (last - today).days - sum(
+                state["day"] <= d < last.isoformat() for d in busy))
+            brief["준비 과제"] = [dict(name=d, guidance=readiness.guide(d))
+                                for d in docs[:3] if readiness.guide(d)]
         board.ensure(agent.busy.acquire(False), "다른 분석이 진행 중이에요.")
         try:
             digest = agent.available()

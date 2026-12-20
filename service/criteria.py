@@ -197,10 +197,6 @@ def gap(card, quotes, lines):
     if not card["official"] and not card.get("poster"):
         return "목록만 수집", "주최 측 원문에서 참가 대상과 제한 사항 확인"
     text = " ".join(quotes)
-    if re.search(r"지도교수\s*포함", text):
-        return "지도교수 포함 여부", "지도교수를 포함한 팀 구성과 인원 상한 확인"
-    if re.search(r"마감일?까지\s*시제품이?\s*완료", "\n".join(lines)):
-        return "시제품 준비 여부", "지원하려는 부문에서 접수 마감까지 시제품이 필요한지 확인"
     if re.search(r"\b(?:University|students)\s+only\b", "\n".join(lines), re.I):
         return "지정 학교 소속", "주최 측이 지정한 학교와 재학 중인 학교의 영문명 대조"
     if "대표 요건" in "\n".join(lines) and "참가제한" in text and any("한국 국적자" in l for l in lines):

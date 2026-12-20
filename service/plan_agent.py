@@ -36,7 +36,14 @@ def propose(brief, digest):
         result.extend(s.model_dump() for s in steps)
         return "draft"
 
-    trace = run_once(brief, digest, PROMPT, "read_application", submit_plan,
+    prompt = PROMPT
+    if brief.get("준비 과제"):
+        prompt += """
+준비 과제는 제출 서류가 아니다. 해당 항목 이름으로 시작하고 guidance를 참고해 실행할 일을 제안한다.
+지도교수 섭외는 경험을 근거로 문의할 내용, 팀 구성은 본인이 맡을 역할과 모집할 역할을 구분한다.
+시제품은 준비 가능 일수에 맞춰 기존 경험으로 구현할 최소 기능과 시연 점검 방법을 분리한다.
+아직 정하지 않은 부문을 확정하거나 없는 성과를 만들지 마라."""
+    trace = run_once(brief, digest, prompt, "read_application", submit_plan,
                      "제출물별로 준비할 일을 제안해 주세요.")
     ensure(result, "계획 도구가 끝나지 않았어요.")
     return result, trace

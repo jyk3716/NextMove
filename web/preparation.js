@@ -93,7 +93,8 @@ function planForm(a) {
   edit = a;
   const sample = "동아리 축제에서 부스 장식을 담당했다.\nPython으로 AI 에이전트의 도구 호출 오류를 분석하고 재시도 로직을 구현했다.";
   openDialog("맞춤 지원 계획",
-    '<section class="plan-intro"><b>'+e(a.title)+'</b><p>마감 '+e(shortDate(a.end))+' · 미완료 제출물 중 앞 3건까지 경험을 연결해요. 나머지도 날짜를 배정해요.</p></section>'+
+    '<section class="plan-intro"><b>'+e(a.title)+'</b><p>마감 '+e(shortDate(a.end,a.end.length>10))+
+    (a.end.length===10?" · 시각 미확인":"")+' · 미완료 항목 중 앞 3건까지 경험을 연결해요. 나머지도 날짜를 배정해요.</p></section>'+
     '<label>관련 경험 <small>선택 · 한 줄에 하나씩 최대 6개, 각 180자</small>'+
     '<textarea name="experience" rows="4" autocomplete="off" maxlength="1100" placeholder="이력서에서 담당한 일과 결과만 발췌하세요. 이름·연락처·링크는 빼 주세요.">'+
     (space==="demo"?e(sample):"")+'</textarea></label>'+
@@ -118,7 +119,7 @@ async function previewPlan(form, values) {
   const days = [...new Set([...values.days.split(/[,\s]+/).filter(Boolean), ...fromFile])];
   const experience = values.experience.trim(), lines = experience.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   if (!modal.open || form!==$("#form")) return;
-  $("#formError").textContent = "경험을 제출물과 연결하고 있어요. 로컬 모델 실행에 시간이 걸릴 수 있어요.";
+  $("#formError").textContent = "경험을 준비 과제와 연결하고 있어요. 로컬 모델 실행에 시간이 걸릴 수 있어요.";
   let preview;
   busy = a.id;
   try {

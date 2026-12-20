@@ -22,7 +22,7 @@ function opportunities(boardOnly = true) {
     if (c.item && get(c.item)) continue;
     items.push({...c.fields, id:"found-"+c.key, art:parseInt(c.key.slice(0,2),16)%images.length,
       watch:c, discovered:true, deadline:c.brief?.deadline || c.fields.deadline || c.until || "",
-      saved:!!c.saved, updated:c.checked, decision:c.decision, conditional:!!c.brief?.conditional});
+      saved:!!c.saved, updated:c.checked, decision:c.brief?.ready ? "RECOMMEND" : c.decision, conditional:!!c.brief?.conditional});
   }
   return items;
 }
@@ -171,16 +171,26 @@ function watchDetail(c) {
     '<details><summary>'+ic("file-text",16)+'탐색 근거와 원문 비교'+ic("chevron-down",15)+'</summary>'+
     proof+'</details>'+vision+'<div class="watch-line">'+feedback+link+'</div></section>';
 }
+function trackPicker(c, plan) {
+  return '<div class="watch-line" role="group" aria-label="참가 부문">'+
+    [["idea","아이디어 기획"],["product","제품·서비스 개발"],["","미정"]].map(([v,title])=>
+      btn("watchTrack",title,"",(c.prepTrack||"")===v?"soft small":"outline small",
+        'data-key="'+e(c.key)+'" data-value="'+v+'" aria-pressed="'+((c.prepTrack||"")===v)+'"')).join("")+
+    '</div>'+(plan?'<p class="prep-note">부문을 바꾸면 적용한 맞춤 계획이 초기화돼요.</p>':"");
+}
 function foundChecklist(c) {
   const b = c.brief;
   if (!b?.tasks.length) return "";
   const total = b.tasks.length, count = b.done.length;
   const goal = b.target ? "준비 목표　"+shortDate(b.target,false) : "";
+  const tracks = b.trackChoice && !c.item ? trackPicker(c,b.plan) : "";
+  const plan = {plan:b.plan,docs:b.tasks.map(t=>t.label)};
   return '<section class="prep"><div class="sectiontitle"><h3>준비 체크리스트 <small>'+
-    count+' / '+total+'</small></h3><span>'+goal+'</span></div>'+
+    count+' / '+total+'</small></h3><span>'+goal+'</span></div>'+tracks+
     '<div class="progress"><i style="width:'+Math.round(100*count/total)+'%"></i></div>'+
     b.tasks.map((t,i)=>'<label class="todo found-task"><input type="checkbox" data-prep="'+i+'" data-key="'+e(c.key)+'"'+
-      (b.done.includes(i)?" checked":"")+(b.ended?" disabled":"")+'><span><small>'+e(t.kind)+'</small>'+e(t.label)+'</span></label>').join("")+
+      (b.done.includes(i)?" checked":"")+(b.ended?" disabled":"")+'><span><small>'+e(t.kind)+'</small>'+planLabel(plan,i,t.label)+'</span></label>').join("")+
+    (b.ready && c.feedback!=="hide" ? planButtons({...plan,done:b.done,decision:"RECOMMEND"}) : "")+
     '<p class="prep-note">확인 항목은 직접 점검할 일이에요. 체크해도 자격이나 일정은 바뀌지 않아요.</p></section>';
 }
 function foundEvidence(c) {
@@ -193,7 +203,8 @@ function foundEvidence(c) {
     "확인한 공고 본문에 별도 자격 제한이 적혀 있지 않아요.";
   const pending = (c.flags || []).filter(x=>!(b.deadline?.length===16 && x==="접수 마감 시각 미확인") &&
     !(b.disclosure && /^(지원 자격|필수 자격|자격 해석|공식 페이지의 자격)/.test(x)));
-  const reason = b.conditional ? (b.disclosure ? "관심 분야가 맞아요. "+scope : conditionalReason) : category==="outside"
+  const reason = b.ready ? b.prepReason+" 관심 분야와 맞아요. 아래 준비 과제를 마감 전에 진행하세요."
+    : b.conditional ? (b.disclosure ? "관심 분야가 맞아요. "+scope : conditionalReason) : category==="outside"
     ? "내 관심 분야와 겹치지 않아요. 내 조건 설정에서 분야를 추가할 수 있어요."
     : b.related && !c.inviteOnly && !c.accessNote && category==="check"
     ? "개발 분야를 특정하지 않은 공고예요. 내 조건 설정에서 ‘개발 일반’을 선택하면 추천 대상으로 검토해요."
@@ -335,6 +346,10 @@ function watchOptions() {
 }
 async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
+  if (act==="watchTrack") {
+    if ((r.cards[key].prepTrack||"")===value) return;
+    return change("watch_track",{key,track:value,token:r.cards[key].brief.token},"참가 부문에 맞게 준비 목록을 바꿨어요.");
+  }
   if (act==="watchOptions") return watchOptions();
   if (act==="watchHistory") return watchHistory();
   if (act==="watchTime") {

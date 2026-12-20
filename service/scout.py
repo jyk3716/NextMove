@@ -391,6 +391,10 @@ def ingest(s, records, reports, now):
             card["listingMonth"] = row["listingMonth"]
         elif old and old.get("listingMonth") and row.get("listing") and old.get("listing") == row["listing"]:
             card["listingMonth"] = old["listingMonth"]
+        if old and not changed:
+            for k in ("prepTrack", "prepStamp", "prepPlan"):
+                if k in old:
+                    card[k] = old[k]
         if (old and not changed and old.get("prepDone")
                 and old["prepDone"]["token"] == briefing.describe(card, s["profile"], now)["token"]):
             card["prepDone"] = old["prepDone"]
@@ -461,7 +465,7 @@ class WatchBoard(board.Board):
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
-                        "vision_result", "accept_plan", "clear_plan", "watch_check", "topic_result", "set_topic", "time_result")
+                        "vision_result", "accept_plan", "clear_plan", "watch_check", "watch_track", "topic_result", "set_topic", "time_result")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
@@ -498,6 +502,33 @@ class WatchBoard(board.Board):
                          "모집 상태가 변경돼 분류를 적용하지 않았어요.")
             topic_agent.apply(card, data["result"])
             evaluate(s, card, now, profile=True)
+        elif op == "watch_track":
+            from service.readiness import TRACK
+            card = cards.get(data["key"])
+            board.ensure(card and not card.get("manual") and card["site"] in radar["sites"], "현재 공고를 확인하세요.")
+            brief = briefing.describe(card, s["profile"], now)
+            board.ensure(brief["trackChoice"] and not brief["ended"] and brief["token"] == data["token"]
+                         and data["track"] in ("idea", "product", ""), "참가 부문과 공고를 확인하세요.")
+            completed = {brief["tasks"][i]["label"] for i in brief["done"]}
+            card["prepTrack"] = data["track"]
+            card.pop("prepPlan", None)
+            card.pop("prepStamp", None)
+            new = briefing.describe(card, s["profile"], now)
+            if data["track"]:
+                completed.add(TRACK)
+            else:
+                completed.discard(TRACK)
+            card["prepDone"] = dict(token=new["token"], indices=[
+                i for i, t in enumerate(new["tasks"]) if t["label"] in completed])
+            if card.get("item"):
+                item = board.find(s, card["item"])
+                board.ensure(item["artifact"] and not item["applied"] and TRACK in item["docs"],
+                             "현재 추천 중인 공고를 확인하세요.")
+                item.pop("plan", None)
+                item.pop("planStamp", None)
+                item["done"] = [d for d in item["done"] if d != TRACK]
+                if data["track"]:
+                    item["done"].append(TRACK)
         elif op == "watch_check":
             card = cards.get(data["key"])
             board.ensure(card, "공고를 다시 확인하세요.")
@@ -510,17 +541,26 @@ class WatchBoard(board.Board):
             done.symmetric_difference_update([index])
             card["prepDone"] = dict(token=brief["token"], indices=sorted(done))
         elif op == "accept_plan":
-            from service.preparation import eligible
-            item = board.find(s, data["id"])
+            from service.preparation import eligible, planning_item
+            item = planning_item(s, data["id"], now)
             docs = eligible(item, now)
             board.ensure(data["stamp"] == item["stamp"] and data["day"] == now.date().isoformat()
                          and docs == [t["doc"] for t in data["tasks"]], "현재 준비 목록을 확인하세요.")
-            item.update(plan=data["tasks"], planStamp=item["stamp"])
+            if item.get("preparationOnly"):
+                cards[item["id"][6:]].update(prepPlan=data["tasks"], prepStamp=item["stamp"])
+            else:
+                board.find(s, item["id"]).update(plan=data["tasks"], planStamp=item["stamp"])
             board.log(s, item, "맞춤 준비 계획 적용", now)
         elif op == "clear_plan":
-            item = board.find(s, data["id"])
-            board.ensure(item.pop("plan", None), "저장된 계획이 없어요.")
-            item.pop("planStamp", None)
+            board.ensure(isinstance(data.get("id"), str), "공고를 다시 선택하세요.")
+            if data["id"].startswith("found-"):
+                item = cards.get(data["id"][6:])
+                board.ensure(item and item.pop("prepPlan", None), "저장된 계획이 없어요.")
+                item.pop("prepStamp", None)
+            else:
+                item = board.find(s, data["id"])
+                board.ensure(item.pop("plan", None), "저장된 계획이 없어요.")
+                item.pop("planStamp", None)
             board.log(s, item, "기본 준비 목록 복원", now)
         elif op == "scenario":
             board.ensure(space == "demo", "예시 공간 전용이에요.")
@@ -569,6 +609,9 @@ class WatchBoard(board.Board):
                 for card in cards.values():
                     card.pop("vision", None)
             if dates != radar["busyDays"]:
+                for card in cards.values():
+                    card.pop("prepPlan", None)
+                    card.pop("prepStamp", None)
                 for item in s["items"]:
                     item.pop("plan", None)
                     item.pop("planStamp", None)

@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 import re
 
-from service import board, criteria, deadlines, domains, eligibility, linked, notice, time_agent, timing
+from service import board, criteria, deadlines, domains, eligibility, linked, notice, readiness, time_agent, timing
 from service.evaluation import signature
 
 
@@ -216,6 +216,9 @@ def describe(card, profile, now):
         if label and not any(t["label"] == label for t in todo):
             todo.append(dict(kind=kind, label=label))
 
+    prep = readiness.actions(lines, card.get("prepTrack", "")) if card["official"] and not card.get("poster") else []
+    for label in prep:
+        add("준비", label)
     joint = card["official"] and any("Luma" in l and re.search("등록까지|두 곳|모두 완료", l) for l in lines)
     if joint:
         add("등록", fields["org"] + " 참가 신청")
@@ -247,13 +250,14 @@ def describe(card, profile, now):
         checks.update(eligibility.compare(profile, fields))
     gap = None
     disclosure = ""
+    audience = readiness.audience(card, lines, profile, checks) if prep else ""
     only_date = card.get("deadlineOnly") and card.get("flags") == ["접수 마감 시각 미확인"]
-    if not card.get("verified") and not only_date and ("other_unknown" in fields["rules"] or not quotes):
+    if not audience and not card.get("verified") and not only_date and ("other_unknown" in fields["rules"] or not quotes):
         disclosure = criteria.disclosure(card, quotes, lines, checks, value, source)
         if disclosure == "제한 없음" and not quotes:
             quotes = [next(l for l in lines if criteria.OPEN.fullmatch(l))]
         if not disclosure:
-            gap = criteria.gap(card, quotes, lines)
+            gap = (readiness.restriction(lines) if prep else None) or criteria.gap(card, quotes, lines)
             add("확인", gap[1])
     if (card.get("question") and card.get("answer", "unknown") == "unknown"
             and not (card.get("condition") == "adult_student" and profile.get("adult") == "yes")):
@@ -304,10 +308,17 @@ def describe(card, profile, now):
             closing_day = last.isoformat()
         goal = (last - timedelta(days=1)).isoformat()
     token = signature([card["version"], value, todo])
+    ready = bool(audience and card.get("decision") == "DEFER" and not card.get("item")
+                 and not ended and value and source == "원문" and can_suggest(card, now)
+                 and set(profile["goals"]).intersection(fields["topics"]) and fields["topics"] != ["other"]
+                 and all(f["status"] == "충족" for f in facts))
     done = card.get("prepDone", {})
     hint = timing.poster_hint(card) if not value and not ended else ""
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
-                disclosure=disclosure, closingDay=closing_day,
+                disclosure=disclosure, closingDay=closing_day, ready=ready,
+                prepReason=audience if ready else "", trackChoice=readiness.TRACK in prep and
+                any(re.search(r"아이디어\s*기획", line) for line in lines),
+                plan=card.get("prepPlan") if ready and card.get("prepStamp") == token else None,
                 conditional=conditional, missing=missing, related=domains.related(fields["topics"], profile["goals"]),
                 activity=event, eventLabel=event_label, scheduleText=timing.schedule_text(lines, event),
                 pastEvent=bool(past_event), posterHint=hint,
@@ -335,6 +346,8 @@ def present(state):
     for item in state["items"]:
         item["related"] = domains.related(item["topics"], state["profile"]["goals"])
         card = by_item.get(item["id"])
+        if card and not card.get("manual") and readiness.TRACK in item["docs"] and card["brief"]["trackChoice"]:
+            item["visibleDocs"] = readiness.visible_docs(item["docs"], card.get("prepTrack"))
         if not card or card.get("manual"):
             item["scheduleText"] = timing.schedule_text(criteria.lines_of(item.get("source") or ""))
         item["conditional"] = (

@@ -494,6 +494,9 @@ function detail(a) {
   let art = a.artifact,
     tasks = art?.checklist || [],
     pendingAI = busy === a.id;
+  const visible = a.visibleDocs || a.docs;
+  const completed = a.done.filter(d=>visible.includes(d));
+  const total = a.visibleDocs ? visible.length : tasks.length;
   let approval = art
     ? a.approval === "pending"
       ? btn("schedule", "일정 등록", "calendar-plus", "primary")
@@ -571,17 +574,18 @@ function detail(a) {
     "</div></div>" +
     (art
       ? '<section class="prep"><div class="sectiontitle"><h3>준비 체크리스트 <small>' +
-        a.done.length +
+        completed.length +
         " / " +
-        tasks.length +
+        total +
         "</small></h3><span>준비 목표　" +
         shortDate(art.prepare_by, false) +
-        '</span></div><div class="progress"><i style="width:' +
-        Math.round((100 * a.done.length) / tasks.length) +
+        '</span></div>'+(a.visibleDocs && !a.applied ? trackPicker(a.watch,a.plan) : "")+
+        '<div class="progress"><i style="width:' +
+        Math.round((100 * completed.length) / total) +
         '%"></i></div>' +
         tasks
           .map(
-            (t, i) =>
+            (t, i) => !visible.includes(a.docs[i]) ? "" :
               '<label class="todo"><input type="checkbox" data-task="' +
               i +
               '" ' +
@@ -591,7 +595,7 @@ function detail(a) {
               "</span></label>",
           )
           .join("") +
-        planButtons(a) +
+        planButtons({...a,docs:visible,done:completed}) +
         "</section>"
       : a.watch && !a.watch.manual ? foundChecklist(a.watch) : '<section class="prep"><h3>제출물</h3><p>' +
         a.docs.map(e).join(" · ") +
@@ -1196,6 +1200,11 @@ async function action(b) {
     id = b.dataset.id,
     a = get(id);
   if (op.startsWith("watch")) return watchAction(b);
+  if ((op === "plan" || op === "clearPlan") && !a) {
+    const found = opportunities().find(x=>x.id===(id||active));
+    if (!found?.watch?.brief?.ready) return toast("현재 공고를 다시 선택하세요.");
+    a = {...found, stamp:found.watch.brief.token, end:found.deadline};
+  }
   if (op === "plan") return planForm(a);
   if (op === "clearPlan") return change("clear_plan", {id:a.id}, "기본 목록을 복원했어요.");
   if (op === "reloadReports") return showReports($("#stage"), true);
