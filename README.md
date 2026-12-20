@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.12.2 개발본** · [실행 방법](#3분-안에-체험하기) · [신청 마감과 해커톤 분류 검증](docs/EVALUATION.md#midnight-057) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**v0.13.0 개발본** · [실행 방법](#3분-안에-체험하기) · [공고 14건과 지원 계획 6건 평가](docs/EVALUATION.md#audit-058) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -21,7 +21,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 ### 핵심 장면 재현
 
-1. **모델 없이 확인** — Windows에서 `START_BASIC.cmd` 실행 → 예시 체험 → 기회 보드 → 탐색 체험 → **Deep Agents 기록**. E47의 두 경험, 선택한 근거, 도구 호출 ID, 실제 응답을 확인합니다. 이어서 E43 자동 탐색과 [E27의 추천·중복 침묵·보류·정정·철회·일정 거절 6건](docs/EXECUTION.md)을 비교합니다. [가상 입력 코드](service/scout.py) · [E27 원본](evaluation/reference/e27-demo.json) · [E43 원본](evaluation/reference/e43-demo.json)
+1. **모델 없이 확인** — Windows에서 `START_BASIC.cmd` 실행 → 예시 체험 → 기회 보드 → 탐색 체험 → **Deep Agents 기록**. 같은 백엔드 공고에서 지원서 A는 중복 요청 차단을, B는 장애 복구를 강조합니다. **입력과 도구 호출 보기**에서 후보 경험과 선택 근거를 대조하세요. 일정만 바꾸면 같은 기획서 준비일이 12월 23일에서 22일로 이동합니다. 아래에서 E47 모델 응답, [E43 자동 탐색](evaluation/reference/e43-demo.json)과 [E27의 추천·정정·철회 등 6건](docs/EXECUTION.md)을 확인합니다.
 2. **직접 생성** — Ollama에서 `ollama pull qwen3:4b` 실행 후 기본 서버를 닫고 `START_NEXTMOVE.cmd` 실행 → 예시 체험 → 탐색 체험 → **세 공고 탐색** → 추천된 KDT 심화 과정 → **맞춤 지원 계획**. 예시 경험을 확인하고 추가 불가일을 입력한 뒤 **초안 만들기**를 누릅니다. 예시는 실행일을 기준으로 움직입니다. 취소하면 목록이 그대로이고 **준비 목록에 적용**을 누르면 저장합니다.
 3. **개인화와 통제** — 같은 공고를 다시 탐색해 새 알림이 0건인지 확인합니다. 일정을 승인한 뒤 **마감 앞당김**을 실행하면 이전 일정과 계획이 무효화됩니다. 새 일정을 거절한 뒤 **자격 상실**을 누르면 추천이 철회됩니다. 수강 이력 하나를 바꾼 사례는 E43 기록에서 확인할 수 있습니다.
 
@@ -36,7 +36,9 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 **기존 자산과 새 구현** — 공개 모집 페이지와 Dev Event 목록, 오픈소스 모델·프레임워크, 글꼴·아이콘을 사용했습니다. 한 사람이 매주 사용하던 기회 탐색 기준을 바탕으로 공고 수집·변경 감지, 개인 자격 대조, 승인·철회, 로컬 화면과 평가 사례를 NextMove에서 구현했습니다. v0.8.0까지의 수집기·판정 정책·SQLite 저장소를 재사용했고 이번 개발본에서 경험 선택, 날짜 배정, 계획 승인과 가상 추적을 추가했습니다.
 
-**한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 제출물 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. E47은 가상 사례 한 건의 재검사입니다.
+**평가** — [실제 모집 글 발췌 14건](docs/EVALUATION.md#audit-058)에서 명시된 마감 일치는 8/13에서 13/13으로 늘었습니다. 추천 대상 7건을 모두 찾았지만 확인할 조건이 남은 2건도 조건부로 표시해 추천 탭 정밀도는 6/7에서 7/9로 낮아졌습니다. [가상 공고 6건](docs/EVALUATION.md#comparison-059)에서 두 서류의 경험 선택이 모두 기준과 일치한 건수는 4건에서 5건으로 늘었습니다. 같은 표본으로 수정 전후를 비교했습니다.
+
+**한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 제출물 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. [실시간 수집과 LangSmith 검증 범위](docs/EVALUATION.md#sources-061)
 
 **개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
@@ -242,7 +244,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.12.2 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | v0.13.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
