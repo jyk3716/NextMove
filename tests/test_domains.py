@@ -37,6 +37,14 @@ class Domains(unittest.TestCase):
         briefing.present(state)
         return list(state["radar"]["cards"].values())
 
+    def test_hackathon_invitation_and_development_session(self):
+        for activity in ["서비스를 직접 만들어 봅니다", "개발 시작", "개발 및 발표 준비"]:
+            body = "초보자 해커톤\n아이디어만 있다면 환영합니다.\n" + activity
+            self.assertEqual(intake.classify(body)["topics"], ["software"])
+        for body in ["아이디어만 제출하는 AI 해커톤", "개발 없이 아이디어만 발표하는 해커톤",
+                     "해커톤\n개발 경험 무관", "역량 개발 행사\n개발 시작", "해커톤\n아이디어만 있다면 환영"]:
+            self.assertNotIn("software", intake.classify(body)["topics"])
+
     def test_subjects(self):
         self.assertEqual(intake.classify("Quantum Bridge Hackathon 2027")["topics"], ["quantum"])
         self.assertEqual(intake.classify("해커톤에서 직접 서비스를 만들어보세요")["topics"], ["software"])

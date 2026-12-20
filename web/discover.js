@@ -235,7 +235,7 @@ function foundDetail(a) {
     'AI가 찾은 접수 근거 · 원문 확인 필요<br>'+e(c.timeReview.quote) : "AI가 접수 마감 근거를 확정하지 못했어요.")+'</p>' : "";
   const action = b.reviewTime && space==="mine" ? btn("watchTime","AI로 마감 근거 찾기","sparkles","soft small",
     'data-key="'+e(c.key)+'" title="접수 문구에서 마감 근거를 찾습니다. AI 모드와 로컬 모델이 필요합니다."') : "";
-  const date = a.deadline ? shortDate(a.deadline,a.deadline.length>10) +
+  const date = a.deadline ? deadlineLabel(a,a.deadline.length>10) +
     (a.deadline.length===10 ? (b.source==="항목별 시각 확인"?" · 항목별 시각 확인":" · 시각 미확인") : "") :
     b.pastEvent ? "행사 종료" : b.source==="행사일만 확인" ? "마감 미확인" : b.source;
   return btn("back","목록으로","arrow-left","back")+

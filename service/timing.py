@@ -1,5 +1,5 @@
 """Registration labels and board time evidence. Keep event and poster dates separate."""
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 from service import deadlines
 
@@ -36,6 +36,40 @@ def organizer_range(body, title):
 def full_years(body):
     """Only expand explicit Korean years, never a bare month/day pair."""
     return re.sub(r"(?<!\d)['’]?(\d{2})(?=\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일)", r"20\1", body)
+
+
+MIDNIGHT = re.compile(r"(?:밤\s*12|(?<!\d)24)\s*(?:시(?!간)(?:\s*00?\s*분)?|:\s*00)")
+END_OF_DAY = re.compile(r"(?P<date>" + deadlines.DATE + r")\s*" + MIDNIGHT.pattern + r"\s*" + deadlines.ZONE
+                        + r"\s*(?:까지|마감)?\s*\.?", re.I)
+
+
+def registration_time(raw):
+    """Validate the printed date and weekday before rolling its end into the next day."""
+    parts = deadlines.RANGE.split(raw)
+    end = END_OF_DAY.fullmatch(parts[-1].strip())
+    if not end:
+        return deadlines.parse_line(raw)
+    if len(parts) > 2 or deadlines.FOREIGN.search(raw):
+        raise ValueError
+    start = deadlines.point(parts[0], start=True) if len(parts) == 2 and parts[0] else None
+    day = deadlines.point(end["date"], start.year if start else None, start=True)
+    if start and day.date() < start.date():
+        raise ValueError
+    return day + timedelta(days=1)
+
+
+def repeats_midnight(raw, cutoff):
+    """A short timeline entry may corroborate a full deadline, never supply its year."""
+    day = cutoff - timedelta(days=1)
+    end = END_OF_DAY.fullmatch(raw)
+    if end:
+        raw = end["date"]
+    if not re.fullmatch(deadlines.DATE, raw):
+        return False
+    try:
+        return deadlines.point(raw, day.year, start=True) == day
+    except ValueError:
+        return False
 
 
 def legacy_month(card, body):

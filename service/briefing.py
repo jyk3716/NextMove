@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 import re
 
-from service import board, criteria, deadlines, domains, eligibility, linked, time_agent, timing
+from service import board, criteria, deadlines, domains, eligibility, linked, notice, time_agent, timing
 from service.evaluation import signature
 
 
@@ -47,6 +47,12 @@ def deadline(card, lines, window=None):
     listing = card.get("listing") or (f["source"] if not card["official"] else "")
     explicit = {}
     if card["official"]:
+        # Older cards may still contain only the raw midnight quote, including repeated milestones.
+        if timing.MIDNIGHT.search(f["source"]):
+            value, quote = notice.application_deadline(
+                f["source"], organizer_title=card["title"] if card.get("organizerRead") else "")
+            if value and timing.MIDNIGHT.search(quote):
+                return value, quote, "원문"
         blocked = deadlines.BLOCK.search("\n".join(lines)) or re.search(
             r"(?:UTC|GMT|P[SD]T|E[SD]T|JST)\s*기준|모든\s*시간.{0,10}(?:UTC|GMT|P[SD]T|E[SD]T|JST)",
             f["source"], re.I)
@@ -289,14 +295,18 @@ def describe(card, profile, now):
     conditional = (card.get("decision") == "DEFER" and fields["topics"] != ["other"] and not ended and bool(value)
                    and source == "원문" and can_suggest(card, now)
                    and conditional_match(profile, fields, [f["status"] for f in facts], disclosed=bool(disclosure)))
-    goal = ""
+    goal = closing_day = ""
     if value:
-        goal = (datetime.fromisoformat(value).date() - timedelta(days=1)).isoformat()
+        last = datetime.fromisoformat(value).date()
+        if value.endswith("T00:00") and timing.MIDNIGHT.search(proof):
+            last -= timedelta(days=1)
+            closing_day = last.isoformat()
+        goal = (last - timedelta(days=1)).isoformat()
     token = signature([card["version"], value, todo])
     done = card.get("prepDone", {})
     hint = timing.poster_hint(card) if not value and not ended else ""
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
-                disclosure=disclosure,
+                disclosure=disclosure, closingDay=closing_day,
                 conditional=conditional, missing=missing, related=domains.related(fields["topics"], profile["goals"]),
                 activity=event, eventLabel=event_label, scheduleText=timing.schedule_text(lines, event),
                 pastEvent=bool(past_event), posterHint=hint,
@@ -311,6 +321,13 @@ def present(state):
     cards = state.get("radar", {}).get("cards", {}).values()
     by_item = {c["item"]: c for c in cards if c.get("item")}
     for c in cards:
+        if (c.get("organizerRead") and c["fields"]["topics"] == ["other"] and not c.get("manual")
+                and not c.get("item") and not (c.get("topicReview") or {}).get("manual")):
+            # Project corrected activity evidence on old discovery responses only.
+            fields = c["fields"]
+            refreshed = domains.enrich(dict(fields), c["title"] + "\n" + fields["source"])
+            if "software" in refreshed["topics"]:
+                c["fields"] = refreshed
         c["administrative"] = domains.administrative(c["title"], c["fields"]["source"])
         c["brief"] = describe(c, state["profile"], now)
         c["brief"]["reviewTime"] = not c["administrative"] and time_agent.possible(c, c["brief"])

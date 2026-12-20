@@ -71,7 +71,7 @@ def application_deadline(text, *, organizer_title=""):
     """Prefer explicitly labelled registration periods over later submission milestones."""
     lines = [x.strip() for x in text.partition("[포스터 OCR")[0].splitlines() if x.strip()]
     candidates = {}
-    invalid = False
+    incomplete = []
     for i, line in enumerate(lines):
         if re.match(r"^(?:이전글|다음글)", line):
             break
@@ -94,22 +94,23 @@ def application_deadline(text, *, organizer_title=""):
             j += 1
             body += " " + lines[j]
         if len(body) > 350:
-            invalid = True
-            continue
+            return "", ""
         try:
             raw = timing.organizer_range(body, organizer_title) if extra else timing.full_years(body)
-            value = deadlines.parse_line(raw).strftime("%Y-%m-%dT%H:%M")
+            value = timing.registration_time(raw)
         except ValueError:
-            invalid = True
+            incomplete.append(body.strip())
         else:
-            candidates[value] = "\n".join(lines[i:j+1])
-    if invalid or len(candidates) > 1 or deadlines.BLOCK.search("\n".join(l for l in lines if not EVENT.match(l))) or re.search(
+            candidates.setdefault(value, "\n".join(lines[i:j+1]))
+    if len(candidates) != 1 or deadlines.BLOCK.search("\n".join(l for l in lines if not EVENT.match(l))) or re.search(
         r"(?:UTC|GMT|PST|EST|JST)\s*기준|모든\s*시간.{0,10}(?:UTC|GMT|PST|EST|JST)", text, re.I
     ):
         return "", ""
-    if candidates:
-        return next(iter(candidates.items()))
-    return "", ""
+    cutoff, proof = next(iter(candidates.items()))
+    if incomplete and not (timing.MIDNIGHT.search(proof) and
+                           all(timing.repeats_midnight(raw, cutoff) for raw in incomplete)):
+        return "", ""
+    return cutoff.strftime("%Y-%m-%dT%H:%M"), proof
 
 
 def resolve(text):

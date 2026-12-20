@@ -132,9 +132,18 @@ const shortDate = (s, time = true) =>
   Number(s.slice(8, 10)) +
   "일" +
   (time ? " " + s.slice(11, 16) : "");
+const closingDay = (a) => {
+  const brief = a.watch?.brief;
+  if (!a.watch?.manual && brief?.deadline === a.deadline && brief?.closingDay) return brief.closingDay;
+  return a.deadline.slice(0, 10);
+};
+const deadlineLabel = (a, time = true) =>
+  closingDay(a) !== a.deadline.slice(0, 10)
+    ? shortDate(closingDay(a), false) + (time ? " 밤 12시" : "")
+    : shortDate(a.deadline, time);
 const days = (a) =>
   Math.round(
-    (Date.parse(a.deadline.slice(0, 10)) - Date.parse(a.watch?.brief?.today || nowDay())) / 86400000,
+    (Date.parse(closingDay(a)) - Date.parse(a.watch?.brief?.today || nowDay())) / 86400000,
   );
 const dd = (a) =>
   !a.deadline ? (a.watch?.brief?.pastEvent ? "행사 종료" :
@@ -436,7 +445,7 @@ function stage() {
           '">' +
           (!a.deadline && a.watch?.brief?.eventLabel ? "행사일" : dd(a)) +
           '</span><span class="sd">' +
-          (a.deadline ? shortDate(a.deadline, false) : e(a.watch?.brief?.eventLabel || "")) +
+          (a.deadline ? deadlineLabel(a, false) : e(a.watch?.brief?.eventLabel || "")) +
           "</span></div></div></button>" +
           star(a) +
           "</div>",
@@ -541,7 +550,7 @@ function detail(a) {
   return (
     btn("back", "목록으로", "arrow-left", "back") +
     '<div class="panel">' + hero(a) + '<div class="inside">' +
-    dateRows(a, due, shortDate(a.deadline), ib("edit", "공고 수정", "pencil") + ib("more", "공고 관리", "ellipsis")) +
+    dateRows(a, due, deadlineLabel(a), ib("edit", "공고 수정", "pencil") + ib("more", "공고 관리", "ellipsis")) +
     '<div class="why"><h3>' +
     ic("sparkles", 18) +
     "판단 근거</h3><p>" +

@@ -102,9 +102,12 @@ def activity_topics(topics, text):
         topics.append("web_development")
     if DEVELOPMENT.intersection(topics):
         return
-    if re.search(r"아이디어만|개발 없이|코딩 없이|개발 불필요|아이디어 해커톤", body):
+    if re.search(r"아이디어만(?!\s*(?:있|갖고|가지고))|개발 없이|코딩 없이|개발 불필요|아이디어 해커톤", body):
         return
-    if BUILD.search(body) or (not model and re.search(r"AI\s*해커톤|AI hackathon", body, re.I)):
+    # An invitation to beginners ("아이디어만 있다면") is compatible with hands-on work.
+    build_session = (re.search(r"해커톤|hackathon", body, re.I) and
+                     re.search(r"(?m)^(?:\d{1,2}:\d\d\s+)?개발\s*(?:시작|및\s*발표\s*준비)\s*$", body))
+    if BUILD.search(body) or build_session or (not model and re.search(r"AI\s*해커톤|AI hackathon", body, re.I)):
         topics.append("software")
 
 

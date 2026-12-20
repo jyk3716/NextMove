@@ -62,6 +62,18 @@ assert.deepEqual(ids(),["manual"]);
 ctx.space="demo";
 assert.deepEqual(ids(),["manual","linked","found-a","found-b"]);
 
+// An end-of-day cutoff sorts at midnight but belongs to the printed day.
+const app = fs.readFileSync(require.resolve("../web/app.js"), "utf8");
+const clock = vm.createContext({state});
+vm.runInContext(app.slice(app.indexOf("const nowDay ="), app.indexOf("const get =")), clock);
+clock.a = {deadline:"2026-12-21T00:00",watch:{brief:{closingDay:"2026-12-20",deadline:"2026-12-21T00:00"}}};
+assert.equal(vm.runInContext("deadlineLabel(a)",clock),"12월 20일 밤 12시");
+assert.equal(vm.runInContext("deadlineLabel(a,false)",clock),"12월 20일");
+assert.equal(vm.runInContext("dd(a)",clock),"D-Day");
+clock.a.watch.manual = true;
+assert.equal(vm.runInContext("deadlineLabel(a)",clock),"12월 21일 00:00");
+assert.equal(vm.runInContext("dd(a)",clock),"D-1");
+
 // Keep both digits in the earlier and revised closing hours.
 Object.assign(ctx, {e:String, ic:()=>"", btn:()=>""});
 state.profile = {};

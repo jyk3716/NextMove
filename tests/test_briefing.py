@@ -41,6 +41,54 @@ def show(row, now=NOW):
 
 
 class Briefing(unittest.TestCase):
+    def test_midnight_repeated_in_organizer_timeline_and_cached_card(self):
+        quote = "신청 마감: 2026년 11월 3일 (화) 밤 12시"
+        text = ("해커톤에서 직접 서비스를 만듭니다.\n행사 일시: 2026년 11월 14일 (토) 09:00 ~ 21:30\n"
+                "[주최 측 공식 안내]\n아이디어만 있다면 환영합니다.\n개발 시작\n" + quote +
+                "\n신청 마감\n11.03\n신청 마감\n11.3 (화) 밤 12시")
+        row = record(text, title="가을 해커톤", organizerRead=True, organizerUrl="https://example.org/")
+        self.assertEqual(notice.resolve(text)["value"], "2026-11-04T00:00")
+        before = datetime(2026, 11, 3, 23, 59, tzinfo=board.KST)
+        s = board.starter("mine", before)
+        s.update(radar=scout.initial(), now=before.isoformat())
+        scout.ingest(s, [row], [], before)
+        c = next(iter(s["radar"]["cards"].values()))
+        self.assertEqual(c["fields"]["topics"], ["software"])
+        self.assertEqual((c["fields"]["deadline"], c["proof"]), ("2026-11-04T00:00", quote))
+        c["fields"].update(deadline="", topics=["other"])
+        c.update(proof="", timeReview={"quote": quote})
+        briefing.present(s)
+        self.assertEqual(c["fields"]["topics"], ["software"])
+        self.assertEqual(c["brief"]["closingDay"], "2026-11-03")
+        self.assertEqual(c["brief"]["deadline"], "2026-11-04T00:00")
+        self.assertFalse(c["brief"]["ended"] or c["brief"]["reviewTime"])
+        self.assertIn("11월 14일", c["brief"]["scheduleText"])
+        s["now"] = (before + timedelta(minutes=1)).isoformat()
+        briefing.present(s)
+        self.assertTrue(c["brief"]["ended"])
+        self.assertFalse(s["items"])
+        self.assertEqual(show(row, before - timedelta(days=2))["target"], "2026-11-02")
+
+    def test_application_midnight_boundaries(self):
+        for label, body, expected in [
+            ("신청마감", "2026.12.31 (목) 밤 12시까지", "2027-01-01T00:00"),
+            ("참가 신청 마감일", "2028년 2월 29일 24시", "2028-03-01T00:00"),
+            ("접수 기간", "2026.11.03 22:00 ~ 11.03 24:00", "2026-11-04T00:00"),
+            ("신청 마감", "2026.11.03 오후 12시", "2026-11-03T12:00"),
+            ("신청 마감", "2026.11.03 오전 12시", "2026-11-03T00:00"),
+        ]:
+            line = label + ": " + body
+            self.assertEqual(notice.application_deadline(line), (expected, line))
+        for body in ["11.03 밤 12시", "2026.11.03 (수) 밤 12시", "2026.11.31 밤 12시",
+                     "2026.11.03 밤 12시 30분", "2026.11.03 24:01", "2026.11.03 밤 12시 PST",
+                     "2026.11.04 ~ 11.03 밤 12시", "2026.11.03 밤 12시\n신청 마감: 11.04",
+                     "2026.11.03 밤 12시\n접수 마감: 2026.11.03 18:00",
+                     "2026.11.03 밤 12시\n마감 변경 예정"]:
+            line = "신청 마감: " + body
+            self.assertFalse(notice.application_deadline(line)[0], body)
+            self.assertFalse(show(record(line))["deadline"], body)
+        self.assertFalse(show(record("행사 일시: 2026.11.03 밤 12시"))["deadline"])
+
     def test_event_display_is_separate_from_deadline_and_preparation(self):
         b = show(record())
         self.assertEqual(b["scheduleText"], "2026년 12월 7일 20:00 ~ 2027년 1월 12일 20:00")
