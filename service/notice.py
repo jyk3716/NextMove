@@ -67,7 +67,7 @@ def search(source):
     return checked_candidates(source, request("/api/chat", evidence_search.payload(source)))
 
 
-def application_deadline(text):
+def application_deadline(text, *, organizer_title=""):
     """Prefer explicitly labelled registration periods over later submission milestones."""
     lines = [x.strip() for x in text.partition("[포스터 OCR")[0].splitlines() if x.strip()]
     candidates = {}
@@ -75,7 +75,8 @@ def application_deadline(text):
     for i, line in enumerate(lines):
         if re.match(r"^(?:이전글|다음글)", line):
             break
-        m = timing.JOINT.match(line) or LABEL.match(line)
+        extra = organizer_title and timing.ORGANIZER.match(line)
+        m = extra or timing.JOINT.match(line) or LABEL.match(line)
         if not m:
             continue
         body = m[1]
@@ -85,6 +86,8 @@ def application_deadline(text):
         if not body and i + 1 < len(lines):
             j += 1
             body = lines[j]
+        if organizer_title and not m[1] and timing.edition_heading(body):
+            continue
         if not re.match(r"^(?:20\d\d|[~∼～]|공고일|\d{1,2}[./월])", timing.full_years(body)):
             continue
         if j + 1 < len(lines) and (re.match(r"^[~∼～]", lines[j+1]) or body.endswith(("~", "∼", "～"))):
@@ -94,7 +97,8 @@ def application_deadline(text):
             invalid = True
             continue
         try:
-            value = deadlines.parse_line(timing.full_years(body)).strftime("%Y-%m-%dT%H:%M")
+            raw = timing.organizer_range(body, organizer_title) if extra else timing.full_years(body)
+            value = deadlines.parse_line(raw).strftime("%Y-%m-%dT%H:%M")
         except ValueError:
             invalid = True
         else:
@@ -126,9 +130,11 @@ def resolve(text):
 def extract(record):
     text, title = record["source"], record["title"]
     lines = [x.strip() for x in text.splitlines() if x.strip()]
-    end, proof = application_deadline(text)
+    end, proof = application_deadline(text, organizer_title=title if record.get("organizerRead") else "")
     evidence, docs, activity = [], [], []
     for i, line in enumerate(lines):
+        if record.get("organizerRead") and re.fullmatch(r"[-•·\s]*포트폴리오\s*제출", line):
+            docs.append("포트폴리오")
         if ELIGIBILITY.search(line):
             evidence.append(line)
             if re.fullmatch(r".{0,10}(?:자격|조건|대상|요건)\s*[:：]?", line):
@@ -159,6 +165,8 @@ def extract(record):
     if record.get("truncated") or deadlines.CAUTION.search(combined):
         flags.append("본문 일부 또는 조기 마감 확인 필요")
     rules = set(fields["rules"])
+    if record.get("organizerRead") and any("또는" in q and "세 이상" in q for q in quotes):
+        flags.append("연령 또는 졸업 시기 조건 확인 필요")
     if RESTRICTION.search("\n".join(evidence + quotes)) or re.search(r"참가제한|신청이 불가|참여 제한|전문대|재참여 제한", text):
         flags.append("예외·제한 조건 확인 필요")
 

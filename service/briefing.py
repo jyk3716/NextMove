@@ -51,7 +51,8 @@ def deadline(card, lines, window=None):
             r"(?:UTC|GMT|P[SD]T|E[SD]T|JST)\s*기준|모든\s*시간.{0,10}(?:UTC|GMT|P[SD]T|E[SD]T|JST)",
             f["source"], re.I)
         for i, line in enumerate(lines):
-            m = timing.JOINT.match(line) or PERIOD.match(line)
+            extra = card.get("organizerRead") and timing.ORGANIZER.match(line)
+            m = extra or timing.JOINT.match(line) or PERIOD.match(line)
             if not m and re.search(r"서류\s*제출\s*안내", card["title"]):
                 m = re.fullmatch(r"\[?제출\s*(?:기한|기간|마감)\]?\s*[:：]?\s*(.*)", line)
             if not m:
@@ -63,13 +64,15 @@ def deadline(card, lines, window=None):
                 j += 1
                 body += " " + lines[j]
             quote = " ".join(lines[i:j+1])
+            if card.get("organizerRead") and not m[1] and timing.edition_heading(body):
+                continue
             if not re.match(r"(?:\d|[~∼～]|공고일)", timing.full_years(body)):
                 continue
             if blocked or deadlines.FOREIGN.search(body):
                 return "", quote, "변경·시간대 확인"
             try:
                 before, arrow, revised = body.partition("→")
-                raw = before.strip()
+                raw = timing.organizer_range(before.strip(), card["title"]) if extra else before.strip()
                 if window and not re.search(r"20\d\d[./년-]", raw) and (
                         raw.startswith(("~", "∼", "～")) or re.search("마감|기한|까지", quote)):
                     raw = timing.with_event_year(raw, window)
@@ -119,6 +122,14 @@ def materials(card, lines):
         return [v for v in card["fields"]["docs"] if v != PLACEHOLDER]
     section = False
     for line in lines:
+        if card.get("organizerRead") and re.fullmatch(r"포트폴리오\s*제출", line):
+            found.append("포트폴리오")
+            continue
+        if section and card.get("organizerRead"):
+            if re.fullmatch(r"\d+월\s*\d+일(?:\([월화수목금토일]\))?까지\s*[:：]\s*참가\s*신청서", line):
+                found.append("참가신청서")
+                section = False
+                continue
         heading = re.fullmatch(r"(?:[📦📝📋]\s*)?(사전심사\s*|예선\s*|필수\s*)?(?:제출\s*(?:서류|자료|물|파일)|준비물)\s*(?:[:：]\s*(.*))?", line)
         if heading:
             section = not heading[2]
@@ -180,6 +191,7 @@ def describe(card, profile, now):
     source = timing.status(card, lines, value, source, window, day)
     if source == "마감 미확인" and event and not window:
         source = "행사일만 확인"
+    event_label = timing.event_label(window, event, card.get("listingMonth")) if source == "행사일만 확인" else ""
     if source == "신청 페이지" and value and (value < day if len(value) == 10 else value <= now.isoformat()[:16]):
         value, source = "", "신청 페이지 확인"
     past_event = (not value and source in ("마감 미확인", "포스터 확인 필요", "신청 페이지 확인")
@@ -246,6 +258,8 @@ def describe(card, profile, now):
     if joint:
         facts.append(dict(label="참가 신청 · 두 곳 모두 등록", status="필수"))
     if gap and card["official"]:
+        if gap[0] == "연령 또는 졸업 시기" and checks.get("age_range") == "미확인":
+            facts = [f for f in facts if f["label"] != eligibility.LABELS["age_range"]]
         facts.append(dict(label=gap[0], status="미확인"))
     if disclosure:
         facts.append(dict(label="공고 본문의 자격 제한", status=disclosure))
@@ -284,7 +298,7 @@ def describe(card, profile, now):
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
                 disclosure=disclosure,
                 conditional=conditional, missing=missing, related=domains.related(fields["topics"], profile["goals"]),
-                activity=event, pastEvent=bool(past_event), posterHint=hint,
+                activity=event, eventLabel=event_label, pastEvent=bool(past_event), posterHint=hint,
                 posterRange=timing.poster_range(card["title"], hint) if hint else "",
                 target=goal if goal >= day else "", facts=facts, tasks=todo, token=token,
                 done=done.get("indices", []) if done.get("token") == token else [])

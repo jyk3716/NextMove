@@ -326,12 +326,22 @@ def ingest(s, records, reports, now):
     for row in sorted(records, key=lambda x: not x["official"]):
         key = identity(row["url"])
         old = radar["cards"].get(key)
-        if key in seen or (old and old["official"] and not row["official"]):
+        if key in seen:
+            continue
+        if (old and old.get("organizerRead") and not row.get("organizerRead")
+                and old["organizerUrl"] == row.get("organizerUrl")
+                and old["title"] == row["title"]
+                and old["fields"]["source"].partition("\n[주최 측 공식 안내]\n")[0] == row["source"]):
+            # A transient failure must not replace a verified text with poster OCR.
+            old["organizerStale"] = True
+            continue
+        if old and old["official"] and not row["official"]:
             continue
         seen.add(key)
         try:
             extracted = notice.extract(row)
-            for name in ("truncated", "applicationProof", "applicationUrl", "ambiguousMonth"):
+            for name in ("truncated", "applicationProof", "applicationUrl", "ambiguousMonth",
+                         "organizerUrl", "organizerRead", "originalPoster"):
                 if row.get(name):
                     extracted[name] = row[name]
             if row.get("links"):

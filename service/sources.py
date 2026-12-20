@@ -4,7 +4,6 @@ from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import http.client
-from http.client import HTTPSConnection
 import re
 import socket
 import ssl
@@ -38,6 +37,7 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.separate_inline = separate_inline
         self.links, self.parts, self.headings = [], [], {}
+        self.anchor_context, self.block_start = [], 0
         self.message_links = []
         self.pinned, self.in_notice = set(), False
         self.skipping = self.href = self.heading = None
@@ -69,6 +69,7 @@ class Page(HTMLParser):
             self.heading, self.heading_text = tag, []
         if tag in BLOCKS:
             self.parts.append("\n")
+            self.block_start = len(self.parts)
         if tag in ("td", "th") or (self.separate_inline and tag in ("span", "time", "b")):
             self.parts.append(" ")
 
@@ -93,6 +94,9 @@ class Page(HTMLParser):
             label = clean(" ".join(self.link_text))
             if self.href:
                 self.links.append((self.href, label))
+                if self.href.startswith("https://"):
+                    context = clean("".join(self.parts[max(self.block_start, len(self.parts)-24):]))[-160:]
+                    self.anchor_context.append((self.href, label, context or label))
                 if self.in_notice:
                     self.pinned.add(self.href)
             if re.fullmatch(r"[0-9]{1,10}", self.message_id):
@@ -105,6 +109,7 @@ class Page(HTMLParser):
             self.heading = None
         if tag in BLOCKS:
             self.parts.append("\n")
+            self.block_start = len(self.parts)
 
 
 def detail_url(site, href):
@@ -175,6 +180,7 @@ def detail(site, link, title, html):
     if site == "khu":
         title = page.headings.get("title", title).split(" > ")[0]
     lines = page.lines
+    idx = -1
     if site in ("daegu", "koreatech"):
         idx = next((i for i, s in enumerate(lines) if re.search(r"조회수\s*[:：]?\s*[\d,]+", s)), -1)
         if idx < 0:
@@ -203,15 +209,22 @@ def detail(site, link, title, html):
     end = next((i for i, s in enumerate(lines)
                 if s in ("댓글", "댓글목록", "이전글", "다음글", "단위 사이트 푸터")), len(lines))
     text = "\n".join(lines[:end])
-    if site == "dku" and len(text) < 35 and "[안내 페이지 바로가기]" in text:
+    organizer_url = ""
+    if idx >= 0 and title:
+        from service import organizer
+        organizer_url = organizer.candidate(page, text, title, link)
+    if not organizer_url and site == "dku" and len(text) < 35 and "[안내 페이지 바로가기]" in text:
         raise ValueError("별도 안내")
-    if not title or len(text) < 35 or re.search(r"접근 권한이 없|존재하지 않는 게시|잘못된 접근|Just a moment|페이지를 찾을 수 없", text):
+    if not title or (len(text) < 35 and not organizer_url) or re.search(
+            r"접근 권한이 없|존재하지 않는 게시|잘못된 접근|Just a moment|페이지를 찾을 수 없", text):
         raise ValueError("본문 확인 실패")
     if site == "af" and "참가 접수" not in text and "참가 자격" not in text:
         if not ("접수 마감" in lines and "조기 마감되었습니다" in text):
             raise ValueError("대회 정보 없음")
     row = dict(site=site, url=link, title=title[:100], org=SITES[site][0],
                source=text[:20000], truncated=len(text) > 20000, official=True)
+    if organizer_url:
+        row.update(organizerUrl=organizer_url, official=len(text) >= 35)
     if site in ("daegu", "khu", "dku", "koreatech"):
         forms = {url for url, label in page.links
                  if re.search("신청|접수|등록|구글폼", label) and FORM.fullmatch(url)}
@@ -335,6 +348,12 @@ def retry_delay(value):
         return max(60, int(seconds) + 1)
     except (TypeError, ValueError, OverflowError):
         return 3600
+
+
+def HTTPSConnection(host, timeout):
+    """Use the same checked IP for DNS validation and TLS, including capture runs."""
+    from service.url_input import PublicHTTPS
+    return PublicHTTPS(host, timeout=timeout)
 
 
 def download(url, *, redirects=2):
@@ -463,6 +482,7 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
             links.extend(link for link in indexed if link not in links)
             start = monotonic()
             posters = 0
+            organizers = 0
             for link in links[:10]:
                 if monotonic() - start > 55:
                     issues.append(problem(TimeoutError(), "detail", link))
@@ -483,7 +503,18 @@ def collect_site(site, today, previous, fetch=download, pause=sleep, *, extra=No
                             raise
                         row = dict(site=site, title=indexed[link][:100], url=link, source="",
                                    official=False, org=label)
-                    if images and (len(row["source"]) < 400 or not re.search(
+                    if row.get("organizerUrl") and organizers < 3:
+                        from service import organizer
+                        organizers += 1
+                        try:
+                            organizer.read(row, fetch, pause)
+                            report["organizers"] = report.get("organizers", 0) + 1
+                            if images:
+                                row["originalPoster"] = images[0]
+                        except (OSError, ValueError, http.client.HTTPException) as exc:
+                            issues.append(problem(exc, "organizer", row["organizerUrl"]))
+                            report["failures"] += 1
+                    if not row.get("organizerRead") and images and (len(row["source"]) < 400 or not re.search(
                             r"(?:접수|모집|신청|지원)\s*(?:기한|마감|기간)", row["source"])):
                         image = images[0]
                         try:

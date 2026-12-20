@@ -64,7 +64,7 @@ def quotations(lines):
             if re.search(r"예시|예를 들어|우대|가점|예제|https?://", line):
                 continue
             for part in re.split(r"(?<=[.!?])\s+", line):
-                if SENTENCE.search(part):
+                if SENTENCE.search(part) or re.match(r"만\s*\d{1,2}세\s*이상\s*또는.{1,80}졸업.{0,32}지원\s*가능", part):
                     found.append(part)
     return list(dict.fromkeys(q if len(q) <= 240 else q[:239] + "…" for q in found))[:3]
 
@@ -134,6 +134,10 @@ def gap(card, quotes, lines):
         return "트랙·대표 자격", "트랙별 참가 제한과 개인·팀 대표의 국적 및 소속 요건 확인"
     if TEAM.search(text):
         return "팀 지원 시 소속 요건", "팀으로 지원한다면 지정 단과대 소속 팀원이 있는지 확인"
+    if re.search(r"팀\s*구성.{0,15}\d+\s*인\s*이하", text):
+        return "팀 인원 제한", "팀으로 지원한다면 팀 인원이 공고의 상한 이내인지 확인"
+    if re.search(r"만\s*\d+세\s*이상\s*또는.{1,80}졸업", text):
+        return "연령 또는 졸업 시기", "나이와 졸업 시기 중 한 가지 조건을 충족하는지 확인"
     if "수강생 중" in text and "결선 통과" in text:
         return "수강·예선 이력", "해당 과목 수강 및 결선 진출 여부 확인"
     if "구성원" in text:

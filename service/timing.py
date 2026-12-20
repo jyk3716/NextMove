@@ -7,6 +7,30 @@ from service import deadlines
 JOINT = re.compile(deadlines.BULLET + r"(?:\[\s*)?(?:참가\s*)?(?:신청|접수|등록)\s*"
                    r"(?:및|과|와|[·ㆍ&/+,])\s*팀\s*(?:빌딩|구성)\s*(?:기간|기한|마감(?:일시|일)?)"
                    r"(?:\s*\])?\s*[:：]?\s*(.*)$")
+ORGANIZER = re.compile(deadlines.BULLET + r"(?:참가자\s*모집(?:\s*기간)?|접수\s*방법)"
+                       r"(?:\s*[:：]\s*|\s+|$)(.*)$")
+
+
+def edition_heading(body):
+    """A year-prefixed title following a sign-up link is not another period."""
+    return re.match(r"^20\d\d\s*년?\s+[A-Za-z가-힣]", body)
+
+
+def organizer_range(body, title):
+    """Only supplement a year shared by both titles and corroborated by both weekdays."""
+    raw = re.sub(r"\s*/\s*(?:공모전\s*)?홈페이지\s*접수\s*$", "", full_years(body))
+    parts = deadlines.RANGE.split(raw)
+    if len(parts) != 2:
+        raise ValueError
+    first, last = map(deadlines.POINT.fullmatch, parts)
+    if not first or not last:
+        raise ValueError
+    if not first["year"]:
+        years = set(re.findall(r"(?<!\d)20\d\d(?!\d)", title))
+        if len(years) != 1 or last["year"] or not (first["weekday"] and last["weekday"]):
+            raise ValueError
+        raw = years.pop() + "년 " + raw
+    return raw
 
 
 def full_years(body):
@@ -85,6 +109,39 @@ def event_dates(lines):
         except ValueError:
             return None
     return windows.pop() if len(windows) == 1 else None
+
+
+def event_label(window, activity, month):
+    """Compact display only. Never use this string for expiry or calendar writes."""
+    if window:
+        first, last = window
+        start, end = (first.month, first.day), (last.month, last.day)
+    else:
+        parts = deadlines.RANGE.split(EVENT.sub(r"\1", activity))
+        if not activity or len(parts) > 2:
+            return ""
+        if len(parts) == 2 and re.fullmatch(r"(?:[01]?\d|2[0-3]):[0-5]\d", parts[1]):
+            parts.pop()
+        dates = []
+        try:
+            for part in parts:
+                match = deadlines.POINT.fullmatch(part)
+                if not match:
+                    return ""
+                if match["year"] or month:
+                    day = deadlines.point(part, int(month[:4]) if month else None, start=True)
+                    dates.append((day.month, day.day))
+                else:
+                    # Legacy rows may only have month/day. Validate against a leap calendar.
+                    day = datetime(2000, int(match["month"]), int(match["day"]))
+                    dates.append((day.month, day.day))
+        except ValueError:
+            return ""
+        start, end = dates[0], dates[-1]
+    label = f"{start[0]}월 {start[1]}일"
+    if start != end:
+        label += "~" + (f"{end[0]}월 " if end[0] != start[0] else "") + f"{end[1]}일"
+    return label
 
 
 def with_event_year(raw, window):

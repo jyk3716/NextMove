@@ -73,7 +73,7 @@ function scanError(r) {
   return reports.every(x=>x.error==="gaierror" || x.issues?.every(i=>i.kind==="dns")) ? "DNS 오류" : "탐색 실패";
 }
 function sourceReport(x, enabled) {
-  const stages = {robots:"수집 정책",listing:"목록",detail:"원문",extract:"정보 추출",poster:"포스터 OCR",dynamic:"동적 화면"};
+  const stages = {robots:"수집 정책",listing:"목록",detail:"원문",organizer:"주최 측 페이지",extract:"정보 추출",poster:"포스터 OCR",dynamic:"동적 화면"};
   const causes = {dns:"DNS 오류",timeout:"시간 초과",network:"연결 오류",http:"HTTP",tls:"TLS 오류",
     policy:"수집 제한",content:"본문 확인 실패",external:"별도 안내 페이지 확인 필요",no_text:"정적 본문 없음",
     ocr:"한국어 OCR 확인 필요",limit:"조회 한도 도달",renderer:"Edge·Node.js 실행 확인 필요"};
@@ -85,6 +85,7 @@ function sourceReport(x, enabled) {
   const lines = [x.label+" · "+(x.error==="gaierror" && !issues.size?"DNS 오류":status[x.status]),
     "목록 "+x.found+"건 · 읽음 "+x.read+"건"+(x.attempted?" · 원문 "+x.details+"/"+x.attempted+"건":""),
     ...(x.dynamic ? ["동적 페이지 "+x.dynamic+"건"] : []),
+    ...(x.organizers ? ["주최 측 본문 "+x.organizers+"건"] : []),
     ...(x.posters ? ["포스터 OCR "+x.posters+"건"] : []), ...issues];
   if (x.lastRead && x.lastRead!==x.attempt) lines.push("마지막 수집 "+watchDate(x.lastRead));
   if (enabled && x.retry) lines.push("재시도 예정 "+watchDate(x.retry));
@@ -134,6 +135,7 @@ function watchDetail(c) {
     detail("행사·활동", c.activity.join("\n")) + detail("자격", (c.brief?.quotes || c.eligibility).join("\n")) +
     detail("준비할 일", c.brief?.tasks.filter(t=>t.kind!=="확인").map(t=>t.label).join("\n")) +
     detail("발견한 목록", c.listing) +
+    (c.originalPoster ? '<p><a target="_blank" rel="noopener noreferrer" href="'+e(c.originalPoster)+'">학교 게시물 포스터 열기 ↗</a></p>' : "") +
     (c.dynamic ? detail("수집 방식","브라우저에서 불러온 동적 본문") : "") +
     (c.poster ? detail("포스터 OCR · 원본과 대조하세요",(c.posterLines||[]).join("\n"))+
       '<a target="_blank" rel="noopener noreferrer" href="'+e(c.poster)+'">포스터 원본 열기 ↗</a>' : "") +
@@ -159,6 +161,9 @@ function watchDetail(c) {
       ? btn("watchTopic","AI로 분야 확인","sparkles","soft small",key) : "";
   return '<section class="watch">'+
     subject+picker+
+    (c.organizerUrl?.startsWith("https://") ? '<p class="source-quote">'+
+      (c.organizerStale ? "이번 조회에 실패해 이전 본문을 표시해요." : c.organizerRead ? "주최 측 본문 대조 완료" : "주최 측 본문을 확인하지 못했어요.")+
+      '　<a target="_blank" rel="noopener noreferrer" href="'+e(c.organizerUrl)+'">주최 측 페이지 열기 ↗</a></p>' : "")+
     (c.accessNote ? '<p class="notice">'+e(c.accessNote)+'</p>' : "")+
     (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(?=\d)/g,"$1 "))+'</div>':"")+
     (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+

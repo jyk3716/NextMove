@@ -434,9 +434,9 @@ function stage() {
           '<span class="due ' +
           (days(a) <= 3 && days(a) >= 0 ? "hot" : "") +
           '">' +
-          dd(a) +
+          (!a.deadline && a.watch?.brief?.eventLabel ? "행사일" : dd(a)) +
           '</span><span class="sd">' +
-          (a.deadline?shortDate(a.deadline, false):"") +
+          (a.deadline ? shortDate(a.deadline, false) : e(a.watch?.brief?.eventLabel || "")) +
           "</span></div></div></button>" +
           star(a) +
           "</div>",
