@@ -739,6 +739,10 @@ kbd {
 .plan-card p, .plan-intro p { margin: 6px 0; line-height: 1.6; }
 .plan-note, .plan-card small { font-size: 13px; color: var(--soft); line-height: 1.6; overflow-wrap: anywhere; }
 .plan-note summary { cursor: pointer; }
+.plan-compare { min-width: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.plan-compare > summary { cursor: pointer; font-weight: 750; }
+.plan-pair { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.plan-compare p { margin: 9px 0; }
 .formbody:has(.plan-intro), .formbody:has(.plan-card) { grid-template-columns: minmax(0, 1fr); }
 .prep p {
   margin-top: 8px;

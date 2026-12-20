@@ -30,6 +30,8 @@ def context(item, docs, text):
 
 
 def guidance(doc):
+    if "증명서" in doc:
+        return f"{doc} 발급처와 제출용 유효기간을 확인하세요."
     if "기획" in doc or "계획" in doc:
         return "해결할 문제를 한 줄로 정의하고, 구현할 기능과 효과를 비교할 방법을 적어 보세요."
     if "지원서" in doc or "소개서" in doc:
@@ -37,6 +39,38 @@ def guidance(doc):
     if "포트폴리오" in doc or "GitHub" in doc:
         return "직접 기여한 부분을 보여 주는 자료를 고르고 열람 권한을 확인하세요."
     return "원문에서 제출 형식과 발급 방법을 확인하세요."
+
+
+def supported(doc, action, index, experiences):
+    """Reject ungrounded personal details. Token overlap is not semantic verification."""
+    if not action.startswith(doc) or re.search(r"\b(?:experience|document|action|steps)\b|경험\s*번호", action, re.I):
+        return False
+    evidence = experiences[index-1]["text"] if index else ""
+    body = action[len(doc):].casefold()
+    if set(re.findall(r"\d+(?:[.]\d+)?%?", body)) - set(re.findall(r"\d+(?:[.]\d+)?%?", evidence)):
+        return False
+    if "증명서" in doc:
+        return not index and bool(re.search(r"발급|유효기간|유효 기간", action))
+    if not index:
+        return bool(re.search(r"확인|찾아|떠올|어떤|질문|[?]", action))
+    # Strip particles and ignore generic writing instructions.
+    for word in re.findall(r"[가-힣a-z0-9+#]+", evidence.casefold()):
+        stem = re.sub(r"(?:했습니다|했다|에서|으로|이나|을|를|로|에|의|와|과|이|가|은|는)$", "", word)
+        if len(stem) >= 2 and stem not in {"경험", "본인", "역할", "담당", "구현", "수행", "개발", "프로젝트"} and stem in body:
+            return True
+    return False
+
+
+def writing_action(doc, action, experience):
+    """Turn a verbatim experience into a writing prompt without adding achievements."""
+    body = re.sub(r"^[\s:：]+", "", action[len(doc):]).strip()
+    quote = experience.rstrip(".。")
+    if body.rstrip(".。") == quote:
+        return f"{doc}에 ‘{quote}’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요."
+    if body.startswith(quote + "를 응용해"):
+        rest = body[len(quote + "를 응용해"):].lstrip(" ,")
+        return f"{doc}에 ‘{quote}’ 경험을 활용하세요. {rest}"
+    return action
 
 
 def arrange(item, docs, brief, steps, busy, today):
@@ -56,10 +90,12 @@ def arrange(item, docs, brief, steps, busy, today):
                      "입력하지 않은 경험이 포함되어 초안을 버렸어요.")
         action = step["action"].strip() if step else guidance(doc)
         board.ensure(not CONTACT.search(action), "연락처 또는 링크가 포함된 제안을 버렸어요.")
-        use = bool(step) and actions.count(actions[i]) == 1 and not any(
+        use = bool(step) and supported(doc, action, index, brief["경험"]) and actions.count(actions[i]) == 1 and not any(
             d not in doc and re.sub(r"\s+", "", d) in actions[i] for d in docs)
+        label = writing_action(doc, action, brief["경험"][index-1]["text"]) if use and index else action
         result.append(dict(doc=doc, day=day.isoformat() if day < limit else "",
-                           experience=index, action=action if use else guidance(doc), ai=use))
+                           experience=index if use else 0, action=(label if len(label) <= 160 else action)
+                           if use else guidance(doc), ai=use))
         if day < limit:
             day += timedelta(days=1)
     return result

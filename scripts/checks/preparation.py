@@ -131,19 +131,40 @@ def publish(client):
     return str(root)
 
 
+def verify_upload(client, root):
+    """Read back only this synthetic trace. Never retry a write on an ambiguous result."""
+    expected = recorded()
+    run = client.read_run(root, load_child_runs=True)
+    board.ensure(run.name == "E47-replay" and str(run.id) == str(root)
+                 and run.outputs and run.outputs.get("checks") == expected["scores"]
+                 and run.outputs.get("personalized") == expected["tasks"], "가상 계획 기록 확인 필요")
+    children = run.child_runs or []
+    board.ensure(len(children) == 4 and {c.name for c in children} ==
+                 {"checklist", "read_application", "qwen3:4b", "submit_plan"}
+                 and all(str(c.parent_run_id) == str(root) for c in children), "하위 실행 4건 확인 필요")
+    scores = {f.key: f.score for f in client.list_feedback(run_ids=[root])}
+    board.ensure(all(scores.get(k) == int(v) for k, v in expected["scores"].items()), "평가 6건 확인 필요")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--port", type=int, choices=(11434, 21443), default=11434)
     parser.add_argument("--upload", action="store_true", help="Replay the fixed E47 recording on LangSmith")
+    parser.add_argument("--verify", help="Check an existing synthetic run ID without creating another run")
     args = parser.parse_args()
-    key = os.environ.get("NEXTMOVE_LANGSMITH_API_KEY") if args.upload else None
-    if args.upload and (not key or args.live):
+    remote = args.upload or args.verify is not None
+    key = os.environ.get("NEXTMOVE_LANGSMITH_API_KEY") if remote else None
+    if remote and (not key or args.live or (args.upload and args.verify is not None)):
         parser.error("고정 예시 전송에는 NEXTMOVE_LANGSMITH_API_KEY가 필요하며 --live와 함께 쓸 수 없습니다.")
-    if args.upload:
+    if remote:
+        from uuid import UUID
         recorded()
         from langsmith import Client
         client = Client(api_key=key, api_url="https://api.smith.langchain.com", auto_batch_tracing=False)
-        print("LangSmith", publish(client))
+        root = publish(client) if args.upload else str(UUID(args.verify))
+        print("LangSmith", root, flush=True)
+        verify_upload(client, root)
+        print("Verified: 1 root, 4 child runs, 6 scores.")
     else:
         print(json.dumps(exercise(args.live, args.port), ensure_ascii=False, indent=2))

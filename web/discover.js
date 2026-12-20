@@ -369,10 +369,11 @@ async function watchAction(b) {
   if (act==="watchJump") return focusOpportunity("",key);
   if (act==="watchStar") return change("bookmark",{key},r.cards[key].saved?"저장을 취소했어요.":"저장한 기회에 추가했어요.");
   if (act==="watchTrace") {
-    const [trace,auto,plan] = await Promise.all([api("trace"),api("auto_trace"),api("plan_trace")]);
+    const [trace,auto,plan,comparison] = await Promise.all([
+      api("trace"),api("auto_trace"),api("plan_trace"),api("plan_comparison")]);
     if (space !== "demo") return;
     pending = "";
-    openDialog("Deep Agents 실행 기록",planTrace(plan)+autoTrace(auto)+
+    openDialog("Deep Agents 실행 기록",comparePlans(comparison)+planTrace(plan)+autoTrace(auto)+
       '<div class="notice">E27 · 가상 공고에 대한 로컬 실측 기록을 재생해요. 지금 모델을 호출하지 않아요. Qwen3 4B 제안 5회, 중복 생략 1회.</div>'+
       trace.rows.map((row,i) => '<details class="watch-trace" '+(i===3?"open":"")+'><summary>'+
         (i+1)+". "+e(row.event)+"　"+(row.proposed? e(acts[row.proposed])+" → "+e(acts[row.final]):"호출 생략 · 새 알림 0건")+'</summary>'+

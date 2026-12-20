@@ -2,10 +2,11 @@ import json
 from datetime import timedelta
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts.checks import preparation as check
+from scripts.checks import plan_comparison as comparison, preparation as check
 from service import agent, board, preparation as plans, scout
 
 
@@ -38,6 +39,57 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(client.create_feedback.call_count, len(result["scores"]))
         self.assertTrue(all(str(c.kwargs["trace_id"]) == root for c in client.create_run.call_args_list))
         self.assertNotIn("윤정", str(client.mock_calls))
+
+    def test_verify_replay_without_writing(self):
+        report = check.recorded()
+        client = Mock()
+        root = check.publish(client)
+        client.reset_mock()
+        run = client.read_run.return_value
+        run.id, run.name = root, "E47-replay"
+        run.outputs = dict(checks=report["scores"], personalized=report["tasks"])
+        run.child_runs = [SimpleNamespace(name=n, parent_run_id=root) for n in
+                          ["checklist", "read_application", "qwen3:4b", "submit_plan"]]
+        client.list_feedback.return_value = [SimpleNamespace(key=k, score=int(v))
+                                             for k, v in report["scores"].items()]
+        check.verify_upload(client, root)
+        client.list_feedback.return_value = []
+        with self.assertRaises(board.Bad):
+            check.verify_upload(client, root)
+        run.child_runs.pop()
+        with self.assertRaises(board.Bad):
+            check.verify_upload(client, root)
+        client.create_run.assert_not_called()
+        client.create_feedback.assert_not_called()
+
+    def test_redirect_unsubstantiated_plan_to_basic_guidance(self):
+        exp = [dict(text="검색 원문을 연결했다.")]
+        for action in ["지원서에 검색 성공률 90%를 쓰세요.", "지원서에 캐시 경험을 쓰세요.",
+                       "지원서 experience 1 검색", "기획서에 검색 사례를 쓰세요."]:
+            self.assertFalse(plans.supported("지원서", action, 1, exp))
+        self.assertTrue(plans.supported("지원서", "지원서에 검색 사례를 쓰세요.", 1, exp))
+        self.assertFalse(plans.supported("재학증명서", "재학증명서 유효기간 30일 확인", 0, []))
+        self.assertTrue(plans.supported("재학증명서", "재학증명서 발급처 확인", 0, []))
+
+    def test_replay_synthetic_comparison(self):
+        demo = json.loads((board.ROOT/"evaluation/reference/e59-demo.json").read_bytes())
+        rows = demo["revised"]["rows"]
+        self.assertEqual(len(rows), len(comparison.CASES))
+        for row, case in zip(rows, comparison.CASES):
+            with tempfile.TemporaryDirectory() as tmp:
+                db = scout.WatchBoard(Path(tmp)/"replay.db")
+                _, item, inputs = comparison.fixture(db, case)
+                docs = item["docs"]
+                brief = plans.context(item, docs, inputs["experience"])
+                self.assertEqual(brief, row["input"])
+                steps = json.loads(row["response"])["steps"]
+                tasks = plans.arrange(item, docs, brief, steps, check.SKIP, check.NOW.date())
+                self.assertEqual(tasks, row["display"])
+                if row["id"] == "P01":
+                    changed = plans.arrange(item, docs, brief, steps, check.SKIP[:1], check.NOW.date())
+                    self.assertEqual([t["day"] for t in changed], [t["day"] for t in row["changed_days"]])
+                    self.assertEqual([t["action"] for t in changed], [t["action"] for t in tasks])
+        self.assertEqual(sum(r["scores"]["experience"] for r in rows[:6]), 5)
 
     def test_no_save_without_confirmation_and_reuse(self):
         preview = self.preview()

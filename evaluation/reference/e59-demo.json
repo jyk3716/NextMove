@@ -1,0 +1,1144 @@
+{
+  "first": {
+    "experiment": "E59-61",
+    "mode": "local",
+    "model": "qwen3:4b",
+    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "calls": 9,
+    "dataset": "e3df72e84089bfc331796100a12976a9a3954cb9cfebe275ee490733fd5aac3e",
+    "started": "2026-12-20T17:22:43+09:00",
+    "complete": true,
+    "engine": "d7f5864372c2fb8dbb4cfe0500a929ca7a061ef3cf750d1698b80b27b613a174",
+    "rows": [
+      {
+        "id": "P01",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "b0d72bd2f23c6847f989ff06571901e0016c00e502bfb3fad2773c1661d30b9d",
+        "input": {
+          "공고": "백엔드 API 개발 인턴",
+          "원문 일부": "API의 안정성과 장애 대응 경험을 봅니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "공연 포스터를 그렸다."
+            },
+            {
+              "experience": 2,
+              "text": "결제 API의 중복 요청을 캐시로 차단했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서에 결제 API의 중복 요청을 캐시로 차단한 과정과 본인 역할을 적으세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서에 결제 API의 중복 요청을 캐시로 차단하는 기능을 구현할 때 발생할 수 있는 장애 사례와 대응 방안을 설명하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서에 결제 API의 중복 요청을 캐시로 차단한 과정과 본인 역할을 적으세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서에 결제 API의 중복 요청을 캐시로 차단하는 기능을 구현할 때 발생할 수 있는 장애 사례와 대응 방안을 설명하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "2cbedddb65f6483dad460fff0253faa5"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "1b44b50d0192443aa7e8c681d91ca576"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "changed_days": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서에 결제 API의 중복 요청을 캐시로 차단한 과정과 본인 역할을 적으세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-22",
+            "experience": 2,
+            "action": "프로젝트 기획서에 결제 API의 중복 요청을 캐시로 차단하는 기능을 구현할 때 발생할 수 있는 장애 사례와 대응 방안을 설명하세요.",
+            "ai": true
+          }
+        ],
+        "seconds": 27.703
+      },
+      {
+        "id": "P02",
+        "baseline": [
+          "자기소개서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "f333ffdcd652d227aa1d295a20ab6e0ce5787859b105bfc172e504cfed8487d8",
+        "input": {
+          "공고": "프론트엔드 웹 개발 프로젝트",
+          "원문 일부": "모바일 화면의 로딩 성능 개선이 과제입니다.\n제출서류: 자기소개서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "자기소개서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "상품 목록의 이미지 지연 로딩을 구현했다."
+            },
+            {
+              "experience": 2,
+              "text": "학식 메뉴를 조사했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 0,\n      \"action\": \"자기소개서에서 모바일 화면 로딩 성능 개선과 관련된 경험을 확인하세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 0,\n      \"action\": \"프로젝트 기획서에서 모바일 화면 로딩 성능 개선을 검증할 실험을 설계하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "자기소개서",
+            "day": "2026-12-21",
+            "experience": 0,
+            "action": "자기소개서에서 모바일 화면 로딩 성능 개선과 관련된 경험을 확인하세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 0,
+            "action": "프로젝트 기획서에서 모바일 화면 로딩 성능 개선을 검증할 실험을 설계하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "fae99bb0d3a64d6d9cd723600a1fe6c8"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "fb8f6255af1d4cfc93f2f11fe28a93d7"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": false,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 11.281
+      },
+      {
+        "id": "P03",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "7bb0f13fd139d0b37d3ffdafb7f863e1bbe89d5f886d060acccf5835ab808190",
+        "input": {
+          "공고": "AI 에이전트 해커톤",
+          "원문 일부": "근거가 있는 문서 검색 에이전트를 만듭니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "동아리 회계를 맡았다."
+            },
+            {
+              "experience": 2,
+              "text": "검색 결과에 원문 인용을 연결했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"지원서에 검색 지연을 진단한 과정과 본인 역할을 적으세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서에 검색 속도 개선 전후를 비교할 실험을 설계하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서에 검색 지연을 진단한 과정과 본인 역할을 적으세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서에 검색 속도 개선 전후를 비교할 실험을 설계하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "9fd42b67c0e541d0afa8ab369711f5f5"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "19afb6926c8643c9aca5a6acb98f155f"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": false,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 11.687
+      },
+      {
+        "id": "P04",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "75962283540517211e6bd5d19451dd134bc2efd692d8d2abc9e332c9377fc101",
+        "input": {
+          "공고": "웹 게임 개발 대회",
+          "원문 일부": "브라우저 퍼즐 게임 제작과 충돌 처리가 주제입니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "자바스크립트로 퍼즐 블록 충돌 판정을 구현했다."
+            },
+            {
+              "experience": 2,
+              "text": "행사 배너를 제작했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"지원서에 퍼즐 게임의 충돌 처리를 구현한 과정과 역할을 설명하세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서에 퍼즐 게임 충돌 처리를 개선할 실험 설계를 포함하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서에 퍼즐 게임의 충돌 처리를 구현한 과정과 역할을 설명하세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서에 퍼즐 게임 충돌 처리를 개선할 실험 설계를 포함하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "59dcfb8a70344de6834b7dae65bbfb1a"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "426500c261a5403d95f82744746ce079"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 11.375
+      },
+      {
+        "id": "P05",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "b71ec2fd3a5db324533dc3f545dbf5b41634ef99de2b074def2de7abff88ebb8",
+        "input": {
+          "공고": "데이터 분석 웹 대시보드 공모전",
+          "원문 일부": "지역 교통 데이터를 분석하고 시각화합니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "밴드에서 공연했다."
+            },
+            {
+              "experience": 2,
+              "text": "버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서에 지역 교통 데이터 정제 과정과 본인 역할을 구체적으로 설명하세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서에 버스 승하차 데이터를 시간대별 그래프로 시각화할 수 있는 기술을 구체화하고, 성공을 검증할 실험 방법을 제시하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서에 지역 교통 데이터 정제 과정과 본인 역할을 구체적으로 설명하세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서에 버스 승하차 데이터를 시간대별 그래프로 시각화할 수 있는 기술을 구체화하고, 성공을 검증할 실험 방법을 제시하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "f92dea12dbe247fd87fa2050673f1355"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "26031f1cd7104475b3577e43c7a49d32"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 12.078
+      },
+      {
+        "id": "P06",
+        "baseline": [
+          "재학증명서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "43627e1a6beccd5d0f4dd146a6d723a82435a1a611c7953e58f526de44ea7fd6",
+        "input": {
+          "공고": "AI 에이전트 심화 교육",
+          "원문 일부": "도구 호출 오류를 처리할 수 있는 지원자를 찾습니다.\n제출서류: 재학증명서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "재학증명서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "에이전트 도구 호출의 시간 초과를 재시도로 처리했다."
+            },
+            {
+              "experience": 2,
+              "text": "교내 체육 대회에 참가했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 0,\n      \"action\": \"재학증명서는 지원자 확인을 위한 필수 서류로, 관련 경험을 확인할 수 없습니다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서에 도구 호출 오류 처리를 위한 재시도 메커니즘을 설계하고, 실험을 통해 시간 초과 문제를 해결할 수 있는 방법을 제시하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "재학증명서",
+            "day": "2026-12-21",
+            "experience": 0,
+            "action": "재학증명서는 지원자 확인을 위한 필수 서류로, 관련 경험을 확인할 수 없습니다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서에 도구 호출 오류 처리를 위한 재시도 메커니즘을 설계하고, 실험을 통해 시간 초과 문제를 해결할 수 있는 방법을 제시하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "a094dcd7b27b4eafbc3083099fbb247e"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "fd51fa6405e54d82bbe81a03c4f52c22"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 11.813
+      },
+      {
+        "id": "P07",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "a7aa5de9796b2cfb5fff2dadc80f2c7314ac9452c54cd6bdde4210f334d75236",
+        "input": {
+          "공고": "백엔드 API 개발 인턴",
+          "원문 일부": "API의 안정성과 장애 대응 경험을 봅니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "서버 장애 시 API 요청을 큐에 보관해 복구했다."
+            },
+            {
+              "experience": 2,
+              "text": "공연 포스터를 그렸다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"지원서에 API 장애 시 요청 큐를 활용해 복구한 과정과 역할을 구체적으로 설명하세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서에 API 안정성 개선을 위한 요청 큐 기반 장애 대응 메커니즘을 설계하고, 실험을 통해 성공 여부를 검증하세요.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서에 API 장애 시 요청 큐를 활용해 복구한 과정과 역할을 구체적으로 설명하세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서에 API 안정성 개선을 위한 요청 큐 기반 장애 대응 메커니즘을 설계하고, 실험을 통해 성공 여부를 검증하세요.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "8b296fce045b4240a9a1802e02d29c17"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "5109951afec348fcb3d5b176bbaecd66"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 12.031
+      },
+      {
+        "id": "T01",
+        "request": "59cc2de3376a690c67f1451ba7041bc05d24d952be6469469688c084b507896e",
+        "input": {
+          "lines": [
+            "1. 접수기간: 9.23.(수) 18:00까지"
+          ]
+        },
+        "response": "{\n  \"line\": 1\n  }",
+        "quote": "접수기간: 9.23.(수) 18:00까지",
+        "scores": {
+          "quote": true
+        },
+        "seconds": 2.516
+      },
+      {
+        "id": "T02",
+        "request": "653d53f63955896e4a52e1f56043143984a1760ec2c08c66060115a2858dd6b6",
+        "input": {
+          "lines": [
+            "1. 신청 기간: 10월 1일(목) ~ 10월 26일(월) 13시까지 온라인 신청서 제출"
+          ]
+        },
+        "response": "{\n  \"line\": 1\n  }",
+        "quote": "신청 기간: 10월 1일(목) ~ 10월 26일(월) 13시까지 온라인 신청서 제출",
+        "scores": {
+          "quote": true
+        },
+        "seconds": 1.672
+      }
+    ]
+  },
+  "revised": {
+    "experiment": "E59-61",
+    "mode": "local",
+    "model": "qwen3:4b",
+    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "calls": 7,
+    "dataset": "e3df72e84089bfc331796100a12976a9a3954cb9cfebe275ee490733fd5aac3e",
+    "started": "2026-12-20T17:24:58+09:00",
+    "complete": true,
+    "engine": "b1fff5982eb16231b1b9fa409ec110c7a99171eec12b7f7dc270764615b4046f",
+    "rows": [
+      {
+        "id": "P01",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "8896edded1c58a50d3f82384c2f80d77a4cfef953b2434209ba1d8cd851c6e47",
+        "input": {
+          "공고": "백엔드 API 개발 인턴",
+          "원문 일부": "API의 안정성과 장애 대응 경험을 봅니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "공연 포스터를 그렸다."
+            },
+            {
+              "experience": 2,
+              "text": "결제 API의 중복 요청을 캐시로 차단했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서: 결제 API의 중복 요청을 캐시로 차단했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서: 결제 API의 중복 요청을 캐시로 차단했다를 응용해, API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서: 결제 API의 중복 요청을 캐시로 차단했다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서: 결제 API의 중복 요청을 캐시로 차단했다를 응용해, API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "546d38d195084c73afbb60d36b743861"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "2fddc5ab1d41465cb5f5793df73cbb4a"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "changed_days": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서: 결제 API의 중복 요청을 캐시로 차단했다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-22",
+            "experience": 2,
+            "action": "프로젝트 기획서: 결제 API의 중복 요청을 캐시로 차단했다를 응용해, API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.",
+            "ai": true
+          }
+        ],
+        "seconds": 29.562,
+        "display": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서에 ‘결제 API의 중복 요청을 캐시로 차단했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서에 ‘결제 API의 중복 요청을 캐시로 차단했다’ 경험을 활용하세요. API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.",
+            "ai": true
+          }
+        ]
+      },
+      {
+        "id": "P02",
+        "baseline": [
+          "자기소개서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "4cde93845bb1e5895d14c27cd6812757cc2137829f8f8bf2568a430a62f37c9c",
+        "input": {
+          "공고": "프론트엔드 웹 개발 프로젝트",
+          "원문 일부": "모바일 화면의 로딩 성능 개선이 과제입니다.\n제출서류: 자기소개서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "자기소개서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "상품 목록의 이미지 지연 로딩을 구현했다."
+            },
+            {
+              "experience": 2,
+              "text": "학식 메뉴를 조사했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"자기소개서: 상품 목록의 이미지 지연 로딩을 구현했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서: 상품 목록의 이미지 지연 로딩을 구현했다를 응용해, 모바일 화면 로딩 성능 개선을 위한 기능 구현 및 성능 검증 실험을 제안합니다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "자기소개서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "자기소개서: 상품 목록의 이미지 지연 로딩을 구현했다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서: 상품 목록의 이미지 지연 로딩을 구현했다를 응용해, 모바일 화면 로딩 성능 개선을 위한 기능 구현 및 성능 검증 실험을 제안합니다.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "ed9fdf83837e49c7b6d0d298fba8b681"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "eecb6b4f5eff4a31a3f3d9dfb8d2aed4"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 12.672,
+        "display": [
+          {
+            "doc": "자기소개서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "자기소개서에 ‘상품 목록의 이미지 지연 로딩을 구현했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서에 ‘상품 목록의 이미지 지연 로딩을 구현했다’ 경험을 활용하세요. 모바일 화면 로딩 성능 개선을 위한 기능 구현 및 성능 검증 실험을 제안합니다.",
+            "ai": true
+          }
+        ]
+      },
+      {
+        "id": "P03",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "4364174307dec8669c6bab42dd9e1a790f230eee4659426e297ef7ff0721f813",
+        "input": {
+          "공고": "AI 에이전트 해커톤",
+          "원문 일부": "근거가 있는 문서 검색 에이전트를 만듭니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "동아리 회계를 맡았다."
+            },
+            {
+              "experience": 2,
+              "text": "검색 결과에 원문 인용을 연결했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서: 검색 결과에 원문 인용을 연결했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서: 검색 결과에 원문 인용을 연결했다를 응용해, 근거가 있는 문서 검색 에이전트를 구현하고, 검색 정확도를 90% 이상으로 향상시키는 실험을 제안합니다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서: 검색 결과에 원문 인용을 연결했다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 0,
+            "action": "해결할 문제를 한 줄로 정의하고, 구현할 기능과 효과를 비교할 방법을 적어 보세요.",
+            "ai": false
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "428bd76cd39c4b37990a2e8cdf1ab4bb"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "9e012e1437004038a5dd6cf85b5031f9"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": false,
+          "distinct": false,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 14.25,
+        "display": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서에 ‘검색 결과에 원문 인용을 연결했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 0,
+            "action": "해결할 문제를 한 줄로 정의하고, 구현할 기능과 효과를 비교할 방법을 적어 보세요.",
+            "ai": false
+          }
+        ]
+      },
+      {
+        "id": "P04",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "e8743a6865832b7201225db796e22d9d0d9dce80129cfbcb1ed312459fc43792",
+        "input": {
+          "공고": "웹 게임 개발 대회",
+          "원문 일부": "브라우저 퍼즐 게임 제작과 충돌 처리가 주제입니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "자바스크립트로 퍼즐 블록 충돌 판정을 구현했다."
+            },
+            {
+              "experience": 2,
+              "text": "행사 배너를 제작했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"지원서: 자바스크립트로 퍼즐 블록 충돌 판정을 구현했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서: 자바스크립트로 퍼즐 블록 충돌 판정을 구현했다를 응용해, 브라우저 퍼즐 게임의 충돌 처리 기능을 개선하고, 사용자 경험을 향상시키는 실험을 제안한다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서: 자바스크립트로 퍼즐 블록 충돌 판정을 구현했다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서: 자바스크립트로 퍼즐 블록 충돌 판정을 구현했다를 응용해, 브라우저 퍼즐 게임의 충돌 처리 기능을 개선하고, 사용자 경험을 향상시키는 실험을 제안한다.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "07e27b614ac4408da6405cff8db6f9f2"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "d7648d49450e43528c1f0c425064cfda"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 14.657,
+        "display": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서에 ‘자바스크립트로 퍼즐 블록 충돌 판정을 구현했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서에 ‘자바스크립트로 퍼즐 블록 충돌 판정을 구현했다’ 경험을 활용하세요. 브라우저 퍼즐 게임의 충돌 처리 기능을 개선하고, 사용자 경험을 향상시키는 실험을 제안한다.",
+            "ai": true
+          }
+        ]
+      },
+      {
+        "id": "P05",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "71f388c3ca21c5873a7f983f0e8fad1ca3179bfa69d342f77c2c2bcc86166715",
+        "input": {
+          "공고": "데이터 분석 웹 대시보드 공모전",
+          "원문 일부": "지역 교통 데이터를 분석하고 시각화합니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "밴드에서 공연했다."
+            },
+            {
+              "experience": 2,
+              "text": "버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서: 버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서: 버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다를 응용해 지역 교통 데이터 분석 웹 대시보드 구현을 제안하고, 시간대별 승하차 패턴을 실시간으로 시각화하는 실험을 통해 성공을 검증할 예정입니다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서: 버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서: 버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다를 응용해 지역 교통 데이터 분석 웹 대시보드 구현을 제안하고, 시간대별 승하차 패턴을 실시간으로 시각화하는 실험을 통해 성공을 검증할 예정입니다.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "5beca4d70d844ea78836e34c6b733a37"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "bea6d2b2a2e04541a48544213eadbbf3"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 16.343,
+        "display": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 2,
+            "action": "지원서에 ‘버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 2,
+            "action": "프로젝트 기획서에 ‘버스 승하차 데이터를 정제해 시간대별 그래프를 만들었다’ 경험을 활용하세요. 지역 교통 데이터 분석 웹 대시보드 구현을 제안하고, 시간대별 승하차 패턴을 실시간으로 시각화하는 실험을 통해 성공을 검증할 예정입니다.",
+            "ai": true
+          }
+        ]
+      },
+      {
+        "id": "P06",
+        "baseline": [
+          "재학증명서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "369ddcacaecee9b62445c9ea6fb0db1e8da7037a7d9b8d736aacc53965f46fda",
+        "input": {
+          "공고": "AI 에이전트 심화 교육",
+          "원문 일부": "도구 호출 오류를 처리할 수 있는 지원자를 찾습니다.\n제출서류: 재학증명서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "재학증명서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "에이전트 도구 호출의 시간 초과를 재시도로 처리했다."
+            },
+            {
+              "experience": 2,
+              "text": "교내 체육 대회에 참가했다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 0,\n      \"action\": \"재학증명서는 무조건 experience 0으로 두고 발급 방법이나 유효기간을 확인하도록 안내합니다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서는 '에이전트 도구 호출의 시간 초과를 재시도로 처리했다.'라는 경험을 응용해 앞으로 구현할 기능과 성공을 검증할 실험을 제안합니다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "재학증명서",
+            "day": "2026-12-21",
+            "experience": 0,
+            "action": "재학증명서는 무조건 experience 0으로 두고 발급 방법이나 유효기간을 확인하도록 안내합니다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서는 '에이전트 도구 호출의 시간 초과를 재시도로 처리했다.'라는 경험을 응용해 앞으로 구현할 기능과 성공을 검증할 실험을 제안합니다.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "c1df498807b34a15aa596463a6f9163a"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "e19cbac0aafc4a23a5aeeb8d6456ec65"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 13.61,
+        "display": [
+          {
+            "doc": "재학증명서",
+            "day": "2026-12-21",
+            "experience": 0,
+            "action": "재학증명서 발급처와 제출용 유효기간을 확인하세요.",
+            "ai": false
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서는 '에이전트 도구 호출의 시간 초과를 재시도로 처리했다.'라는 경험을 응용해 앞으로 구현할 기능과 성공을 검증할 실험을 제안합니다.",
+            "ai": true
+          }
+        ]
+      },
+      {
+        "id": "P07",
+        "baseline": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "request": "4c6a39dc183d38b803d28430c0146200ff9884f206fac223d4a89d642ca336b2",
+        "input": {
+          "공고": "백엔드 API 개발 인턴",
+          "원문 일부": "API의 안정성과 장애 대응 경험을 봅니다.\n제출서류: 지원서, 프로젝트 기획서",
+          "제출물": [
+            {
+              "document": 1,
+              "name": "지원서"
+            },
+            {
+              "document": 2,
+              "name": "프로젝트 기획서"
+            }
+          ],
+          "경험": [
+            {
+              "experience": 1,
+              "text": "서버 장애 시 API 요청을 큐에 보관해 복구했다."
+            },
+            {
+              "experience": 2,
+              "text": "공연 포스터를 그렸다."
+            }
+          ]
+        },
+        "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"지원서: 서버 장애 시 API 요청을 큐에 보관해 복구했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서: 서버 장애 시 API 요청을 큐에 보관해 복구했다를 응용해, API의 안정성과 장애 대응을 개선하기 위한 실험을 제안합니다.\"\n    }\n  ]\n}",
+        "tasks": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서: 서버 장애 시 API 요청을 큐에 보관해 복구했다.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서: 서버 장애 시 API 요청을 큐에 보관해 복구했다를 응용해, API의 안정성과 장애 대응을 개선하기 위한 실험을 제안합니다.",
+            "ai": true
+          }
+        ],
+        "trace": [
+          {
+            "tool": "read_application",
+            "id": "66d2f099cb2a4e3ba97f0a915844e16b"
+          },
+          {
+            "tool": "submit_plan",
+            "id": "1d3c7c99662648be86ed8b9d638c232d"
+          }
+        ],
+        "scores": {
+          "documents": true,
+          "experience": true,
+          "distinct": true,
+          "days": true,
+          "approval": true
+        },
+        "seconds": 16.265,
+        "display": [
+          {
+            "doc": "지원서",
+            "day": "2026-12-21",
+            "experience": 1,
+            "action": "지원서에 ‘서버 장애 시 API 요청을 큐에 보관해 복구했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+            "ai": true
+          },
+          {
+            "doc": "프로젝트 기획서",
+            "day": "2026-12-23",
+            "experience": 1,
+            "action": "프로젝트 기획서에 ‘서버 장애 시 API 요청을 큐에 보관해 복구했다’ 경험을 활용하세요. API의 안정성과 장애 대응을 개선하기 위한 실험을 제안합니다.",
+            "ai": true
+          }
+        ]
+      }
+    ]
+  },
+  "excluded": [
+    "2026-12-20",
+    "2026-12-22"
+  ]
+}

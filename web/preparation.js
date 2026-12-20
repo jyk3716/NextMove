@@ -52,6 +52,29 @@ function planButtons(a) {
     (a.plan ? btn("clearPlan","기본 목록 복원","","outline small") : "")+'</div>';
 }
 
+function comparePlans(comparison) {
+  const rows = comparison.revised.rows;
+  const first = rows.find(r=>r.id==="P01"), changed = rows.find(r=>r.id==="P07");
+  const day = task => e(shortDate(task.day,false));
+  const example = (row, title) => {
+    const task = row.display[0];
+    const input = row.input["경험"].find(v=>v.experience===task.experience);
+    return '<article class="plan-card"><b>'+title+' · 경험 '+e(task.experience)+'</b>'+
+      '<p>'+e(task.action)+'</p><details class="plan-note"><summary>입력과 도구 호출 보기</summary>'+
+      row.input["경험"].map(x=>'<p>'+(x===input?"선택한 경험":"다른 경험")+' · '+e(x.text)+'</p>').join("")+
+      row.trace.map(t=>'<p>'+e(t.tool)+' · '+e(t.id)+'</p>').join("")+'</details></article>';
+  };
+  return '<details class="plan-compare" open><summary>같은 공고, 다른 지원 계획</summary>'+
+    '<p>'+e(first.input["공고"])+' · 가상 사례 실측 재생</p>'+
+    '<p class="plan-note">기본 목록　'+first.baseline.map(e).join(" · ")+'</p>'+
+    '<div class="plan-pair">'+example(first,"지원서 A")+example(changed,"지원서 B")+'</div>'+
+    '<p>과거 경험만 바꾸면 지원서에서 강조할 내용도 달라져요.</p>'+
+    '<article class="plan-card"><b>준비할 수 있는 날만 바꾸면</b>'+
+    '<p>기획서 준비일　'+day(first.display[1])+' → '+day(first.changed_days[1])+'</p>'+
+    '<small>'+day(first.changed_days[1])+'을 비우면 기획서를 하루 일찍 준비할 수 있어요. 같은 제안으로 날짜만 다시 계산했어요.</small></article>'+
+    '<p class="plan-note">E59·60 · Qwen3가 고른 경험에 서류별 안내를 더했어요. 지금은 모델을 호출하거나 일정을 저장하지 않아요.</p></details>';
+}
+
 function planTrace(plan) {
   return '<section class="plan-intro"><b>E47 · 맞춤 지원 계획</b><p>가상 공고의 Qwen3 실측 재생 · '+e(plan.seconds)+'초</p>'+
     '<p>'+e(plan.input["공고"])+'</p><p>기존 목록　'+plan.baseline.map(e).join(" · ")+'</p>'+

@@ -4,6 +4,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const code = fs.readFileSync(require.resolve("../web/preparation.js"), "utf8");
 const parse = vm.runInNewContext(code + "\ncalendarDays");
+const compare = vm.runInNewContext(code + "\ncomparePlans", {e:String, shortDate:s=>s.slice(5)});
+const rendered = compare(require("../evaluation/reference/e59-demo.json"));
+for (const part of ["캐시","큐","12-23","12-22","read_application","submit_plan"]) assert.ok(rendered.includes(part));
 const days = event => Array.from(parse("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n" + event +
   "\r\nEND:VEVENT\r\nEND:VCALENDAR", "2026-12-20", "2026-12-27"));
 assert.deepEqual(days("DTSTART;VALUE=DATE:20261219\nDTEND;VALUE=DATE:20261222"), ["2026-12-20","2026-12-21"]);
