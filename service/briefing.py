@@ -298,7 +298,8 @@ def describe(card, profile, now):
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
                 disclosure=disclosure,
                 conditional=conditional, missing=missing, related=domains.related(fields["topics"], profile["goals"]),
-                activity=event, eventLabel=event_label, pastEvent=bool(past_event), posterHint=hint,
+                activity=event, eventLabel=event_label, scheduleText=timing.schedule_text(lines, event),
+                pastEvent=bool(past_event), posterHint=hint,
                 posterRange=timing.poster_range(card["title"], hint) if hint else "",
                 target=goal if goal >= day else "", facts=facts, tasks=todo, token=token,
                 done=done.get("indices", []) if done.get("token") == token else [])
@@ -316,6 +317,8 @@ def present(state):
     for item in state["items"]:
         item["related"] = domains.related(item["topics"], state["profile"]["goals"])
         card = by_item.get(item["id"])
+        if not card or card.get("manual"):
+            item["scheduleText"] = timing.schedule_text(criteria.lines_of(item.get("source") or ""))
         item["conditional"] = (
             item["decision"] == "DEFER" and item["reason"] == "ELIGIBILITY_UNCONFIRMED"
             and not item["applied"] and not board.expired(item, now)

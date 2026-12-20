@@ -41,6 +41,27 @@ def show(row, now=NOW):
 
 
 class Briefing(unittest.TestCase):
+    def test_event_display_is_separate_from_deadline_and_preparation(self):
+        b = show(record())
+        self.assertEqual(b["scheduleText"], "2026년 12월 7일 20:00 ~ 2027년 1월 12일 20:00")
+        self.assertEqual((b["deadline"], b["target"]), ("2026-12-22T20:00", "2026-12-21"))
+        day = show(record("일시: 12. 21(월) 16:00 ~ 12. 21(월) 20:00", site="dev", official=False))
+        self.assertEqual(day["scheduleText"], "12월 21일(월) 16:00 ~ 20:00")
+        self.assertFalse(day["target"] or day["deadline"])
+        for text in ("신청 마감: 2027.01.02 20:00", "행사일: 추후 공지",
+                     "행사 일정: 2027.01.02 접수 마감", "행사 일정: 2027.01.02 연기"):
+            self.assertFalse(show(record(text))["scheduleText"])
+
+    def test_item_event_display_uses_the_user_source(self):
+        state = board.starter("demo", NOW)
+        state.update(now=NOW.isoformat())
+        item = state["items"][0]
+        item["source"] = "행사 기간: 2027.01.04 ~ 2027.01.08"
+        original = item["deadline"]
+        briefing.present(state)
+        self.assertEqual(item["scheduleText"], "2027년 1월 4일 ~ 1월 8일")
+        self.assertEqual(item["deadline"], original)
+
     def test_joint_registration_in_old_new_and_pasted_notices(self):
         period = "25년 12월 10일(수) 13:00 ~ 26년 1월 31일(토) 18:00"
         for label in ("참가신청 및 팀빌딩 기간: ", "참가 신청 · 팀 빌딩 기간\n", "[참가 접수 및 팀 구성 기간] "):

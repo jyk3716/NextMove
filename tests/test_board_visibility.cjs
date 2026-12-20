@@ -80,6 +80,15 @@ assert.doesNotMatch(ctx.foundEvidence(notice),/미확인|근거 부족|누구나
 notice.brief.disclosure = "제한 없음";
 assert.match(ctx.foundEvidence(notice),/누구나/);
 
+// The action belongs to the first line. Both rows share the same divider.
+ctx.dd = () => "D-1";
+const both = ctx.dateRows({deadline:active,watch:{brief:{scheduleText:"1월 1일 ~ 1월 2일"}}},
+  "접수 마감","12월 20일 18:00",'<button data-act="watchTime">AI로 마감 근거 찾기</button>');
+assert.ok(both.indexOf("접수 마감") < both.indexOf("watchTime"));
+assert.ok(both.indexOf("watchTime") < both.indexOf("행사 일정"));
+assert.equal((both.match(/class="dates"/g)||[]).length,1);
+assert.doesNotMatch(ctx.dateRows({},"접수","마감 미확인",""),/행사 일정|watchTime|D-1/);
+
 // A change is an event on the card, not a separate destination.
 const previous = {proof:"2026-12-21 20:00",activity:[],eligibility:[]};
 for (const [item, destination] of [

@@ -144,6 +144,54 @@ def event_label(window, activity, month):
     return label
 
 
+SCHEDULE = re.compile(
+    r"^(?:(?:행사|대회|해커톤|교육|활동|근무|본선|진행)\s*(?:일시|일자|날짜|기간|일정|일)|"
+    r"일시|개최일)\s*[:：]?\s*(.*)$")
+
+
+def schedule_text(lines, activity=""):
+    """Date row only. Linked activity may also contain eligibility prose without a date."""
+    candidates = []
+    for i, line in enumerate(lines):
+        match = SCHEDULE.match(line)
+        if match:
+            value = match[1] or (lines[i+1] if i+1 < len(lines) else "")
+            candidates.append(value)
+    if activity:
+        candidates.append(SCHEDULE.sub(r"\1", activity))
+    for text in candidates:
+        if (not DATE_HINT.match(text) or len(text) > 135 or
+                re.search(r"접수|신청|제출|마감|예시|취소|연기|변경|https?://|@", text)):
+            continue
+        parts = deadlines.RANGE.split(text)
+        points = [deadlines.POINT.fullmatch(p) for p in parts]
+        if len(points) > 2 or not all(points) or deadlines.FOREIGN.search(text) or re.search(r"KST|한국\s*시간", text, re.I):
+            return text
+        first = points[0]
+        labels = []
+        for point in points:
+            # Keep explicit years, and avoid repeating the day in a same-day time range.
+            year = point["year"] if not labels or first["year"] != point["year"] else None
+            date = (f"{year}년 " if year else "") + f'{int(point["month"])}월 {int(point["day"])}일'
+            if point["weekday"]:
+                date += f'({point["weekday"]})'
+            clock = ""
+            if point["hour"]:
+                minute = int(point["minute"] or point["ko"] or 0)
+                clock = (point["period"] + " " if point["period"] else "") + f'{int(point["hour"]):02d}:{minute:02d}'
+            if (labels and clock and first["hour"] and point["year"] in (None, first["year"])
+                    and all(int(first[k]) == int(point[k]) for k in ("month", "day"))):
+                date = ""
+            labels.append((date + " " + clock).strip())
+        return " ~ ".join(labels)
+    if match := re.match(r"(최종 발표(?: 및 시상식)?)\((20\d\d)\.(\d{1,2})\.(\d{1,2})\)", activity):
+        return f"{match[2]}년 {int(match[3])}월 {int(match[4])}일 · {match[1]}"
+    if match := re.match(r"(20\d\d년 \d{1,2}월)부터 (\d{1,2}월)까지 진행되는 인턴십", activity):
+        return f"{match[1]} ~ {match[2]} · 인턴십"
+    return next((re.sub(r"^개막\s*", "개막 ", l) for l in lines
+                 if re.fullmatch(r"개막\s*\d{1,2}월\s*\d{1,2}일(?:,?\s*\d{1,2}:\d\d)?", l)), "")
+
+
 def with_event_year(raw, window):
     """Accept only an unambiguous closing day in the event's own month."""
     if re.search(r"20\d\d[./년-]", raw):

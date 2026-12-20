@@ -218,23 +218,33 @@ function deadlineSource(b) {
   if (!b.deadline || b.source==="항목별 시각 확인") return b.source;
   return b.source+(b.deadline.length===10?" · 시각 미확인":" · 날짜와 시각");
 }
+function dateRows(a, label, value, controls) {
+  const event = a.scheduleText ?? a.watch?.brief?.scheduleText;
+  const period = event?.split(" ~ ").map(s=>'<span>'+e(s)+'</span>').join(" ~ ");
+  const heading = (icon, title) => '<span class="date-label">'+ic(icon,17)+e(title)+'</span>';
+  return '<div class="dates"><div class="date-line">'+heading("calendar-days",label)+
+    '<div class="date-value"><b>'+e(value)+'</b>'+(a.deadline?'<strong>'+e(dd(a))+'</strong>':"")+'</div>'+
+    (controls?'<div class="date-actions">'+controls+'</div>':"")+'</div>'+
+    (event?'<div class="date-line event-date">'+heading("clock-3","행사 일정")+
+      '<div class="date-value"><b>'+period+'</b></div></div>':"")+'</div>';
+}
 function foundDetail(a) {
   const c = a.watch;
   const b = c.brief;
-  const review = b.deadline?.length===16 && b.source==="원문" ? "" : c.timeReview ? '<p class="source-quote">'+(c.timeReview.quote ?
-    'AI가 찾은 접수 근거 · 원문 확인 필요<br>'+e(c.timeReview.quote) : "AI가 접수 마감 근거를 확정하지 못했어요.")+'</p>' :
-    b.reviewTime && space==="mine" ? btn("watchTime","AI로 마감 근거 찾기","sparkles","soft small",'data-key="'+e(c.key)+'"') : "";
+  const review = c.timeReview && !(b.deadline?.length===16 && b.source==="원문") ? '<p class="source-quote">'+(c.timeReview.quote ?
+    'AI가 찾은 접수 근거 · 원문 확인 필요<br>'+e(c.timeReview.quote) : "AI가 접수 마감 근거를 확정하지 못했어요.")+'</p>' : "";
+  const action = b.reviewTime && space==="mine" ? btn("watchTime","AI로 마감 근거 찾기","sparkles","soft small",
+    'data-key="'+e(c.key)+'" title="접수 문구에서 마감 근거를 찾습니다. AI 모드와 로컬 모델이 필요합니다."') : "";
   const date = a.deadline ? shortDate(a.deadline,a.deadline.length>10) +
     (a.deadline.length===10 ? (b.source==="항목별 시각 확인"?" · 항목별 시각 확인":" · 시각 미확인") : "") :
     b.pastEvent ? "행사 종료" : b.source==="행사일만 확인" ? "마감 미확인" : b.source;
   return btn("back","목록으로","arrow-left","back")+
-    '<div class="panel">'+hero(a)+'<div class="inside"><div class="dates"><div>'+
-    ic("calendar-days",17)+'<span>'+(b.source==="서류 제출"?"제출 마감":!a.deadline?"접수":"접수 마감")+'</span><b>'+e(date)+'</b><strong>'+(a.deadline?dd(a):"")+'</strong></div></div>'+
+    '<div class="panel">'+hero(a)+'<div class="inside">'+
+    dateRows(a,b.source==="서류 제출"?"제출 마감":!a.deadline?"접수":"접수 마감",date,action)+
     ((!a.deadline || b.source==="신청 페이지" || b.source==="항목별 시각 확인") && b.proof?'<p class="source-quote">'+e(b.proof)+'</p>':"")+
     (b.posterHint?'<p class="source-quote">포스터 날짜 후보 · 원본 대조 필요<br>'+
       (b.posterRange?e(b.posterRange)+' (제목 연도 기준)<br>':"")+e(b.posterHint)+'</p>':"")+
     (c.applicationUrl?.startsWith("https://docs.google.com/forms/")?'<p><a target="_blank" rel="noopener noreferrer" href="'+e(c.applicationUrl)+'">신청 페이지 열기 ↗</a></p>':"")+
-    (!a.deadline && c.brief.activity?'<p class="source-quote">행사·활동 일정　'+e(c.brief.activity)+'</p>':"")+
     review+
     foundEvidence(c)+foundChecklist(c)+watchDetail(c)+
     '</div><div class="bottom">'+star(a)+'<span class="spacer"></span>'+

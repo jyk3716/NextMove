@@ -110,6 +110,22 @@ class Domains(unittest.TestCase):
         self.assertTrue(card["brief"]["conditional"])
         self.assertEqual(self.action("state")["items"], [])
 
+    def test_review_button_requires_evidence_and_a_reviewable_notice(self):
+        text = "접수 기간: 2026.12.01 ~ 2026.12.29"
+        self.rows[0]["source"] = text + "\n행사 일정: 2027.01.05"
+        card = self.scan()[0]
+        brief = card["brief"]
+        self.assertTrue(brief["reviewTime"])
+        self.assertEqual(brief["scheduleText"], "2027년 1월 5일")
+        for change in (dict(item="saved"), dict(manual=True), dict(feedback="hide"),
+                       dict(timeReview={"quote":""}), dict(official=False)):
+            self.assertFalse(time_agent.possible(dict(card, **change), brief))
+        for change in (dict(ended=True), dict(source="상시 모집"), dict(deadline="2026-12-29T20:00")):
+            self.assertFalse(time_agent.possible(card, dict(brief, **change)))
+        self.assertTrue(time_agent.possible(card, dict(brief, deadline="2026-12-29T20:00", source="목록 기준")))
+        self.rows[0]["source"] = "행사 일정: 2027.01.05"
+        self.assertFalse(self.scan()[0]["brief"]["reviewTime"])
+
     @patch("service.time_agent.review")
     def test_time_review_only_returns_evidence_for_an_unchanged_source(self, review):
         text = "지원하시는 분은 12월 27일까지 신청해 주세요."

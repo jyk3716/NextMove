@@ -540,18 +540,9 @@ function detail(a) {
   }
   return (
     btn("back", "목록으로", "arrow-left", "back") +
-    '<div class="panel">' + hero(a) + '<div class="inside"><div class="dates"><div>' +
-    ic("calendar-days", 17) +
-    "<span>" +
-    due +
-    "</span><b>" +
-    shortDate(a.deadline) +
-    "</b><strong>" +
-    dd(a) +
-    "</strong></div>" +
-    ib("edit", "공고 수정", "pencil") +
-    ib("more", "공고 관리", "ellipsis") +
-    '</div><div class="why"><h3>' +
+    '<div class="panel">' + hero(a) + '<div class="inside">' +
+    dateRows(a, due, shortDate(a.deadline), ib("edit", "공고 수정", "pencil") + ib("more", "공고 관리", "ellipsis")) +
+    '<div class="why"><h3>' +
     ic("sparkles", 18) +
     "판단 근거</h3><p>" +
     e(a.conditional ? conditionalReason : a.watch?.verified && !a.watch.manual && !a.applied ? a.watch.reason : a.message) +

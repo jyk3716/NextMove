@@ -136,8 +136,10 @@ header,
 .brand,
 .model,
 .account,
-.dates,
-.dates > div,
+.date-line,
+.date-label,
+.date-actions,
+.date-value,
 .sectiontitle,
 .why h3,
 .modelrow,
@@ -636,18 +638,45 @@ kbd {
   padding: 0 30px;
 }
 .dates {
-  height: 64px;
+  display: grid;
+  align-content: center;
+  min-height: 64px;
+  padding: 14px 0;
   font-size: 14px;
   border-bottom: 1px solid var(--line);
-  gap: 4px;
+  gap: 8px;
 }
-.dates > div {
-  flex: 1;
-  gap: 9px;
+.date-line {
+  min-width: 0;
+  min-height: 24px;
+}
+.date-label {
+  flex: 0 0 5.8em;
   color: var(--soft);
+  white-space: nowrap;
+}
+.date-value {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.date-actions {
+  margin-left: auto;
+  gap: 4px;
+  flex: none;
 }
 .dates b {
   color: var(--ink);
+}
+.event-date b {
+  font-weight: 560;
+}
+.event-date b span {
+  display: inline-block;
+  max-width: 100%;
 }
 .dates strong {
   color: #df5f47;
@@ -1127,7 +1156,7 @@ legend {
   .bottom .btn {
     font-size: 14px;
   }
-  .dates > div {
+  .date-line, .date-label {
     gap: 6px;
   }
   .hero > * {
@@ -1267,14 +1296,23 @@ legend {
     font-size: 12px;
   }
   .dates {
-    height: 57px;
+    min-height: 57px;
+    padding: 12px 0;
     font-size: 13px;
   }
   .dates .icon {
     width: 27px;
   }
-  .dates > div {
+  .date-line, .date-label {
     gap: 5px;
+  }
+  .date-label {
+    flex-basis: 5.4em;
+  }
+  .date-actions .small {
+    padding: 0 7px;
+    font-size: 12px;
+    gap: 4px;
   }
   .bottom {
     gap: 6px;
@@ -1360,6 +1398,17 @@ legend {
   }
   .dates strong {
     font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .date-actions [data-act="watchTime"] {
+    width: 68px;
+    height: 40px;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .date-actions [data-act="watchTime"] .ic {
+    display: none;
   }
 }
 #parsed {
