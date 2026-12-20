@@ -71,6 +71,7 @@ class Handler(BaseHTTPRequestHandler):
         if path not in (
             "/index.html",
             "/app.js",
+            "/preparation.js",
             "/reports.js",
             "/discover.js",
             "/style.css",
@@ -114,12 +115,18 @@ class Handler(BaseHTTPRequestHandler):
             space = req["space"]
             data = req.get("data", {})
             db = self.server.db
+            if op == "plan_preview":
+                return self.send(200, self.server.plans.preview(space, data, req.get("rev")))
+            if op == "plan_resolve":
+                return self.send(200, self.server.plans.resolve(space, data, req.get("rev")))
             if op == "url_preview":
                 from service.url_input import preview
                 return self.send(200, preview(db.action(space), data))
-            if op in ("trace", "auto_trace"):
+            if op in ("trace", "auto_trace", "plan_trace"):
                 ensure(space == "demo", "예시 기록만 열 수 있어요.")
-                path = ROOT / "evaluation" / "reference" / ("e27-demo.json" if op == "trace" else "e43-demo.json")
+                path = ROOT / "evaluation" / "reference" / {
+                    "trace": "e27-demo.json", "auto_trace": "e43-demo.json", "plan_trace": "e47-demo.json"
+                }[op]
                 return self.send(200, json.loads(path.read_text(encoding="utf-8")))
             if op == "reports":
                 from service.evaluation import latest
@@ -285,6 +292,7 @@ class Handler(BaseHTTPRequestHandler):
                     "clarify",
                     "profile",
                     "check",
+                    "clear_plan",
                     "star",
                     "delete",
                     "approve",
@@ -314,6 +322,8 @@ class Handler(BaseHTTPRequestHandler):
 def serve(dbpath, port=0):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.db = WatchBoard(dbpath)
+    from service.preparation import Plans
+    server.plans = Plans(server.db)
     server.secret = secrets.token_hex(24)
     return server
 
@@ -330,7 +340,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.8.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.9.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     threading.Thread(target=srv.db.run, daemon=True).start()

@@ -693,6 +693,14 @@ kbd {
 .prep {
   padding: 21px 0 15px;
 }
+.plan-actions { margin-top: 15px; }
+.plan-intro, .plan-card { padding: 15px 17px; border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.plan-card { border-left: 3px solid var(--accent); }
+.plan-card b, .todo span b { color: var(--accent); }
+.plan-card p, .plan-intro p { margin: 6px 0; line-height: 1.6; }
+.plan-note, .plan-card small { font-size: 13px; color: var(--soft); line-height: 1.6; overflow-wrap: anywhere; }
+.plan-note summary { cursor: pointer; }
+.formbody:has(.plan-intro), .formbody:has(.plan-card) { grid-template-columns: minmax(0, 1fr); }
 .prep p {
   margin-top: 8px;
   color: var(--soft);

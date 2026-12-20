@@ -101,6 +101,7 @@ let space = localStorage.getItem(demoKey) || "demo",
   state,
   active = "",
   tab = "good",
+  followFirstTab = true,
   query = "",
   order = "basic",
   online = false,
@@ -181,6 +182,7 @@ async function change(op, data = {}, msg = "") {
   if (state.space !== s.space || s.rev >= state.rev) state = s;
   if (op === "save" || op === "clarify") {
     page = "board";
+    followFirstTab = false;
     tab = "all";
     query = "";
     order = "basic";
@@ -343,13 +345,15 @@ function stage() {
     area.innerHTML = other();
     return;
   }
-  const all = list(),
-    rows = all.filter((a) => matchesTab(a,tab));
+  const all = list();
+  const allFirst = page === "board" && !all.some(a => matchesTab(a, "good"));
+  if (page === "board" && followFirstTab) tab = allFirst ? "all" : "good";
+  const rows = all.filter((a) => matchesTab(a,tab));
   if (!rows.some((a) => a.id === active)) active = rows[0]?.id || "";
   const a = rows.find(x=>x.id===active);
   const filters =
     '<div class="filters">' +
-    Object.entries(tabs)
+    Object.entries(allFirst ? {all: tabs.all, ...tabs} : tabs)
       .filter(([k]) => k!=="hide" || tab==="hide" || all.some(a=>matchesTab(a,k)))
       .map(([k, t]) =>
         btn(
@@ -559,10 +563,11 @@ function detail(a) {
               '" ' +
               (a.done.includes(a.docs[i]) ? "checked" : "") +
               "><span>" +
-              e(t) +
+              planLabel(a, i, t) +
               "</span></label>",
           )
           .join("") +
+        planButtons(a) +
         "</section>"
       : '<section class="prep"><h3>제출물</h3><p>' +
         a.docs.map(e).join(" · ") +
@@ -1127,6 +1132,7 @@ function confirmOp(op, title, body, cta, a) {
 }
 function gotoPage(k) {
   page = k;
+  followFirstTab = k === "board";
   tab = k==="board" ? "good" : "all";
   query = "";
   mobileDetail = false;
@@ -1140,6 +1146,8 @@ async function action(b) {
     id = b.dataset.id,
     a = get(id);
   if (op.startsWith("watch")) return watchAction(b);
+  if (op === "plan") return planForm(a);
+  if (op === "clearPlan") return change("clear_plan", {id:a.id}, "기본 목록을 복원했어요.");
   if (op === "reloadReports") return showReports($("#stage"), true);
   if (op === "menu") {
     document.body.classList.toggle("menuopen");
@@ -1162,6 +1170,7 @@ async function action(b) {
   }
   if (op === "open" || op === "jump") {
     if (op === "jump") {
+      followFirstTab = false;
       tab = "all";
       page = "board";
       query = "";
@@ -1182,11 +1191,13 @@ async function action(b) {
   }
   if (op === "clear") {
     query = "";
+    followFirstTab = false;
     tab = "all";
     render();
     return;
   }
   if (op === "tab") {
+    followFirstTab = false;
     tab = b.dataset.tab;
     mobileDetail = false;
     stage();
@@ -1377,6 +1388,11 @@ modal.addEventListener("submit", async (ev) => {
   if (pending === "url") return importUrl();
   if (submit) submit.disabled = true;
   try {
+    if (pending === "plan") return await previewPlan(ev.target, v);
+    if (pending === "applyPlan") {
+      ev.target.dataset.accepted = "true";
+      return await change("plan_resolve", {token:v.token,approve:true}, "맞춤 준비 계획을 적용했어요.");
+    }
     if (pending === "save") {
       v.id = edit?.id;
       v.rules = f.getAll("rules");

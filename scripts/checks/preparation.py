@@ -1,0 +1,149 @@
+"""E47 synthetic only. No browser, user profile, user files or calendar connection."""
+import argparse
+from hashlib import sha256
+from datetime import datetime
+import http.client
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import tempfile
+from time import monotonic
+from types import SimpleNamespace
+from unittest.mock import patch
+from uuid import uuid4
+
+from service import agent, board, preparation, scout
+from service.evaluation import save, signature
+
+NOW = datetime(2026, 12, 20, 9, tzinfo=board.KST)
+EXPERIENCE = "동아리 축제에서 부스 장식을 담당했다.\nPython으로 AI 에이전트의 도구 호출 오류를 분석하고 재시도 로직을 구현했다."
+SKIP = ["2026-12-20", "2026-12-22"]
+MOCK = [{"document": 1, "experience": 2, "action": "지원서에 도구 호출 오류를 해결한 과정을 작성하세요."},
+        {"document": 2, "experience": 2, "action": "프로젝트 기획서에서 Python 재시도 로직을 검증할 테스트를 설계하세요."}]
+
+
+def recorded():
+    text = (board.ROOT/"evaluation/reference/e47-demo.json").read_text(encoding="utf-8")
+    board.ensure(sha256(text.encode()).hexdigest() ==
+                 "d7e4ed16589e69770531068f93cf71c965819888b30cdd51acc7325eafd156f9",
+                 "고정 예시가 변경되어 전송을 중지했어요.")
+    return json.loads(text)
+
+
+def fixture(db):
+    base = db.action("demo", now=NOW)
+    state = db.action("demo", "scenario", {"step": "start"}, base["rev"], NOW)
+    item = next(a for a in state["items"] if a["url"] == "https://demo.example/program/2")
+    assert item["docs"] == ["지원서", "프로젝트 기획서"] and item["decision"] == "RECOMMEND"
+    return state, item, dict(id=item["id"], stamp=item["stamp"], experience=EXPERIENCE, days=SKIP)
+
+
+def exercise(live=False, port=11434):
+    from nextmove import local_model
+    model = local_model.MODEL
+    digest = json.loads((board.ROOT/"evaluation/engine-052.json").read_bytes())["models"][model]
+    report = dict(experiment="E47", synthetic=True, live=live, complete=False, requests=0,
+                  model=model, digest=digest if live else "mock", sdk=version("deepagents"),
+                  started=board.clock().isoformat(), excluded=SKIP)
+    folder = board.ROOT / "evaluation/results"
+    original = local_model.request
+    conn = http.client.HTTPConnection
+
+    def loopback(host, port_number, **kw):
+        board.ensure((host, port_number) == ("127.0.0.1", 11434), "로컬 전용")
+        return conn(host, port, **kw)
+
+    def request(endpoint, body):
+        board.ensure(endpoint == "/api/chat" and not report["requests"], "요청 한도 초과")
+        report.update(input=json.loads(body["messages"][1]["content"]), payload=signature(body))
+        if live:
+            report["requests"] = 1
+            save(path, report)
+            response = original(endpoint, body)
+        else:
+            response = dict(model=model, done=True, done_reason="stop",
+                            message=dict(content=json.dumps(dict(steps=MOCK), ensure_ascii=False)))
+        report["response"] = response["message"]["content"]
+        return response
+
+    proxy = SimpleNamespace(client=SimpleNamespace(HTTPConnection=loopback))
+    with tempfile.TemporaryDirectory() as tmp, patch.object(agent, "http", proxy), patch.object(local_model, "http", proxy):
+        db = scout.WatchBoard(Path(tmp)/"demo.db")
+        state, item, data = fixture(db)
+        plans = preparation.Plans(db, lambda: NOW)
+        report["baseline"] = item["artifact"]["checklist"]
+        if live:
+            board.ensure(agent.available() == digest == local_model.installed_digest(), "모델 해시 확인 필요")
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / "E47-revised.json"
+            path.touch(exist_ok=False)
+            print(path, flush=True)
+        started = monotonic()
+        try:
+            with patch.object(agent, "available", return_value=digest), patch.object(local_model, "request", request):
+                preview = plans.preview("demo", data, state["rev"])
+            tasks = preview["tasks"]
+            report.update(tasks=tasks, trace=preview["trace"], scores={
+                "documents": [r["doc"] for r in tasks] == item["docs"],
+                "relevance": all(r["experience"] == 2 for r in tasks),
+                "distinct_actions": all(r["ai"] and r["doc"] in r["action"] for r in tasks)
+                                    and len(set(r["action"] for r in tasks)) == len(tasks),
+                "dates": [r["day"] for r in tasks] == ["2026-12-21", "2026-12-23"],
+                "approval": db.action("demo", now=NOW)["rev"] == state["rev"],
+            })
+            saved = plans.resolve("demo", dict(token=preview["token"], approve=True), state["rev"])
+            current = board.find(saved, item["id"])
+            report["scores"]["applied"] = current.get("plan") == tasks and current["approval"] == "pending"
+            report["complete"] = True
+        finally:
+            report.update(seconds=round(monotonic()-started, 3), ended=board.clock().isoformat())
+            if live:
+                save(path, report)
+    return report
+
+
+def publish(client):
+    """Replay only the verified, fixed synthetic trace. No caller-supplied payloads."""
+    report = recorded()
+    project = "NextMove-synthetic"
+    root = uuid4()
+    common = dict(project_name=project, trace_id=root)
+    client.create_run("E47-replay", {"case": "KDT", "excluded": report["excluded"]}, "chain",
+                      id=root, tags=["synthetic", "replay"], **common)
+    for name, kind, inputs, outputs in [
+        ("checklist", "chain", {}, {"items": report["baseline"]}),
+        ("read_application", "tool", {}, report["input"]),
+        ("qwen3:4b", "llm", report["input"],
+         {"response": report["response"]}),
+        ("submit_plan", "tool", json.loads(report["response"]), {"plan": report["tasks"]}),
+    ]:
+        client.create_run(name, inputs, kind, id=uuid4(), parent_run_id=root, outputs=outputs,
+                          end_time=board.clock(), **common)
+    client.update_run(root, outputs={"trace": report["trace"], "seconds":report["seconds"],
+                                     "baseline": report["baseline"], "personalized": report["tasks"],
+                                     "checks": report["scores"]}, end_time=board.clock(), trace_id=root)
+    project_id = client.read_project(project_name=project).id
+    for name, passed in report["scores"].items():
+        client.create_feedback(run_id=root, key=name, score=int(passed), session_id=project_id,
+                               trace_id=root)
+    client.flush()
+    return str(root)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--port", type=int, choices=(11434, 21443), default=11434)
+    parser.add_argument("--upload", action="store_true", help="Replay the fixed E47 recording on LangSmith")
+    args = parser.parse_args()
+    key = os.environ.get("NEXTMOVE_LANGSMITH_API_KEY") if args.upload else None
+    if args.upload and (not key or args.live):
+        parser.error("고정 예시 전송에는 NEXTMOVE_LANGSMITH_API_KEY가 필요하며 --live와 함께 쓸 수 없습니다.")
+    if args.upload:
+        recorded()
+        from langsmith import Client
+        client = Client(api_key=key, api_url="https://api.smith.langchain.com", auto_batch_tracing=False)
+        print("LangSmith", publish(client))
+    else:
+        print(json.dumps(exercise(args.live, args.port), ensure_ascii=False, indent=2))

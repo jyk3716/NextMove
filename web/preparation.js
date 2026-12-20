@@ -1,0 +1,125 @@
+"use strict";
+
+// Read dates only, here in the browser. Never send event titles, attendees or the file.
+function calendarDays(text, first, limit) {
+  const unsupported = () => { throw Error("반복 일정이나 지원하지 않는 날짜 형식이 있어요. 파일을 빼고 불가일을 직접 적어 주세요."); };
+  const day = 86400000, days = new Set();
+  const iso = n => new Date(n).toISOString().slice(0,10);
+  function parse(line) {
+    const m = /^(?:DTSTART|DTEND)(;VALUE=DATE|;TZID=Asia\/Seoul)?:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/i.exec(line);
+    if (!m || (m[1] && m[8]) || (m[1] === ";VALUE=DATE" && m[5])) unsupported();
+    const date = Date.UTC(+m[2], +m[3]-1, +m[4]);
+    if (iso(date) !== m.slice(2,5).join("-") || +m[5]>23 || +m[6]>59 || +m[7]>59) unsupported();
+    return date + (m[5] ? ((+m[5]+(m[8]?9:0))*3600 + +m[6]*60 + +m[7])*1000 : 0);
+  }
+  const lines = text.replace(/\r?\n[ \t]/g,"").split(/\r?\n/);
+  let event = null, count = 0;
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") {
+      if (event) unsupported();
+      event = [];
+    } else if (line === "END:VEVENT") {
+      if (!event) unsupported();
+      const fields = event;
+      event = null;
+      count++;
+      if (fields.some(x => /^(STATUS:CANCELLED|TRANSP:TRANSPARENT)$/i.test(x))) continue;
+      if (fields.some(x => /^(RRULE|RDATE|EXDATE|RECURRENCE-ID|DURATION)[:;]/i.test(x))) unsupported();
+      const start = fields.filter(x => /^DTSTART[:;]/i.test(x)), end = fields.filter(x => /^DTEND[:;]/i.test(x));
+      if (start.length !== 1 || end.length > 1) unsupported();
+      const a = parse(start[0]), b = end.length ? parse(end[0]) : a;
+      if (b < a || b-a > day*3660) unsupported();
+      for (let t = Math.max(Math.floor(a/day)*day, Date.parse(first)); t < Math.max(a+1,b) && iso(t) < limit; t += day) {
+        days.add(iso(t));
+        if (days.size > 366) unsupported();
+      }
+    } else if (event) event.push(line);
+  }
+  if (event || !count) unsupported();
+  return [...days].sort();
+}
+
+function planLabel(a, i, fallback) {
+  const task = a.plan?.find(t => t.doc === a.docs[i]);
+  if (!task) return e(fallback);
+  return '<b>'+e(task.day ? shortDate(task.day,false) : "시간 부족")+' · '+e(task.doc)+'</b><br>'+e(task.action);
+}
+
+function planButtons(a) {
+  if (a.applied || !["RECOMMEND","UPDATE"].includes(a.decision)) return "";
+  return '<div class="watch-line plan-actions">'+
+    (a.done.length < a.docs.length ? btn("plan",a.plan?"다시 계획하기":"맞춤 지원 계획","sparkles","soft small") : "")+
+    (a.plan ? btn("clearPlan","기본 목록 복원","","outline small") : "")+'</div>';
+}
+
+function planTrace(plan) {
+  return '<section class="plan-intro"><b>E47 · 맞춤 지원 계획</b><p>가상 공고의 Qwen3 실측 재생 · '+e(plan.seconds)+'초</p>'+
+    '<p>'+e(plan.input["공고"])+'</p><p>기존 목록　'+plan.baseline.map(e).join(" · ")+'</p>'+
+    '<details><summary>경험 두 개 중 어떤 것을 골랐나요?</summary>'+
+    plan.input["경험"].map(s=>'<p>경험 '+s.experience+' · '+e(s.text)+'</p>').join("")+
+    '<p>준비 불가일　'+plan.excluded.map(e).join(" · ")+'</p></details></section>'+
+    plan.tasks.map(t=>'<article class="plan-card"><b>'+e(shortDate(t.day,false))+' · '+e(t.doc)+
+      ' · 경험 '+e(t.experience)+'</b><p>'+e(t.action)+'</p></article>').join("")+
+    '<details class="plan-note"><summary>사용한 도구와 모델 응답</summary>'+
+    plan.trace.map(t=>'<p>'+e(t.tool)+' · '+e(t.id)+'</p>').join("")+
+    '<pre>'+e(plan.response)+'</pre></details>';
+}
+
+function planForm(a) {
+  pending = "plan";
+  edit = a;
+  const sample = "동아리 축제에서 부스 장식을 담당했다.\nPython으로 AI 에이전트의 도구 호출 오류를 분석하고 재시도 로직을 구현했다.";
+  openDialog("맞춤 지원 계획",
+    '<section class="plan-intro"><b>'+e(a.title)+'</b><p>마감 '+e(shortDate(a.end))+' · 미완료 제출물 중 앞 3건까지 경험을 연결해요. 나머지도 날짜를 배정해요.</p></section>'+
+    '<label>관련 경험 <small>선택 · 한 줄에 하나씩 최대 6개, 각 180자</small>'+
+    '<textarea name="experience" rows="4" autocomplete="off" maxlength="1100" placeholder="이력서에서 담당한 일과 결과만 발췌하세요. 이름·연락처·링크는 빼 주세요.">'+
+    (space==="demo"?e(sample):"")+'</textarea></label>'+
+    '<label>추가로 준비할 수 없는 날 <small>선택 · 쉼표로 구분</small>'+
+    '<input name="days" placeholder="2026-12-21, 2026-12-23" autocomplete="off"></label>'+
+    '<label>일정 파일 <small>선택 · 반복 일정이 없는 .ics, 최대 1 MB</small>'+
+    '<input id="planCalendar" type="file" accept=".ics,text/calendar"></label>'+
+    '<p class="plan-note">기존 참석 불가일과 일정이 있는 날 전체를 건너뛰고 오늘부터 마감 전날까지 하루 한 건씩 배정해요. 파일은 브라우저에서 읽고 날짜만 로컬 앱에 전달해요. 반복 일정은 직접 입력해 주세요.</p>'+
+    '<p class="plan-note">START_NEXTMOVE.cmd에서 로컬 Qwen3 4B를 한 번 호출해요. 경험 원문은 별도로 저장하지 않아요. 제안 문장에 경험 내용이 포함될 수 있어요.</p>',
+    "초안 만들기", true);
+  const form = $("#form");
+  modal.addEventListener("close",()=>{
+    if (!modal.open && $("#form")===form) modal.replaceChildren();
+  },{once:true});
+}
+
+async function previewPlan(form, values) {
+  const a = edit, file = $("#planCalendar").files[0], target = space, rev = state.rev;
+  if (busy) throw Error("진행 중인 분석이 끝나면 다시 시도하세요.");
+  if (file?.size > 1000000) throw Error("1 MB 이하의 .ics 파일을 선택해 주세요.");
+  const fromFile = file ? calendarDays(await file.text(), nowDay(), a.end.slice(0,10)) : [];
+  const days = [...new Set([...values.days.split(/[,\s]+/).filter(Boolean), ...fromFile])];
+  const experience = values.experience.trim(), lines = experience.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if (!modal.open || form!==$("#form")) return;
+  $("#formError").textContent = "경험을 제출물과 연결하고 있어요. 로컬 모델 실행에 시간이 걸릴 수 있어요.";
+  let preview;
+  busy = a.id;
+  try {
+    preview = await api("plan_preview",{id:a.id,stamp:a.stamp,days,experience},target,rev);
+  } finally {
+    busy = "";
+  }
+  const reject = () => api("plan_resolve",{token:preview.token,approve:false},target,rev).catch(()=>{});
+  if (!modal.open || form!==$("#form") || target!==space) return reject();
+  pending = "applyPlan";
+  const cards = preview.tasks.map(t =>
+    '<article class="plan-card"><b>'+e(t.day ? shortDate(t.day,false) : "배정할 날 부족")+' · '+e(t.doc)+'</b>'+
+    '<p>'+e(t.action)+'</p><small>'+(t.ai?"":"기본 안내 · ")+(t.experience ?
+      "경험 "+t.experience+" · "+e(lines[t.experience-1]) : "연결한 경험 없음 · 직접 확인")+'</small></article>').join("");
+  openDialog("준비 계획 검토",
+    '<input type="hidden" name="token" value="'+e(preview.token)+'">'+
+    '<p class="plan-note">'+e(a.title)+' · '+e(shortDate(a.end))+' 마감<br>일정 파일에서 제외한 날 '+fromFile.length+'일 · 한국 시간</p>'+
+    cards+'<details class="plan-note"><summary>Deep Agents 도구 기록</summary>'+
+    preview.trace.map(t=>'<p>'+e(t.tool)+' · '+e(t.id)+'</p>').join("")+'</details>'+
+    '<p class="plan-note">실제 경험과 맞는지 확인하세요. 적용하면 날짜와 제안 문장을 이 PC에 저장해요. 일정 등록이나 지원서 제출은 하지 않아요.</p>',
+    "준비 목록에 적용",true);
+  const previewForm = $("#form");
+  modal.addEventListener("close",()=>{
+    if (!previewForm.dataset.accepted) reject();
+    if (!modal.open && $("#form")===previewForm) modal.replaceChildren();
+  },{once:true});
+}

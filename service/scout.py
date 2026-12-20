@@ -396,7 +396,7 @@ class WatchBoard(board.Board):
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
-                        "vision_result")
+                        "vision_result", "accept_plan", "clear_plan")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
@@ -410,6 +410,19 @@ class WatchBoard(board.Board):
         modified = custom or op != "state" or (changed_sources and existing)
         if op == "reset":
             s.pop("radar")
+        elif op == "accept_plan":
+            from service.preparation import eligible
+            item = board.find(s, data["id"])
+            docs = eligible(item, now)
+            board.ensure(data["stamp"] == item["stamp"] and data["day"] == now.date().isoformat()
+                         and docs == [t["doc"] for t in data["tasks"]], "현재 준비 목록을 확인하세요.")
+            item.update(plan=data["tasks"], planStamp=item["stamp"])
+            board.log(s, item, "맞춤 준비 계획 적용", now)
+        elif op == "clear_plan":
+            item = board.find(s, data["id"])
+            board.ensure(item.pop("plan", None), "저장된 계획이 없어요.")
+            item.pop("planStamp", None)
+            board.log(s, item, "기본 준비 목록 복원", now)
         elif op == "scenario":
             board.ensure(space == "demo", "예시 공간 전용이에요.")
             if data["step"] in ("start", "public"):
@@ -453,6 +466,10 @@ class WatchBoard(board.Board):
             if not review:
                 for card in cards.values():
                     card.pop("vision", None)
+            if dates != radar["busyDays"]:
+                for item in s["items"]:
+                    item.pop("plan", None)
+                    item.pop("planStamp", None)
             radar.update(autoReview=data.get("autoReview", False), enabled=data["enabled"], interval=data["interval"], sites=sites, busyDays=dates)
             for c in cards.values():
                 if c["conflict"] != conflicts(c, dates):
@@ -530,6 +547,13 @@ class WatchBoard(board.Board):
                         context=trace["context_sha256"], previous=trace["previous"],
                         tasks=ai["tasks"], at=ai["at"])
                 break
+        for item in s["items"]:
+            if op == "reopen" and data["id"] == item["id"] and item.get("plan"):
+                item["planStamp"] = item["stamp"]
+            if item.get("plan") and item["stamp"] != item.get("planStamp"):
+                item.pop("plan", None)
+                item.pop("planStamp", None)
+                modified = True
         if modified:
             with closing(sqlite3.connect(self.path)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
@@ -556,15 +580,47 @@ class WatchBoard(board.Board):
                 return before
             batch = visual_review.Batch()
             options = {"extra": batch.capture} if radar.get("posterReview") and self.collector is sources.collect else {}
-            rows, reports = self.collector(sites, stamp, list(radar["cards"].values()), **options)
-            batch.mark(rows)
-            checked = now or board.clock()
-            result = self.action("mine", "collected", dict(rows=rows, reports=reports,
-                                 sites=radar["sites"], scheduled=scheduled), now=checked)
-            if result.get("radar", {}).get("autoReview") and result["radar"]["alerts"]:
-                result = self.review_new(result)
-            batch.start(self, result, checked)
-            return result
+
+            def discover(_):
+                rows, reports = self.collector(sites, stamp, list(radar["cards"].values()), **options)
+                batch.mark(rows)
+                return dict(rows=rows, reports=reports, sites=radar["sites"], scheduled=scheduled)
+
+            def decide(payload):
+                checked = now or board.clock()
+                # Compare eligibility and persist notifications in one transaction.
+                result = self.action("mine", "collected", payload, now=checked)
+                return dict(board=result, checked=checked)
+
+            def route(state):
+                latest = state["board"].get("radar", {})
+                return "review" if latest.get("autoReview") and latest["alerts"] else "finish"
+
+            def review(state):
+                return dict(state, board=self.review_new(state["board"]))
+
+            def finish(state):
+                batch.start(self, state["board"], state["checked"])
+                return state["board"]
+
+            if radar.get("autoReview"):
+                try:
+                    from langgraph.graph import StateGraph, START, END
+                except ImportError:
+                    pass  # Standard-library mode keeps the same policy and never needs a model.
+                else:
+                    graph = StateGraph(dict)
+                    for name, fn in (("discover", discover), ("policy", decide),
+                                     ("review", review), ("finish", finish)):
+                        graph.add_node(name, fn)
+                    graph.add_edge(START, "discover")
+                    graph.add_edge("discover", "policy")
+                    graph.add_conditional_edges("policy", route, ["review", "finish"])
+                    graph.add_edge("review", "finish")
+                    graph.add_edge("finish", END)
+                    return graph.compile().invoke({})
+            state = decide(discover({}))
+            return finish(review(state) if route(state) == "review" else state)
         finally:
             self.scanning.release()
 
