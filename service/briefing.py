@@ -172,6 +172,19 @@ def activity(card, lines):
                  if s.startswith("일시:")), "")
 
 
+def conditional_match(profile, fields, statuses):
+    """Board visibility only. A matched interest never resolves a missing qualification."""
+    return bool(set(profile["goals"]).intersection(fields["topics"])
+                and not (fields["kind"] == "advanced_kdt" and profile["preferences"]["advanced_kdt"] == "exclude")
+                and "미확인" in statuses and "불충족" not in statuses)
+
+
+def can_suggest(card, now):
+    return ((card.get("official") or card.get("manual")) and not card.get("inviteOnly") and not card.get("conflict")
+            and not card.get("review") and not card.get("paused") and card.get("answer") != "no"
+            and card.get("startsAt", card.get("opens", "")) <= now.isoformat()[:16])
+
+
 def describe(card, profile, now):
     fields = card["fields"]
     lines = lines_of(card)
@@ -225,16 +238,31 @@ def describe(card, profile, now):
              for k, v in checks.items()]
     if joint:
         facts.append(dict(label="참가 신청 · 두 곳 모두 등록", status="필수"))
-    if not card.get("verified") and "other_unknown" in fields["rules"]:
-        facts.append(dict(label="참가 자격과 제한 사항", status="확인 필요"))
+    if "other_unknown" in fields["rules"]:
+        facts.append(dict(label="참가 자격과 제한 사항", status="미확인"))
+    if card.get("until") and card.get("condition"):
+        domestic = card["condition"] == "domestic_student"
+        education = profile["education"]
+        allowed = ("student", "leave") if domestic else ("student",)
+        facts.append(dict(label="재학·휴학" if domestic else "재학생",
+                          status="미확인" if education == "unknown" else
+                          "충족" if education in allowed else "불충족"))
+        if card["condition"] == "international_student":
+            facts.append(dict(label="성인 요건", status=eligibility.STATUS[profile.get("adult") or "unknown"]))
+        elif card.get("question") and card.get("decision") == "DEFER":
+            facts.append(dict(label="참가 조건 답변", status=eligibility.STATUS[card.get("answer") or "unknown"]))
     if not card["official"]:
         facts.append(dict(label="주최 측 원문", status="확인 필요"))
+    conditional = (card.get("decision") == "DEFER" and not ended and bool(value)
+                   and source == "원문" and can_suggest(card, now)
+                   and conditional_match(profile, fields, [f["status"] for f in facts]))
     goal = ""
     if value:
         goal = (datetime.fromisoformat(value).date() - timedelta(days=1)).isoformat()
     token = signature([card["version"], value, todo])
     done = card.get("prepDone", {})
     return dict(deadline=value, proof=proof, source=source, ended=ended, quotes=quotes, today=day,
+                conditional=conditional,
                 activity=activity(card, lines),
                 target=goal if goal >= day else "", facts=facts, tasks=todo, token=token,
                 done=done.get("indices", []) if done.get("token") == token else [])
@@ -243,5 +271,14 @@ def describe(card, profile, now):
 def present(state):
     """Decorate only API responses so even old cards get current details without a rescan."""
     now = datetime.fromisoformat(state["now"])
-    for c in state.get("radar", {}).get("cards", {}).values():
+    cards = state.get("radar", {}).get("cards", {}).values()
+    by_item = {c["item"]: c for c in cards if c.get("item")}
+    for c in cards:
         c["brief"] = describe(c, state["profile"], now)
+    for item in state["items"]:
+        card = by_item.get(item["id"])
+        item["conditional"] = (
+            item["decision"] == "DEFER" and item["reason"] == "ELIGIBILITY_UNCONFIRMED"
+            and not item["applied"] and not board.expired(item, now)
+            and (not card or (not card["brief"]["ended"] and can_suggest(card, now)))
+            and conditional_match(state["profile"], item, item["checks"].values()))

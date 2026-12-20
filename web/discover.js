@@ -22,9 +22,14 @@ function opportunities(boardOnly = true) {
     if (c.item && get(c.item)) continue;
     items.push({...c.fields, id:"found-"+c.key, art:parseInt(c.key.slice(0,2),16)%images.length,
       watch:c, discovered:true, deadline:c.brief?.deadline || c.fields.deadline || c.until || "",
-      saved:!!c.saved, updated:c.checked, decision:c.decision});
+      saved:!!c.saved, updated:c.checked, decision:c.decision, conditional:!!c.brief?.conditional});
   }
   return items;
+}
+function group(a) {
+  if (!a.applied && (a.conditional || a.artifact ||
+      (a.discovered && ["RECOMMEND","UPDATE"].includes(a.decision)))) return "good";
+  return status(a) === "DEFER" ? "check" : "rest";
 }
 function matchesTab(a, key) {
   if (a.watch?.feedback === "hide") return key === "hide";
@@ -155,7 +160,7 @@ function foundEvidence(c) {
   const good = c.fields.topics.filter(t=>state.profile.goals.includes(t)).map(t=>topics[t]);
   const row = (label,value,ok) => '<div class="condition">'+ic(ok?"circle-check":"circle-help",16)+
     e(label)+'<b class="'+(ok?"ok":"no")+'">'+e(value)+'</b></div>';
-  const reason = c.reason==="필수 자격 추가 확인 필요"
+  const reason = b.conditional ? conditionalReason : c.reason==="필수 자격 추가 확인 필요"
     ? (b.quotes.length ? "원문에 있는 조건 중 내 정보만으로 확인할 수 없는 항목이 있어요." :
        "지원 자격을 확정할 문구가 부족해 추천을 보류했어요. 아래 등록·제출 요건을 먼저 확인하세요.") : c.reason;
   return '<div class="why"><h3>'+ic("sparkles",18)+'판단 근거</h3><p>'+e(reason)+'</p>'+

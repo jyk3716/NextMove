@@ -41,6 +41,52 @@ def show(row, now=NOW):
 
 
 class Briefing(unittest.TestCase):
+    def test_conditional_discovery_never_overrides_conflicts(self):
+        s = board.starter("mine", NOW)
+        s.update(radar=scout.initial(), now=NOW.isoformat())
+        scout.ingest(s, [record()], [], NOW)
+        card = next(iter(s["radar"]["cards"].values()))
+        profile = s["profile"]
+        def match(c, **changes):
+            return briefing.describe(c, dict(profile, **changes), NOW)["conditional"]
+        self.assertTrue(match(card))
+        self.assertFalse(match(card, goals=["backend"]))
+        self.assertFalse(show(record("참가 자격: 추가 확인 필요"))["conditional"])
+        self.assertFalse(show(record(), NOW.replace(day=23))["conditional"])
+        for change in (dict(conflict=["2026-12-22"]), dict(inviteOnly=True), dict(answer="no"),
+                       dict(review=True), dict(startsAt="2026-12-21"), dict(official=False),
+                       dict(decision="RETRACT"), dict(decision="SILENT")):
+            with self.subTest(change=change):
+                self.assertFalse(match(dict(card, **change)))
+        card["fields"]["rules"] = ["undergraduate", "other_unknown"]
+        self.assertTrue(match(card))
+        self.assertFalse(match(card, education="graduate"))
+        self.assertFalse(match(dict(card, fields=dict(card["fields"], kind="advanced_kdt")),
+                               preferences={"advanced_kdt":"exclude"}))
+        self.assertEqual(s["items"], [])
+        self.assertEqual(s["radar"]["alerts"], 0)
+
+    def test_manual_qualification_only_changes_board_visibility(self):
+        s = board.starter("mine", NOW)
+        s.update(radar=scout.initial(), now=NOW.isoformat())
+        fields = dict(title="실습", org="학교", kind="non_kdt", topics=["ai_agent"],
+                      rules=["undergraduate","other_unknown"], docs=["신청서"],
+                      deadline="2026-12-21T18:00")
+        for extra, expected in [({},True), (dict(topics=["backend"]),True),
+                                (dict(rules=["graduated","other_unknown"]),False),
+                                (dict(rules=["undergraduate"]),False)]:
+            item = scout.preview(s, dict(fields, **extra), NOW)
+            s["items"] = [item]
+            briefing.present(s)
+            self.assertEqual(item["conditional"], expected)
+            if expected:
+                self.assertEqual(item["decision"], "DEFER")
+                self.assertEqual(item["approval"], "none")
+                self.assertIsNone(item["artifact"])
+                item["applied"] = True
+                briefing.present(s)
+                self.assertFalse(item["conditional"])
+
     def test_headings_and_registration(self):
         b = show(record())
         self.assertEqual(b["deadline"], "2026-12-22T20:00")

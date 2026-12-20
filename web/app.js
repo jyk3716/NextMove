@@ -40,6 +40,7 @@ const ib = (act, label, icon, cl = "", attrs = "") =>
   );
 const acts = {
   RECOMMEND: "추천",
+  CONDITIONAL: "조건부 추천",
   UPDATE: "변경 안내",
   RETRACT: "추천 철회",
   SILENT: "알림 제외",
@@ -130,8 +131,11 @@ const dd = (a) =>
 const get = (id) => state.items.find((x) => x.id === (id || active));
 const status = (a) =>
   a.applied ? "APPLIED" : a.reason === "CLOSED" ? "CLOSED" : a.decision;
-const badge = (a) =>
-  '<span class="badge ' + status(a) + '">' + acts[status(a)] + "</span>";
+const badge = (a) => {
+  const key = a.conditional ? "CONDITIONAL" : status(a);
+  return '<span class="badge ' + key + '">' + acts[key] + "</span>";
+};
+const conditionalReason = "관심 분야가 맞고 확인한 조건 중 불충족은 없어요. 지원 전에 미확인 항목을 확인하세요.";
 const mark = (a) =>
   '<span class="mark v' + a.art + '">' + ic(images[a.art], 23) + "</span>";
 function toast(msg) {
@@ -246,8 +250,6 @@ function list() {
   if (order === "basic") set.sort(compareRows);
   return set;
 }
-const group = (a) =>
-  (a.artifact && !a.applied) || (a.discovered && ["RECOMMEND","UPDATE"].includes(a.decision)) ? "good" : status(a) === "DEFER" ? "check" : "rest";
 const star = (a) =>
   ib(
     a.discovered ? "watchStar" : "star",
@@ -349,6 +351,8 @@ function stage() {
   const allFirst = page === "board" && !all.some(a => matchesTab(a, "good"));
   if (page === "board" && followFirstTab) tab = allFirst ? "all" : "good";
   const rows = all.filter((a) => matchesTab(a,tab));
+  if (tab === "good" && order === "basic")
+    rows.sort((a,b) => Number(!!a.conditional) - Number(!!b.conditional));
   if (!rows.some((a) => a.id === active)) active = rows[0]?.id || "";
   const a = rows.find(x=>x.id===active);
   const filters =
@@ -530,7 +534,7 @@ function detail(a) {
     '</div><div class="why"><h3>' +
     ic("sparkles", 18) +
     "판단 근거</h3><p>" +
-    e(a.watch?.verified && !a.watch.manual && !a.applied ? a.watch.reason : a.message) +
+    e(a.conditional ? conditionalReason : a.watch?.verified && !a.watch.manual && !a.applied ? a.watch.reason : a.message) +
     '</p><div class="evidence">' +
     reason +
     (neededAnswers(a).length ? btn("confirmCommon", "공통 요건 확인", "", "soft small") : "") +

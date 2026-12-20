@@ -563,6 +563,10 @@ kbd {
   background: #dff6ee;
   color: #09866a;
 }
+.CONDITIONAL {
+  background: #edf0ff;
+  color: #4844ac;
+}
 .DEFER {
   background: #fff1d5;
   color: #ac6c0c;
