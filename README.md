@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.14.0 개발본** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**v0.15.0 개발본** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -25,13 +25,17 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 2. **직접 생성** — Ollama에서 `ollama pull qwen3:4b` 실행 후 기본 서버를 닫고 `START_NEXTMOVE.cmd` 실행 → 예시 체험 → 탐색 체험 → **세 공고 탐색** → 추천된 KDT 심화 과정 → **맞춤 지원 계획**. 예시 경험을 확인하고 추가 불가일을 입력한 뒤 **초안 만들기**를 누릅니다. 예시는 실행일을 기준으로 움직입니다. 취소하면 목록이 그대로이고 **준비 목록에 적용**을 누르면 저장합니다.
 3. **개인화와 통제** — 같은 공고를 다시 탐색해 새 알림이 0건인지 확인합니다. 일정을 승인한 뒤 **마감 앞당김**을 실행하면 이전 일정과 계획이 무효화됩니다. 새 일정을 거절한 뒤 **자격 상실**을 누르면 추천이 철회됩니다. 수강 이력 하나를 바꾼 사례는 E43 기록에서 확인할 수 있습니다.
 
+**모델 없이 직접 계획하기** — `START_BASIC.cmd`로 실행하고 **세 공고 탐색 → 추천 공고 → 맞춤 지원 계획 → 준비일만 배정**을 선택하세요. 다른 공고의 미완료 준비일을 피하고 남은 날이 부족하면 몇 건이 미배정인지 보여 줍니다. 기존에 만든 AI 안내도 유지할 수 있습니다. [두 공고의 준비일 비교](docs/EVALUATION.md#windows-065)
+
+공식 원문의 같은 접수 기간에서 시작과 마감을 확인하면 시작 전에는 **접수 예정**으로 표시합니다. 시작 이후 보드를 다시 조회하면 추천 조건을 재검토합니다.
+
 ### Deep Agents의 역할과 구현 범위
 
 | 단계 | 구현과 책임 |
 | --- | --- |
 | 탐색과 판단 | [LangGraph](service/scout.py)가 자동 AI 검토를 켠 환경에서 공개 자료 수집과 자격·중복 판정을 연결합니다. 새 알림이 없으면 검토를 생략합니다. [Deep Agents](service/context_review.py)는 검토 대상의 원문·이력만 읽고 행동을 제안합니다. 최종 자격과 마감은 정책이 결정합니다. |
 | 지원 준비 | [LangChain 도구와 Deep Agents](service/plan_agent.py)가 `read_application`으로 공고 발췌·미완료 항목·경험을 읽습니다. 지도교수 섭외나 시제품 제작이 필요하면 준비 가능 일수도 참고합니다. Qwen3가 경험 번호와 할 일을 골라 `submit_plan`으로 전달합니다. 도구 순서와 호출 한도는 미들웨어가 고정합니다. |
-| 승인과 저장 | [준비 그래프](service/preparation.py)가 번호·중복을 검사하고 불가일을 피해 날짜를 배정합니다. LangGraph가 승인 전 멈추고, 재개 시 최신 상태를 대조합니다. 모델에는 저장·일정 변경 권한이 없습니다. |
+| 승인과 저장 | [AI 계획](service/preparation.py)은 번호·중복 검증 후 LangGraph가 승인을 기다립니다. 날짜만 배정할 때는 모델과 그래프를 실행하지 않습니다. 두 방식 모두 불가일과 다른 계획을 확인하고 적용 전 최신 상태를 대조합니다. 모델에는 저장·일정 변경 권한이 없습니다. |
 | 기록과 평가 | 기본 앱은 로컬에서만 처리합니다. [선택형 LangSmith 재생](docs/SERVICE.md#synthetic-trace)은 무결성을 확인한 E47 가상 기록 하나로 도구·모델 응답과 기본 목록 대비 결과를 비교합니다. |
 
 **기존 자산과 새 구현** — 공개 모집 페이지와 Dev Event 목록, 오픈소스 모델·프레임워크, 글꼴·아이콘을 사용했습니다. 한 사람이 매주 사용하던 기회 탐색 기준을 바탕으로 공고 수집·변경 감지, 개인 자격 대조, 승인·철회, 로컬 화면과 평가 사례를 NextMove에서 구현했습니다. v0.8.0까지의 수집기·판정 정책·SQLite 저장소를 재사용했고 이번 개발본에서 경험 선택, 날짜 배정, 계획 승인과 가상 추적을 추가했습니다.
@@ -246,7 +250,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.14.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | v0.15.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
