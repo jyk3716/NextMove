@@ -351,7 +351,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.14.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.15.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     threading.Thread(target=srv.db.run, daemon=True).start()

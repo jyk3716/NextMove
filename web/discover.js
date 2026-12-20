@@ -28,6 +28,7 @@ function opportunities(boardOnly = true) {
 }
 function group(a) {
   if (a.applied) return "applied";
+  if (a.watch?.waitingForStart) return "check";
   if (a.conditional || a.artifact || (a.discovered && ["RECOMMEND","UPDATE"].includes(a.decision))) return "good";
   const c = a.watch, p = state.profile;
   if (["ELIGIBILITY_CONFLICT","LOST_ELIGIBILITY","PROFILE_EXCLUDED"].includes(a.reason) ||

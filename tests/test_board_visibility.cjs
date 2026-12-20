@@ -30,6 +30,8 @@ cards.selected.decision = "DEFER";
 cards.selected.brief.conditional = true;
 const suggestion = ctx.opportunities().find(a=>a.id==="found-a");
 assert.ok(ctx.matchesTab(suggestion,"good"));
+assert.equal(ctx.group({...suggestion,watch:{waitingForStart:true}}),"check");
+assert.equal(ctx.group({...suggestion,watch:{waitingForStart:true},applied:true}),"applied");
 assert.ok(!ctx.matchesTab(suggestion,"check"));
 assert.ok(!ctx.matchesTab({...suggestion,applied:true},"good"));
 assert.ok(!ctx.matchesTab({...suggestion,conditional:false},"good"));

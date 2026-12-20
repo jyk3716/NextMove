@@ -39,6 +39,14 @@ def parse_period(body, section=""):
     return value.isoformat(timespec="minutes") if m["hour"] else value.date().isoformat()
 
 
+def closing_date(value, proof):
+    """Normalize an end-of-day label without changing the true cutoff instant."""
+    last = datetime.fromisoformat(value).date()
+    if value.endswith("T00:00") and timing.MIDNIGHT.search(proof):
+        last -= timedelta(days=1)
+    return last
+
+
 def deadline(card, lines, window=None):
     f = card["fields"]
     if f["deadline"] or card.get("until"):
@@ -332,9 +340,8 @@ def describe(card, profile, now):
                    and conditional_match(profile, fields, [f["status"] for f in facts], disclosed=bool(disclosure)))
     goal = closing_day = ""
     if value:
-        last = datetime.fromisoformat(value).date()
-        if value.endswith("T00:00") and timing.MIDNIGHT.search(proof):
-            last -= timedelta(days=1)
+        last = closing_date(value, proof)
+        if last.isoformat() != value[:10]:
             closing_day = last.isoformat()
         goal = (last - timedelta(days=1)).isoformat()
     token = signature([card["version"], value, todo])

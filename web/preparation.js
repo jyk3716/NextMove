@@ -94,18 +94,34 @@ function planForm(a) {
   const sample = "동아리 축제에서 부스 장식을 담당했다.\nPython으로 AI 에이전트의 도구 호출 오류를 분석하고 재시도 로직을 구현했다.";
   openDialog("맞춤 지원 계획",
     '<section class="plan-intro"><b>'+e(a.title)+'</b><p>마감 '+e(shortDate(a.end,a.end.length>10))+
-    (a.end.length===10?" · 시각 미확인":"")+' · 미완료 항목 중 앞 3건까지 경험을 연결해요. 나머지도 날짜를 배정해요.</p></section>'+
-    '<label>관련 경험 <small>선택 · 한 줄에 하나씩 최대 6개, 각 180자</small>'+
+    (a.end.length===10?" · 시각 미확인":"")+'</p></section>'+
+    '<label>계획 방식<select id="planMode" name="mode"><option value="ai">AI로 경험 연결</option>'+
+    '<option value="dates">준비일만 배정</option></select></label>'+
+    '<p class="plan-note" id="planHint" aria-live="polite"></p>'+
+    '<div id="planExperience"><label>관련 경험 <small>선택 · 한 줄에 하나씩 최대 6개, 각 180자</small>'+
     '<textarea name="experience" rows="4" autocomplete="off" maxlength="1100" placeholder="이력서에서 담당한 일과 결과만 발췌하세요. 이름·연락처·링크는 빼 주세요.">'+
     (space==="demo"?e(sample):"")+'</textarea></label>'+
+    '<p class="plan-note">경험 원문은 별도로 저장하지 않아요. 제안 문장에 경험 내용이 포함될 수 있어요.</p></div>'+
     '<label>추가로 준비할 수 없는 날 <small>선택 · 쉼표로 구분</small>'+
     '<input name="days" placeholder="2026-12-21, 2026-12-23" autocomplete="off"></label>'+
     '<label>일정 파일 <small>선택 · 반복 일정이 없는 .ics, 최대 1 MB</small>'+
     '<input id="planCalendar" type="file" accept=".ics,text/calendar"></label>'+
-    '<p class="plan-note">기존 참석 불가일과 일정이 있는 날 전체를 건너뛰고 오늘부터 마감 전날까지 하루 한 건씩 배정해요. 파일은 브라우저에서 읽고 날짜만 로컬 앱에 전달해요. 반복 일정은 직접 입력해 주세요.</p>'+
-    '<p class="plan-note">START_NEXTMOVE.cmd에서 로컬 Qwen3 4B를 한 번 호출해요. 경험 원문은 별도로 저장하지 않아요. 제안 문장에 경험 내용이 포함될 수 있어요.</p>',
+    '<p class="plan-note">오늘부터 마감 전날까지 하루 한 건씩 배정해요. 참석 불가일과 다른 공고의 미완료 준비일을 피해요. 파일은 브라우저에서 읽고 날짜만 로컬 앱에 전달해요. 추가 날짜와 파일은 매번 다시 입력해 주세요.</p>',
     "초안 만들기", true);
   const form = $("#form");
+  const mode = $("#planMode");
+  mode.value = online && !a.plan ? "ai" : "dates";
+  function syncMode() {
+    const dates = mode.value === "dates";
+    $("#planExperience").hidden = dates;
+    form.elements.experience.disabled = dates;
+    $("#planHint").textContent = dates
+      ? "AI 호출 없이 준비일을 잡아요. 기존 계획의 안내 문구는 유지해요."
+      : online ? "로컬 Qwen3 4B로 미완료 항목 중 앞 3건까지 경험을 연결하고 모두 날짜를 배정해요."
+        : "Qwen3 연결을 확인해 주세요. ‘준비일만 배정’은 연결 없이 가능해요.";
+  }
+  mode.addEventListener("change",syncMode);
+  syncMode();
   modal.addEventListener("close",()=>{
     if (!modal.open && $("#form")===form) modal.replaceChildren();
   },{once:true});
@@ -117,29 +133,37 @@ async function previewPlan(form, values) {
   if (file?.size > 1000000) throw Error("1 MB 이하의 .ics 파일을 선택해 주세요.");
   const fromFile = file ? calendarDays(await file.text(), nowDay(), a.end.slice(0,10)) : [];
   const days = [...new Set([...values.days.split(/[,\s]+/).filter(Boolean), ...fromFile])];
-  const experience = values.experience.trim(), lines = experience.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const mode = values.mode, dates = mode==="dates";
+  const experience = dates ? "" : (values.experience || "").trim(), lines = experience.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   if (!modal.open || form!==$("#form")) return;
-  $("#formError").textContent = "경험을 준비 과제와 연결하고 있어요. 로컬 모델 실행에 시간이 걸릴 수 있어요.";
+  $("#formError").textContent = dates ? "준비할 수 있는 날을 찾고 있어요." : "경험을 준비 과제와 연결하고 있어요. 로컬 모델 실행에 시간이 걸릴 수 있어요.";
   let preview;
   busy = a.id;
   try {
-    preview = await api("plan_preview",{id:a.id,stamp:a.stamp,days,experience},target,rev);
+    preview = await api("plan_preview",{id:a.id,stamp:a.stamp,days,experience,mode},target,rev);
   } finally {
     busy = "";
   }
   const reject = () => api("plan_resolve",{token:preview.token,approve:false},target,rev).catch(()=>{});
   if (!modal.open || form!==$("#form") || target!==space) return reject();
   pending = "applyPlan";
+  const {free,reserved} = preview.capacity;
+  const shortage = preview.tasks.filter(t=>!t.day).length;
+  const skipped = reserved.slice(0,3).map(d=>e(shortDate(d,false))).join(", ");
   const cards = preview.tasks.map(t =>
     '<article class="plan-card"><b>'+e(t.day ? shortDate(t.day,false) : "배정할 날 부족")+' · '+e(t.doc)+'</b>'+
-    '<p>'+e(t.action)+'</p><small>'+(t.ai?"":"기본 안내 · ")+(t.experience ?
-      "경험 "+t.experience+" · "+e(lines[t.experience-1]) : "연결한 경험 없음 · 직접 확인")+'</small></article>').join("");
+    '<p>'+e(t.action)+'</p><small>'+(dates ? (t.ai?"기존 AI 안내 유지":"기본 안내") :
+      (t.ai?"":"기본 안내 · ")+(t.experience ? "경험 "+t.experience+" · "+e(lines[t.experience-1]) :
+      "연결한 경험 없음 · 직접 확인"))+'</small></article>').join("");
   openDialog("준비 계획 검토",
     '<input type="hidden" name="token" value="'+e(preview.token)+'">'+
     '<p class="plan-note">'+e(a.title)+' · '+e(shortDate(a.end))+' 마감<br>일정 파일에서 제외한 날 '+fromFile.length+'일 · 한국 시간</p>'+
-    cards+'<details class="plan-note"><summary>Deep Agents 도구 기록</summary>'+
-    preview.trace.map(t=>'<p>'+e(t.tool)+' · '+e(t.id)+'</p>').join("")+'</details>'+
-    '<p class="plan-note">실제 경험과 맞는지 확인하세요. 적용하면 날짜와 제안 문장을 이 PC에 저장해요. 일정 등록이나 지원서 제출은 하지 않아요.</p>',
+    '<p class="plan-note"><b>준비 가능 '+free+'일 · 미완료 '+preview.tasks.length+'건</b>'+
+    (reserved.length?'<br>다른 공고 준비일 제외 · '+skipped+(reserved.length>3?' 외 '+(reserved.length-3)+'일':''):'')+
+    (shortage?'<br><strong>시간이 부족해 '+shortage+'건은 날짜 없이 남겨요.</strong>':'')+'</p>'+
+    cards+(dates?'':'<details class="plan-note"><summary>Deep Agents 도구 기록</summary>'+
+    preview.trace.map(t=>'<p>'+e(t.tool)+' · '+e(t.id)+'</p>').join("")+'</details>')+
+    '<p class="plan-note">'+(dates?'':'실제 경험과 맞는지 확인하세요. ')+'적용하면 날짜와 안내 문장을 이 PC에 저장해요. 일정 등록이나 지원서 제출은 하지 않아요.</p>',
     "준비 목록에 적용",true);
   const previewForm = $("#form");
   modal.addEventListener("close",()=>{

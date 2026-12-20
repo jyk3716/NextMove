@@ -1,4 +1,5 @@
 """Select a current opportunity, plan locally, interrupt for approval, then commit once."""
+from copy import deepcopy
 from datetime import datetime, timedelta
 from threading import Lock
 from time import monotonic
@@ -13,15 +14,20 @@ CONTACT = re.compile(r"@|(?:01[016789]|02|0[3-6]\d)[ -]?\d{3,4}[ -]?\d{4}|\d{6}-
 
 def planning_item(snapshot, uid, now):
     """Resolve the current server-side task list without creating an application or calendar."""
-    if not isinstance(uid, str) or not uid.startswith("found-"):
-        item = board.find(snapshot, uid)
-        if readiness.TRACK in item["docs"]:
-            for card in snapshot.get("radar", {}).get("cards", {}).values():
-                if card.get("item") == uid and card.get("prepTrack") and not card.get("manual"):
-                    return dict(item, docs=readiness.visible_docs(item["docs"], card["prepTrack"]))
-        return item
     from service import briefing, domains
     radar = snapshot.get("radar", {})
+    if not isinstance(uid, str) or not uid.startswith("found-"):
+        item = board.find(snapshot, uid)
+        for card in radar.get("cards", {}).values():
+            if card.get("item") != uid or card.get("manual"):
+                continue
+            if readiness.TRACK in item["docs"] and card.get("prepTrack"):
+                item = dict(item, docs=readiness.visible_docs(item["docs"], card["prepTrack"]))
+            end = item["deadline"]
+            if end and end == card["fields"]["deadline"]:
+                item = dict(item, lastDay=briefing.closing_date(end, card.get("proof", "")).isoformat())
+            break
+        return item
     card = radar.get("cards", {}).get(uid[6:])
     board.ensure(card and card["site"] in radar["sites"] and radar["feedback"].get(card["key"]) != "hide"
                  and not domains.administrative(card["title"], card["fields"]["source"]), "공고를 다시 선택하세요.")
@@ -30,7 +36,7 @@ def planning_item(snapshot, uid, now):
     labels = [t["label"] for t in b["tasks"]]
     return dict(id=uid, stamp=b["token"], preparationOnly=True, title=card["title"],
                 source=card["fields"]["source"], docs=labels, done=[labels[i] for i in b["done"]],
-                lastDay=b["closingDay"] or b["deadline"][:10])
+                plan=b["plan"], lastDay=b["closingDay"] or b["deadline"][:10])
 
 
 def eligible(item, now):
@@ -55,6 +61,10 @@ def context(item, docs, text):
 def guidance(doc):
     if guide := readiness.guide(doc):
         return guide
+    if "마감 시각" in doc or "신청 방법 확인" in doc:
+        return "공식 신청 페이지에서 접수 종료 시각과 제출 경로를 확인하세요."
+    if "신청서" in doc:
+        return "신청 양식의 필수 항목을 채우고 첨부 파일과 함께 미리 확인하세요."
     if "증명서" in doc:
         return f"{doc} 발급처와 제출용 유효기간을 확인하세요."
     if "기획" in doc or "계획" in doc:
@@ -101,17 +111,68 @@ def writing_action(doc, action, experience):
     return action
 
 
+def booked_days(snapshot, uid, now):
+    """Only applied, unfinished plans in this workspace occupy preparation days."""
+    radar = snapshot.get("radar", {})
+    cards = radar.get("cards", {})
+    linked = {c["item"]: c for c in cards.values() if c.get("item")}
+    days = set()
+    for item in snapshot["items"]:
+        if (item["id"] == uid or not item.get("plan") or item.get("planStamp") != item["stamp"]
+                or item["applied"] or not item["artifact"] or item["decision"] not in board.ACTIVE
+                or board.expired(item, now)):
+            continue
+        card = linked.get(item["id"])
+        if card and (card["site"] not in radar["sites"] or radar["feedback"].get(card["key"]) == "hide"):
+            continue
+        days.update(t["day"] for t in item["plan"] if t["day"] and t["doc"] not in item["done"])
+    for key, card in cards.items():
+        other = "found-" + key
+        if not card.get("prepPlan") or other == uid or card.get("item"):
+            continue
+        try:
+            item = planning_item(snapshot, other, now)
+        except board.Bad:
+            continue
+        days.update(t["day"] for t in item["plan"] or [] if t["day"] and t["doc"] not in item["done"])
+    return days
+
+
+def availability(snapshot, item, now, extra):
+    board.ensure(isinstance(extra, list) and len(extra) <= 366, "제외할 날짜를 확인하세요.")
+    try:
+        personal = {datetime.strptime(d, "%Y-%m-%d").date().isoformat() for d in extra}
+    except (TypeError, ValueError) as exc:
+        raise board.Bad("준비할 수 없는 날은 연-월-일 형식으로 입력하세요.") from exc
+    personal.update(snapshot.get("radar", {}).get("busyDays", []))
+    first, last = now.date(), deadline_day(item)
+    reserved = booked_days(snapshot, item["id"], now)
+    def within(days):
+        return {d for d in days if first.isoformat() <= d < last.isoformat()}
+    reserved, personal = within(reserved), within(personal)
+    busy = personal | reserved
+    return busy, dict(reserved=sorted(reserved), unavailable=len(personal),
+                      free=max(0, (last-first).days - len(busy)))
+
+
+def scheduled_days(docs, busy, today, limit):
+    day = today
+    for _ in docs:
+        while day < limit and day.isoformat() in busy:
+            day += timedelta(days=1)
+        yield day.isoformat() if day < limit else ""
+        if day < limit:
+            day += timedelta(days=1)
+
+
 def arrange(item, docs, brief, steps, busy, today):
     """One task per day from today, never promise the deadline day or a busy date."""
     board.ensure([s["document"] for s in steps] == list(range(1, len(brief["제출물"]) + 1)),
                  "제출물 번호가 맞지 않아 기존 목록을 유지했어요.")
-    limit = deadline_day(item)
-    day = today
+    dates = scheduled_days(docs, busy, today, deadline_day(item))
     result = []
     actions = [re.sub(r"\s+", "", board.txt(t["action"], 160, True)) for t in steps]
     for i, doc in enumerate(docs):
-        while day < limit and day.isoformat() in busy:
-            day += timedelta(days=1)
         step = steps[i] if i < len(steps) else None
         index = step["experience"] if step else 0
         board.ensure(type(index) is int and 0 <= index <= len(brief["경험"]),
@@ -121,16 +182,14 @@ def arrange(item, docs, brief, steps, busy, today):
         use = bool(step) and supported(doc, action, index, brief["경험"]) and actions.count(actions[i]) == 1 and not any(
             d not in doc and re.sub(r"\s+", "", d) in actions[i] for d in docs)
         label = writing_action(doc, action, brief["경험"][index-1]["text"]) if use and index else action
-        result.append(dict(doc=doc, day=day.isoformat() if day < limit else "",
+        result.append(dict(doc=doc, day=next(dates),
                            experience=index if use else 0, action=(label if len(label) <= 160 else action)
                            if use else guidance(doc), ai=use))
-        if day < limit:
-            day += timedelta(days=1)
     return result
 
 
 def deadline_day(item):
-    if item.get("preparationOnly"):
+    if item.get("lastDay"):
         return datetime.fromisoformat(item["lastDay"]).date()
     return datetime.strptime(item["end"], board.FORMAT).date()
 
@@ -143,6 +202,7 @@ class Flow(TypedDict, total=False):
     docs: list
     tasks: list
     trace: list
+    capacity: dict
     approved: bool
     saved: bool
 
@@ -172,15 +232,9 @@ def workflow(db, space, inputs, now):
         snapshot, item = current(state)
         docs = state["docs"]
         brief = context(item, docs, inputs.pop("experience", ""))
-        extra = inputs.pop("days", [])
-        board.ensure(isinstance(extra, list) and len(extra) <= 366, "제외할 날짜를 확인하세요.")
-        busy = set(snapshot.get("radar", {}).get("busyDays", []))
-        busy.update(datetime.strptime(d, "%Y-%m-%d").date().isoformat() for d in extra)
+        busy, capacity = availability(snapshot, item, now(), inputs.pop("days", []))
         if any(readiness.guide(d) for d in docs):
-            last = deadline_day(item)
-            today = datetime.fromisoformat(state["day"]).date()
-            brief["준비 가능 일수"] = max(0, (last - today).days - sum(
-                state["day"] <= d < last.isoformat() for d in busy))
+            brief["준비 가능 일수"] = capacity["free"]
             brief["준비 과제"] = [dict(name=d, guidance=readiness.guide(d))
                                 for d in docs[:3] if readiness.guide(d)]
         board.ensure(agent.busy.acquire(False), "다른 분석이 진행 중이에요.")
@@ -195,10 +249,10 @@ def workflow(db, space, inputs, now):
         finally:
             agent.busy.release()
         current(state)
-        return {"tasks": arrange(item, docs, brief, steps, busy, now().date()), "trace": trace}
+        return {"tasks": arrange(item, docs, brief, steps, busy, now().date()), "trace": trace, "capacity": capacity}
 
     def confirm(state):
-        return {"approved": interrupt({"tasks": state["tasks"], "trace": state["trace"]}) is True}
+        return {"approved": interrupt({k:state[k] for k in ("tasks", "trace", "capacity")}) is True}
 
     def save(state):
         current(state)
@@ -226,22 +280,58 @@ class Plans:
         self.lock = Lock()
         self.pending = {}
 
-    def preview(self, space, data, rev):
-        board.ensure(space in ("demo", "mine"), "공간을 확인하세요.")
+    def dates_only(self, space, data, rev):
+        now = self.now()
+        snapshot = self.db.action(space, now=now)
+        item = planning_item(snapshot, data["id"], now)
+        if snapshot["rev"] != rev or item["stamp"] != data["stamp"]:
+            raise board.Conflict("공고나 일정이 바뀌었어요. 새로 계획해 주세요.")
+        docs = eligible(item, now)
+        busy, capacity = availability(snapshot, item, now, data.get("days", []))
+        previous = {t["doc"]: t for t in item.get("plan") or []}
+        tasks = []
+        for doc, day in zip(docs, scheduled_days(docs, busy, now.date(), deadline_day(item)), strict=True):
+            if doc in previous:
+                tasks.append(dict(previous[doc], day=day))
+            else:
+                tasks.append(dict(doc=doc, day=day, action=guidance(doc), ai=False, experience=0))
+        payload = dict(id=item["id"], stamp=item["stamp"], day=now.date().isoformat(), tasks=tasks)
+
+        def finish(approve):
+            if approve:
+                self.db.action(space, "accept_plan", payload, rev, self.now())
+
+        return dict(tasks=deepcopy(tasks), trace=[], capacity=capacity), finish
+
+    def with_model(self, space, data, rev, key):
         try:
             graph = workflow(self.db, space, {k: data[k] for k in ("experience", "days") if k in data}, self.now)
         except ImportError as exc:
             raise board.Bad("맞춤 계획은 START_NEXTMOVE.cmd에서 이용할 수 있어요.") from exc
-        key = secrets.token_urlsafe(24)
         cfg = {"configurable": {"thread_id": key}}
         state = graph.invoke(dict(uid=data["id"], stamp=data["stamp"], rev=rev,
                                   day=self.now().date().isoformat()), cfg)
+        def finish(approve):
+            from langgraph.types import Command
+            graph.invoke(Command(resume=approve), cfg)
+
+        return state["__interrupt__"][0].value, finish
+
+    def preview(self, space, data, rev):
+        board.ensure(space in ("demo", "mine"), "공간을 확인하세요.")
+        mode = data.get("mode", "ai")
+        board.ensure(mode in ("dates", "ai"), "준비 계획 방식을 확인하세요.")
+        key = secrets.token_urlsafe(24)
+        if mode == "dates":
+            preview, finish = self.dates_only(space, data, rev)
+        else:
+            preview, finish = self.with_model(space, data, rev, key)
         with self.lock:
             self.pending = {k: v for k, v in self.pending.items() if v[0] > monotonic()}
             if len(self.pending) >= 8:
                 self.pending.pop(next(iter(self.pending)))
-            self.pending[key] = (monotonic() + 600, space, rev, graph, cfg)
-        return dict(token=key, **state["__interrupt__"][0].value)
+            self.pending[key] = (monotonic() + 600, space, rev, finish)
+        return dict(token=key, mode=mode, **preview)
 
     def resolve(self, space, data, rev):
         board.ensure(type(data.get("approve")) is bool, "적용 여부를 확인하세요.")
@@ -250,7 +340,6 @@ class Plans:
             entry = self.pending.get(key)
             board.ensure(entry and entry[0] > monotonic() and entry[1:3] == (space, rev),
                          "계획이 만료됐어요. 다시 만들어 주세요.")
-            _, _, _, graph, cfg = self.pending.pop(key)
-        from langgraph.types import Command
-        graph.invoke(Command(resume=data["approve"]), cfg)
+            _, _, _, finish = self.pending.pop(key)
+        finish(data["approve"])
         return self.db.action(space, now=self.now())
