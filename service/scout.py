@@ -9,8 +9,13 @@ import sqlite3
 import threading
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from service import agent, board, briefing, context_review, linked, notice, public_examples, sources, visual_review
+from service import agent, board, briefing, context_review, domains, linked, notice, public_examples, sources, topic_agent, visual_review
 from service.url_input import same_url
+from nextmove import policy
+
+# Both validators use the same request-local catalog. Concurrent legacy
+# extraction and offline replay retain the original five-key schema.
+board.TOPICS = policy.TOPICS = domains.Vocabulary(policy.TOPICS)
 
 CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제"),
           "daegu": ("대구", "경산|대명동"), "koreatech": ("한국기술교육", "천안|제1|제2")}
@@ -129,6 +134,7 @@ def rank(radar, card):
         card["unread"] = False
 
 
+@domains.live_topics()
 def preview(s, fields, now):
     scratch = dict(items=[], logs=[], profile=s["profile"])
     board.mutate(scratch, "save", fields, now, "mine")
@@ -149,6 +155,7 @@ def conflicts(card, dates):
                   {d for d in dates if d[:7] in card.get("months", [])})
 
 
+@domains.live_topics()
 def evaluate(s, card, now, changed=False, profile=False):
     radar = s["radar"]
     f = card["fields"]
@@ -166,7 +173,9 @@ def evaluate(s, card, now, changed=False, profile=False):
         f["attendance"] = card.get("answer", "unknown")
     before_open = card.get("startsAt", card.get("opens", "")) > now.isoformat()[:16]
     card["conflict"] = clash
-    if item and item["applied"]:
+    if domains.administrative(card["title"], f["source"]) and not item:
+        action, why = "SILENT", "행정·학사 안내예요."
+    elif item and item["applied"]:
         action, why = "SILENT", "이미 지원한 공고예요."
     elif item and card.get("manual"):
         if changed:
@@ -189,6 +198,8 @@ def evaluate(s, card, now, changed=False, profile=False):
         elif card.get("until") and card["official"] and card.get("verified"):
             action, why = linked.day_decision(card, s["profile"], now,
                                               domestic_campus=bool(campus_site(s["profile"].get("school"))))
+        elif card.get("accessNote"):
+            action, why = "DEFER", card["accessNote"]
         elif not set(f["topics"]) & set(s["profile"]["goals"]):
             action, why = "SILENT", "관심 분야와 일치하지 않아요."
         else:
@@ -344,6 +355,10 @@ def ingest(s, records, reports, now):
         card = dict(retained, **extracted, key=key, site=row["site"], official=row["official"],
                     title=row["title"], url=row["url"], checked=now.isoformat())
         changed = bool(old and old["version"] != card["version"])
+        if old and old.get("topicReview") and old["topicReview"]["source"] == topic_agent.source_id(card):
+            topic_agent.apply(card, old["topicReview"])
+        elif old and old.get("topicReview"):
+            changed = True
         if row.get("listingMonth"):
             card["listingMonth"] = row["listingMonth"]
         elif old and old.get("listingMonth") and row.get("listing") and old.get("listing") == row["listing"]:
@@ -386,10 +401,16 @@ class WatchBoard(board.Board):
         self.wake = threading.Event()
 
     def action(self, space, op="state", data=None, rev=None, now=None):
+        if op == "topic_review":
+            board.ensure(space == "mine", "내 공고에서 사용할 수 있어요.")
+            state = self.action(space, now=now)
+            if state["rev"] != rev:
+                raise board.Conflict("공고가 변경됐어요. 다시 확인하세요.")
+            return self.review_topic(state, data["key"], now)
         if op == "scan":
             board.ensure(space == "mine", "예시에서는 가상 공고만 사용해요.")
             return self.scan(now)
-        with self.lock:
+        with self.lock, domains.live_topics():
             return self._action(space, op, data or {}, rev, now or board.clock())
 
     def _action(self, space, op, data, rev, now):
@@ -403,7 +424,7 @@ class WatchBoard(board.Board):
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
-                        "vision_result", "accept_plan", "clear_plan", "watch_check")
+                        "vision_result", "accept_plan", "clear_plan", "watch_check", "topic_result")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
@@ -417,6 +438,14 @@ class WatchBoard(board.Board):
         modified = custom or op != "state" or (changed_sources and existing)
         if op == "reset":
             s.pop("radar")
+        elif op == "topic_result":
+            card = cards.get(data["key"])
+            board.ensure(card and card["site"] in radar["sites"] and topic_agent.possible(card)
+                         and topic_agent.source_id(card) == data["source"]
+                         and not briefing.describe(card, s["profile"], now)["ended"],
+                         "모집 상태가 변경돼 분류를 적용하지 않았어요.")
+            topic_agent.apply(card, data["result"])
+            evaluate(s, card, now, profile=True)
         elif op == "watch_check":
             card = cards.get(data["key"])
             board.ensure(card, "공고를 다시 확인하세요.")
@@ -478,6 +507,9 @@ class WatchBoard(board.Board):
             if (not radar["enabled"] and data["enabled"]) or sites != radar["sites"]:
                 radar.update(last="", reports=[], alerts=0, failed=False)
             board.ensure(type(data.get("autoReview", False)) is bool, "검토 설정을 확인하세요.")
+            topics = data.get("topicReview", radar.get("topicReview", False))
+            board.ensure(type(topics) is bool, "분야 검토 설정을 확인하세요.")
+            radar["topicReview"] = topics
             review = data.get("posterReview", radar.get("posterReview", False))
             board.ensure(type(review) is bool, "포스터 보조 판독 설정을 확인하세요.")
             radar["posterReview"] = review
@@ -584,6 +616,16 @@ class WatchBoard(board.Board):
             self.wake.set()
         return dict(**s, space=space, now=now.isoformat(), focus=base["focus"])
 
+    def review_topic(self, state, key, now=None):
+        radar = state["radar"]
+        card = radar["cards"].get(key)
+        board.ensure(card and card["site"] in radar["sites"] and topic_agent.possible(card)
+                     and not briefing.describe(card, state["profile"], now or board.clock())["ended"],
+                     "현재 공고는 분야 검토 대상이 아니에요.")
+        result = topic_agent.review(card)
+        return self.action("mine", "topic_result",
+                           dict(key=key, source=topic_agent.source_id(card), result=result), state["rev"], now)
+
     def scan(self, now=None, scheduled=False):
         board.ensure(self.scanning.acquire(False), "이미 탐색 중이에요.")
         try:
@@ -618,8 +660,21 @@ class WatchBoard(board.Board):
                 return dict(state, board=self.review_new(state["board"]))
 
             def finish(state):
-                batch.start(self, state["board"], state["checked"])
-                return state["board"]
+                current = state["board"]
+                r = current.get("radar", {})
+                if r.get("topicReview"):
+                    candidates = [c for c in r["cards"].values() if c["site"] in sites
+                                  and topic_agent.possible(c) and c.get("checked") == state["checked"].isoformat()
+                                  and not briefing.describe(c, current["profile"], state["checked"])["ended"]]
+                    if candidates:
+                        target = max(candidates, key=lambda c: (c["official"], c["practical"]))
+                        try:
+                            current = self.review_topic(current, target["key"], now)
+                        except (board.Bad, board.Conflict) as exc:
+                            current = self.action("mine", now=now)
+                            current["topicError"] = str(exc)
+                batch.start(self, current, state["checked"])
+                return current
 
             if radar.get("autoReview"):
                 try:

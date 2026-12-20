@@ -2,7 +2,7 @@
 
 import re
 
-from service import conditions
+from service import conditions, domains
 from service.board import ensure, txt
 
 MAJOR = re.compile(
@@ -42,13 +42,17 @@ def protect(fields, source):
 
 
 def classify(source, draft=None):
-    fields = conditions.classify(source, draft)
+    fields = domains.enrich(conditions.classify(source, draft), source)
     return protect(fields, source)
 
 
 def for_save(data):
     source = txt(data.get("source", ""), 20000, multi=True)
-    return protect(dict(data), source)
+    fields = dict(data)
+    topics = fields.get("topics")
+    if isinstance(topics, list) and any(t != "other" for t in topics):
+        fields["topics"] = [t for t in topics if t != "other"]
+    return protect(fields, source)
 
 
 def questions(item):

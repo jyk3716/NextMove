@@ -141,12 +141,6 @@ def extract(record):
             docs.extend(x.strip() for x in re.split(r"[,，]| 및 ", m[1]) if 1 <= len(x.strip()) <= 80)
     combined = title + "\n" + text
     fields = intake.classify(combined)
-    if fields["topics"] == ["other"]:
-        if re.search(r"인공지능|(?<![A-Za-z])AI(?![A-Za-z])", combined, re.I):
-            fields["topics"] = ["ai_agent"]
-            fields["topic_suggestions"] = ["ai_agent"]
-        elif re.search(r"풀스택|풀 스택|프론트엔드|웹개발|Next\.js", combined, re.I):
-            fields["topics"] = ["web_development"]
     closed = bool(CLOSED.search(title) or any(CLOSED.search(l) for l in lines if len(l) < 95 and "수 있" not in l))
     flags = []
     if not record["official"]:
@@ -161,7 +155,7 @@ def extract(record):
     if RESTRICTION.search("\n".join(evidence)) or re.search(r"참가제한|신청이 불가|참여 제한|전문대|재참여 제한", text):
         flags.append("예외·제한 조건 확인 필요")
 
-    if fields["topic_suggestions"]:
+    if fields["topics"] == ["other"] or fields["topic_suggestions"]:
         flags.append("세부 활동 분야 확인 필요")
     if flags or "other_unknown" in rules:
         rules.add("other_unknown")

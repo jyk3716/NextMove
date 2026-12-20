@@ -11,6 +11,7 @@ from service.scout import WatchBoard
 from service.board import ROOT, ensure, Bad, Conflict, find, ics, expired, clock
 from service import (
     agent,
+    domains,
     clarify,
     notice,
     evidence_search,
@@ -175,7 +176,8 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ensure(agent.available(), "로컬 Qwen3 연결을 확인해 주세요.")
                     try:
-                        draft = agent.extract(source, diagnostics=True)
+                        with domains.live_topics():
+                            draft = agent.extract(source, diagnostics=True)
                         validated = draft.pop("diagnostics")["validated"]
                         draft.update(classify(source, validated))
                         if notice.application_deadline(source)[0]:
@@ -297,6 +299,7 @@ class Handler(BaseHTTPRequestHandler):
                     "check",
                     "clear_plan",
                     "watch_check",
+                    "topic_review",
                     "star",
                     "delete",
                     "approve",
@@ -344,7 +347,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.9.1 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.10.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     threading.Thread(target=srv.db.run, daemon=True).start()

@@ -4,7 +4,7 @@ const channels = {af:"AIFactory", dev:"Dev Event", dku:"단국대 SW", khu:"경�
   daegu:"대구대 SW", koreatech:"한국기술교육대 컴퓨터공학부"};
 function onBoard(c) {
   if (space === "mine" && state.radar?.sites && !state.radar.sites.includes(c.site)) return false;
-  if (c.closed || c.expired || c.brief?.ended) return false;
+  if (c.administrative || c.closed || c.expired || c.brief?.ended) return false;
   const item = c.item && get(c.item);
   return !item || (item.reason !== "CLOSED" && item.deadline > state.now.slice(0,16));
 }
@@ -27,9 +27,19 @@ function opportunities(boardOnly = true) {
   return items;
 }
 function group(a) {
-  if (!a.applied && (a.conditional || a.artifact ||
-      (a.discovered && ["RECOMMEND","UPDATE"].includes(a.decision)))) return "good";
-  return status(a) === "DEFER" ? "check" : "rest";
+  if (a.applied) return "applied";
+  if (a.conditional || a.artifact || (a.discovered && ["RECOMMEND","UPDATE"].includes(a.decision))) return "good";
+  const c = a.watch, p = state.profile;
+  if (["ELIGIBILITY_CONFLICT","LOST_ELIGIBILITY","PROFILE_EXCLUDED"].includes(a.reason) ||
+      Object.values(a.checks || {}).includes("불충족") ||
+      (!c?.manual && (c?.brief?.facts?.some(f=>f.status==="불충족") || c?.answer==="no")) ||
+      c?.conflict?.length || (a.kind==="advanced_kdt" && p?.preferences?.advanced_kdt==="exclude"))
+    return "excluded";
+  if (c?.inviteOnly || c?.review || c?.paused || c?.accessNote ||
+      c?.startsAt > state.now.slice(0,16) || c?.opens > state.now.slice(0,10)) return "check";
+  if (a.topics?.includes("other")) return "check";
+  if (a.topics?.length && p?.goals && !a.topics.some(t=>p.goals.includes(t))) return "outside";
+  return "check";
 }
 function matchesTab(a, key) {
   if (a.watch?.feedback === "hide") return key === "hide";
@@ -135,7 +145,14 @@ function watchDetail(c) {
     detail("마지막 조회",watchDate(c.checked)) +
     '<pre>'+e(f.source)+'</pre>';
   const change = c.previous || c.review;
+  const review = c.topicReview;
+  const subject = review ? '<p class="topic-review">'+ic("sparkles",15)+
+    (review.quote ? 'AI 분야 분류 · '+e(topics[review.topic])+'<br>“'+e(review.quote)+'”' :
+     'AI가 분야를 확정하지 못했어요. 정보 보완에서 직접 선택할 수 있어요.')+'</p>' :
+    space==="mine" && !c.item && c.fields.topics.includes("other") && onBoard(c) && c.feedback!=="hide"
+      ? btn("watchTopic","AI로 분야 확인","sparkles","soft small",key) : "";
   return '<section class="watch">'+
+    subject+
     (c.accessNote ? '<p class="notice">'+e(c.accessNote)+'</p>' : "")+
     (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(?=\d)/g,"$1 "))+'</div>':"")+
     (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+
@@ -160,7 +177,12 @@ function foundEvidence(c) {
   const good = c.fields.topics.filter(t=>state.profile.goals.includes(t)).map(t=>topics[t]);
   const row = (label,value,ok) => '<div class="condition">'+ic(ok?"circle-check":"circle-help",16)+
     e(label)+'<b class="'+(ok?"ok":"no")+'">'+e(value)+'</b></div>';
-  const reason = b.conditional ? conditionalReason : c.reason==="필수 자격 추가 확인 필요"
+  const category = group({...c.fields,watch:c});
+  const reason = b.conditional ? conditionalReason : category==="outside"
+    ? "내 관심 분야와 겹치지 않아요. 내 조건 설정에서 분야를 추가할 수 있어요."
+    : c.fields.topics.includes("other") && category==="check" && !c.inviteOnly && !c.accessNote
+    ? "모집 분야를 특정하기 어려워요. 원문을 검토하거나 정보 보완에서 분야를 선택하세요."
+    : c.reason==="필수 자격 추가 확인 필요"
     ? (b.quotes.length ? "원문에 있는 조건 중 내 정보만으로 확인할 수 없는 항목이 있어요." :
        "지원 자격을 확정할 문구가 부족해 추천을 보류했어요. 아래 등록·제출 요건을 먼저 확인하세요.") : c.reason;
   return '<div class="why"><h3>'+ic("sparkles",18)+'판단 근거</h3><p>'+e(reason)+'</p>'+
@@ -242,6 +264,7 @@ function watchOptions() {
     '<label>반복 <select id="watchInterval">'+[1,3,6,12,24].map(v=>'<option value="'+v+'" '+(v===(r.interval||6)?"selected":"")+'>'+v+'시간마다</option>').join("")+
     '</select></label></div><div class="watch-line"><label>참석 불가일 <input id="watchDays" placeholder="2026-12-21, 2027-01-12" value="'+e((r.busyDays||[]).join(", "))+'"></label>'+
     '<label><input id="watchReview" type="checkbox" '+(r.autoReview?"checked":"")+'>새 추천·변경 중 한 건을 로컬 Qwen3로 추가 검토</label>'+
+    '<label><input id="watchTopic" type="checkbox" '+(r.topicReview?"checked":"")+'>분야 미확인 공고를 탐색마다 최대 한 건씩 로컬 Qwen3로 분류</label>'+
     '<label><input id="watchPoster" type="checkbox" '+(r.posterReview?"checked":"")+'>포스터 원본 한 장을 로컬 Qwen3.5 4B로 추가 판독</label>'+
     '<small>탐색 후 백그라운드에서 처리해요. 수 분이 걸릴 수 있어요. 끄면 보조 판독 기록이 지워져요.</small>'+
     btn("watchSettings","설정 저장","","soft small")+'</div><p>행사에 명시된 날짜와 비교해요. 대회 종료일은 참석일로 보지 않아요. 시간대는 직접 확인해 주세요. 프로필은 PC에만 저장해요.</p></div>';
@@ -274,6 +297,20 @@ async function watchAction(b) {
   const {act,key,value,step} = b.dataset, r=state.radar || {};
   if (act==="watchOptions") return watchOptions();
   if (act==="watchHistory") return watchHistory();
+  if (act==="watchTopic") {
+    const label = b.innerHTML;
+    b.disabled=true; b.textContent="분야 검토 중…";
+    try {
+      await change("topic_review",{key});
+      if (space!=="mine") return;
+      const review = state.radar.cards[key]?.topicReview;
+      if (review) {
+        focusOpportunity("",key,"good");
+        toast(review.quote ? "원문 근거로 "+topics[review.topic]+" 분야를 적용했어요." : "분야를 확정할 근거가 부족해요.");
+      }
+    } finally { b.disabled=false; b.innerHTML=label; }
+    return;
+  }
   if (act==="watchJump") return focusOpportunity("",key);
   if (act==="watchStar") return change("bookmark",{key},r.cards[key].saved?"저장을 취소했어요.":"저장한 기회에 추가했어요.");
   if (act==="watchTrace") {
@@ -318,14 +355,14 @@ async function watchAction(b) {
       if (space!=="mine" || !state.radar) return;
       const r = state.radar;
       const error = scanError(r);
-      toast(error ? error+" · 탐색 설정에서 출처별 상태를 확인하세요." : "탐색 완료 · 새 알림 "+r.alerts+"건");
+      toast(state.topicError || (error ? error+" · 탐색 설정에서 출처별 상태를 확인하세요." : "탐색 완료 · 새 알림 "+r.alerts+"건"));
     } finally { b.disabled=false; b.innerHTML=html; }
     return;
   }
   const enabled=act==="watchToggle"?!r.enabled:!!r.enabled;
   return change("settings",{enabled,interval:Number($("#watchInterval").value),
     sites:$$('.watch input[name="site"]:checked').map(x=>x.value),followSchool:$("#followSchool").checked,
-    autoReview:$("#watchReview").checked,posterReview:$("#watchPoster").checked,
+    autoReview:$("#watchReview").checked,posterReview:$("#watchPoster").checked,topicReview:$("#watchTopic").checked,
     busyDays:$("#watchDays").value.split(/[,\s]+/).filter(Boolean)},
     enabled?"앱이 열려 있는 동안 자동으로 탐색해요.":"탐색 설정을 저장했어요.");
 }

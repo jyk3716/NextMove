@@ -501,7 +501,9 @@ def _devpost(text, lines):
         topics.append("ai_agent")
     if re.search(r"\bweb (?:apps?|applications?|development)\b|full.stack", main, re.I):
         topics.append("web_development")
-    if not topics:
+    from service.domains import enrich
+    topics = enrich(dict(topics=topics), main)["topics"]
+    if topics == ["other"]:
         return
     eligibility = dict(study_options="student,expected") if student else dict(adult_only="required")
     if adult_students:

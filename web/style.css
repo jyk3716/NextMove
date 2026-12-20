@@ -567,6 +567,7 @@ kbd {
   background: #edf0ff;
   color: #4844ac;
 }
+.topic-review { background:#f4f5ff; padding:12px; border-radius:10px; color:#4844ac; line-height:1.65; }
 .DEFER {
   background: #fff1d5;
   color: #ac6c0c;
@@ -1579,6 +1580,17 @@ legend {
 .scan-tools .btn:not(.icon), .tools [data-act=add] { padding-inline:13px; }
 .tools { gap:8px; }
 .filters { gap:clamp(8px,1vw,18px); }
+.left .filters {
+  height:auto; flex-wrap:wrap; justify-content:flex-start; gap:2px 14px;
+  padding-bottom:8px; margin-bottom:12px;
+}
+.left .filters .btn { height:32px; padding-inline:0; font-size:13px; }
+.left .filters .order { margin-left:auto; }
+.left .filters .order:focus-within { outline:2px solid var(--accent); }
+@media (max-width:430px) {
+  .left .filters { column-gap:8px; }
+  .left .filters .btn { min-height:36px; gap:2px; }
+}
 .filters .btn { white-space:nowrap; font-size:14px; gap:4px; }
 .filters .order { flex:none; width:24px; }
 .left, .stack, .card, .cardbody, .right { min-width:0; }
@@ -1599,7 +1611,7 @@ legend {
 #duplicate p { margin:7px 0 12px; overflow-wrap:anywhere; }
 #duplicate .notice { color:var(--ink); }
 @media (min-width:781px) {
-  .stack { max-height:max(235px,calc(100vh - 190px)); overflow:auto; scrollbar-width:thin; padding-right:3px; }
+  .stack { max-height:max(235px,calc(100vh - 224px)); overflow:auto; scrollbar-width:thin; padding-right:3px; }
   .left { position:sticky; top:12px; }
 }
 @media (max-width:1250px) {

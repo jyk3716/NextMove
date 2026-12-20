@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 import re
 
-from service import board, deadlines, eligibility, linked
+from service import board, deadlines, domains, eligibility, linked
 from service.evaluation import signature
 
 
@@ -253,7 +253,7 @@ def describe(card, profile, now):
             facts.append(dict(label="참가 조건 답변", status=eligibility.STATUS[card.get("answer") or "unknown"]))
     if not card["official"]:
         facts.append(dict(label="주최 측 원문", status="확인 필요"))
-    conditional = (card.get("decision") == "DEFER" and not ended and bool(value)
+    conditional = (card.get("decision") == "DEFER" and fields["topics"] != ["other"] and not ended and bool(value)
                    and source == "원문" and can_suggest(card, now)
                    and conditional_match(profile, fields, [f["status"] for f in facts]))
     goal = ""
@@ -274,6 +274,7 @@ def present(state):
     cards = state.get("radar", {}).get("cards", {}).values()
     by_item = {c["item"]: c for c in cards if c.get("item")}
     for c in cards:
+        c["administrative"] = domains.administrative(c["title"], c["fields"]["source"])
         c["brief"] = describe(c, state["profile"], now)
     for item in state["items"]:
         card = by_item.get(item["id"])

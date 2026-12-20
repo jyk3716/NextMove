@@ -18,12 +18,7 @@ action은 반드시 그 제출물 이름으로 시작하고 행동 동사로 끝
 
 
 def propose(brief, digest):
-    from deepagents import create_deep_agent
-    from langchain.agents.middleware import wrap_model_call
-    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
     from langchain_core.tools import tool
-    from langchain_core.outputs import ChatGeneration, ChatResult
-    from nextmove import local_model as local
     from pydantic import BaseModel, ConfigDict
 
     class Step(BaseModel):
@@ -32,9 +27,33 @@ def propose(brief, digest):
         experience: int
         action: str
 
+    result = []
+
+    @tool(return_direct=True)
+    def submit_plan(steps: list[Step]) -> str:
+        """Propose one experience reference and a writing or verification action per document."""
+        ensure(not result, "계획은 한 번만 제안할 수 있어요.")
+        result.extend(s.model_dump() for s in steps)
+        return "draft"
+
+    trace = run_once(brief, digest, PROMPT, "read_application", submit_plan,
+                     "제출물별로 준비할 일을 제안해 주세요.")
+    ensure(result, "계획 도구가 끝나지 않았어요.")
+    return result, trace
+
+
+def run_once(brief, digest, prompt, reader, submit, question):
+    """One scoped read, one local inference, one schema-constrained submission."""
+    from deepagents import create_deep_agent
+    from langchain.agents.middleware import wrap_model_call
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+    from langchain_core.tools import tool
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from nextmove import local_model as local
+
     class Coach(local.LocalChat):
         def bind_tools(self, tools, **kwargs):
-            ensure([t.name for t in tools] == ["submit_plan"], "계획 도구를 확인하세요.")
+            ensure([t.name for t in tools] == [submit.name], "제안 도구를 확인하세요.")
             return self.bind(output_schema=tools[0].args_schema.model_json_schema())
 
         def _generate(self, messages, **kwargs):
@@ -43,55 +62,47 @@ def propose(brief, digest):
             question = next(m.text for m in reversed(messages) if m.type == "human")
             raw = local.request("/api/chat", {
                 "model": local.MODEL, "format": schema, "stream": False, "think": False,
-                "messages": [{"role": "system", "content": PROMPT},
+                "messages": [{"role": "system", "content": prompt},
                              {"role": "user", "content": question}],
                 "options": {"temperature": 0, "seed": 42, "num_ctx": local.NUM_CTX, "num_predict": 512},
             })
             ensure(raw.get("model") == local.MODEL and raw.get("done") and raw.get("done_reason") == "stop",
-                   "모델이 계획을 끝내지 못했어요.")
+                   "모델이 검토를 끝내지 못했어요.")
             args = json.loads(raw["message"]["content"])
-            ensure(isinstance(args, dict) and set(args) == {"steps"}, "계획 형식이 잘못됐어요.")
-            call = dict(name="submit_plan", args=args, id=uuid4().hex)
+            ensure(isinstance(args, dict) and set(args) == set(schema["required"]), "제안 형식이 잘못됐어요.")
+            call = dict(name=submit.name, args=args, id=uuid4().hex)
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[call]))])
 
     read_id = uuid4().hex
     read = inferred = False
-    result = []
 
-    @tool
-    def read_application() -> str:
-        """Read only this announcement, unfinished deliverables and selected experience excerpts."""
+    @tool(reader)
+    def read_input() -> str:
+        """Read the bounded input for the current request only."""
         nonlocal read
         ensure(not read, "이미 읽은 자료예요.")
         read = True
         return json.dumps(brief, ensure_ascii=False)
 
-    @tool(return_direct=True)
-    def submit_plan(steps: list[Step]) -> str:
-        """Propose one experience reference and a writing or verification action per document."""
-        ensure(inferred and not result, "계획은 한 번만 제안할 수 있어요.")
-        result.extend(s.model_dump() for s in steps)
-        return "draft"
-
     @wrap_model_call
     def sequence(request, handler):
         nonlocal inferred
         if not read:
-            return AIMessage(content="", tool_calls=[dict(name="read_application", args={}, id=read_id)])
+            return AIMessage(content="", tool_calls=[dict(name=reader, args={}, id=read_id)])
         msg = request.messages[-1]
         ensure(not inferred and isinstance(msg, ToolMessage) and msg.status == "success"
-               and msg.tool_call_id == read_id and msg.name == "read_application"
+               and msg.tool_call_id == read_id and msg.name == reader
                and json.loads(msg.content) == brief, "읽은 자료가 달라졌어요.")
         inferred = True
         return handler(request.override(messages=[HumanMessage(content=msg.content)],
-                                        tools=[submit_plan], tool_choice="any"))
+                                        tools=[submit], tool_choice="any"))
 
-    graph = create_deep_agent(model=Coach(digest=digest), tools=[read_application, submit_plan],
-                              system_prompt=PROMPT, middleware=[sequence])
-    state = graph.invoke({"messages": [HumanMessage(content="제출물별로 준비할 일을 제안해 주세요.")]},
+    graph = create_deep_agent(model=Coach(digest=digest), tools=[read_input, submit],
+                              system_prompt=prompt, middleware=[sequence])
+    state = graph.invoke({"messages": [HumanMessage(content=question)]},
                          config={"recursion_limit": 10})
     trace = [dict(tool=m.name, id=m.tool_call_id) for m in state["messages"]
              if isinstance(m, ToolMessage) and m.status == "success"]
-    ensure([r["tool"] for r in trace] == ["read_application", "submit_plan"] and result,
-           "계획 도구가 끝나지 않았어요.")
-    return result, trace
+    ensure(inferred and [r["tool"] for r in trace] == [reader, submit.name],
+           "검토 도구가 끝나지 않았어요.")
+    return trace

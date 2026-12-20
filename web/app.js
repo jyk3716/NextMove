@@ -59,7 +59,18 @@ const topics = {
   nlp: "자연어 처리",
   backend: "백엔드",
   web_development: "웹 개발",
-  other: "기타",
+  frontend: "프론트엔드",
+  game: "게임 개발",
+  mobile: "모바일 앱",
+  data: "데이터 분석",
+  ml: "AI·머신러닝",
+  security: "정보보안",
+  cloud: "클라우드·DevOps",
+  embedded: "임베디드·로봇",
+  design: "UI·UX 디자인",
+  algorithm: "알고리즘",
+  blockchain: "블록체인",
+  other: "분야 미확인",
 };
 const rules = {
   undergraduate: "재학생",
@@ -94,7 +105,8 @@ const nav = {
   history: ["history", "활동 기록"],
   reports: ["target", "평가 결과"],
 };
-const tabs = { good:"추천", check:"확인 필요", changed:"변경", rest:"기타", all:"전체", hide:"숨김" };
+const tabs = { good:"추천", check:"확인 필요", changed:"변경", outside:"관심 분야 밖",
+  excluded:"제외", applied:"지원 완료", all:"전체", hide:"숨김" };
 const images = ["orbit", "braces", "blocks", "zap", "database", "network"];
 const demoKey = "nextmove-workspace";
 let space = localStorage.getItem(demoKey) || "demo",
@@ -132,6 +144,10 @@ const get = (id) => state.items.find((x) => x.id === (id || active));
 const status = (a) =>
   a.applied ? "APPLIED" : a.reason === "CLOSED" ? "CLOSED" : a.decision;
 const badge = (a) => {
+  const category = group(a);
+  if (category==="outside" || category==="excluded")
+    return '<span class="badge">'+tabs[category]+'</span>';
+  if (category==="check" && a.topics.includes("other")) return '<span class="badge DEFER">분야 미확인</span>';
   const key = a.conditional ? "CONDITIONAL" : status(a);
   return '<span class="badge ' + key + '">' + acts[key] + "</span>";
 };
@@ -841,7 +857,7 @@ function conditions() {
       '</p><label>이름<input required maxlength="24" name="name" value="' +
       e(p.name) +
       '"></label><fieldset><legend>관심 분야</legend>' +
-      chips("goals", topics, p.goals) +
+      chips("goals", Object.fromEntries(Object.entries(topics).filter(([k])=>k!=="other" || p.goals.includes(k))), p.goals) +
       '</fieldset><div class="pair"><label>학적<select name="education">' +
       opts(
         {
@@ -1358,6 +1374,12 @@ document.addEventListener("input", (ev) => {
   }
 });
 document.addEventListener("change", (ev) => {
+  if (ev.target.name === "topics" && ev.target.checked) {
+    for (const option of $$('input[name="topics"]')) {
+      if (option !== ev.target && (ev.target.value==="other" || option.value==="other"))
+        option.checked = false;
+    }
+  }
   if (ev.target.id === "sort") {
     order = ev.target.value;
     stage();
