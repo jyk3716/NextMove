@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.11.0 개발본** · [실행 방법](#3분-안에-체험하기) · [접수 기한과 개발 분야 검증](docs/EVALUATION.md#timing-053) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**v0.11.1 개발본** · [실행 방법](#3분-안에-체험하기) · [접수일 복원과 자격 표시 검증](docs/EVALUATION.md#recovery-054) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -87,6 +87,8 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 실제 탐색은 **내 공고 → 내 조건 설정**에서 프로필을 확인한 뒤 **기회 보드 → 지금 탐색** 또는 **탐색 설정 → 자동 탐색 켜기**를 선택하세요. 서버가 켜져 있는 동안 기본 6시간마다 조회합니다. 네트워크 오류가 발생하면 직전 결과를 유지합니다. [탐색 범위와 설정](docs/SERVICE.md#discovery)
 
 기회 보드에는 선택한 출처의 공고와 직접 입력한 공고가 표시됩니다. 마감된 공고는 숨깁니다. **추천**에는 관심 분야가 맞고 확인한 조건에 불충족이 없는 **조건부 추천**도 포함합니다. 두 유형을 합쳐 0건이면 **전체**부터 엽니다. [표시 기준과 예외](docs/SERVICE.md#briefing)
+
+**참가 신청 및 팀빌딩 기간**에서 해를 넘기는 접수 마감도 읽습니다. 이전 Dev Event 공고는 저장된 수집월과 양쪽 요일을 대조하고, 다음 탐색에서 목록의 연월을 다시 확인합니다. 자격에 **제한 없음**은 주최 측이 명시한 경우, **기재 없음**은 읽은 본문에 별도 제한이 보이지 않는 경우입니다. 두 경우 모두 일정 등록에는 승인이 필요합니다.
 
 **내 조건 설정**에서 프론트엔드와 게임 개발 등 17개 분야를 선택할 수 있습니다. 관심사와 다른 모집은 **관심 분야 밖**에서, 자격이 맞지 않는 공고는 **제외**에서, 지원한 공고는 **지원 완료**에서 찾습니다. 졸업 요건과 학사 일정 등 단순 안내는 보드에서 숨깁니다.
 
@@ -234,7 +236,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.11.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | v0.11.1 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
