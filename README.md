@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.9.0 개발본** · [실행 방법](#3분-안에-체험하기) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**v0.9.1 개발본** · [실행 방법](#3분-안에-체험하기) · [실제 공고와 조건부 추천](docs/EVALUATION.md#board-048) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -63,10 +63,10 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 | 예시 공고 | 확인한 조건 | 앱의 다음 행동 |
 | --- | --- | --- |
 | 클라우드 백엔드 실전 과정 | 일반 KDT 미수강자만 지원 가능 | **알림 제외** · `SILENT` |
-| 백엔드 엔지니어 부트캠프 | 카드 보유 여부와 기수강자 참여 가능 여부 미확인 | **확인 필요** · `DEFER` |
+| 백엔드 엔지니어 부트캠프 | 카드 보유 여부와 기수강자 참여 가능 여부 미확인 | **조건부 추천** · 자격 판단은 `DEFER` |
 | LLM 서비스 개발 심화 과정 | 일반 과정 수료와 심화 과정 미수강 요건 모두 충족 | **추천** · `RECOMMEND` |
 
-세 건 모두 판단 기록을 남깁니다. **지금 준비할 공고는 한 건**입니다. LLM 심화 과정의 준비 목록에는 지원서와 개발 포트폴리오가 표시됩니다. 실제 참여 자격은 각 모집 공고의 기준에 따라 달라집니다.
+추천 탭에 심화 과정과 부트캠프가 함께 보입니다. 심화 과정은 지원서와 개발 포트폴리오를 준비할 수 있습니다. 부트캠프는 두 조건을 확인해야 일정 등록을 제안합니다.
 
 ### 한 번 추천한 뒤에는
 
@@ -80,11 +80,15 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`를 실행하세요. 기본 모드는 추가 패키지나 모델 없이 동작합니다. 다른 운영체제에서는 `python -S -m service.app`을 실행하고 터미널에 표시된 로컬 주소를 여세요.
 
-**예시 체험 → 기회 보드 → 탐색 체험 → 세 공고 탐색**을 누르세요. 가상 공고 3건 중 심화 과정 1건만 추천합니다. **탐색 체험**을 다시 열어 **다시 탐색 → 마감 앞당김 → 자격 상실**을 차례로 누르면 새 알림이 각각 0건, 변경 안내 1건, 추천 철회 1건입니다. **실제 공고 발췌 5건**에서는 접수와 행사 날짜를 비교하고 **Deep Agents 기록**에서는 별도로 실측한 제안과 최종 판단을 대조할 수 있습니다. [팀 AI빌더 시연 순서](docs/DEMO.md)
+**예시 체험 → 기회 보드 → 탐색 체험 → 세 공고 탐색**을 누르세요. KDT 심화 과정은 추천, 카드 보유 여부가 미확인인 교육은 조건부 추천입니다. **탐색 체험**을 다시 열어 **다시 탐색 → 마감 앞당김 → 자격 상실**을 차례로 누르면 새 알림이 각각 0건, 변경 안내 1건, 추천 철회 1건입니다. **실제 공고 발췌 5건**에서는 접수와 행사 날짜를 비교하고 **Deep Agents 기록**에서는 별도로 실측한 제안과 최종 판단을 대조할 수 있습니다. [팀 AI빌더 시연 순서](docs/DEMO.md)
 
 실제 탐색은 **내 공고 → 내 조건 설정**에서 프로필을 확인한 뒤 **기회 보드 → 지금 탐색** 또는 **탐색 설정 → 자동 탐색 켜기**를 선택하세요. 서버가 켜져 있는 동안 기본 6시간마다 조회합니다. 네트워크 오류가 발생하면 직전 결과를 유지합니다. [탐색 범위와 설정](docs/SERVICE.md#discovery)
 
-기회 보드는 **추천**부터 보여 줍니다. **공고 추가**에서 공개 URL을 붙여 넣으면 초안을 채우고, 이미 있는 공고라면 해당 항목을 열 수 있습니다. 직접 입력한 주소는 주기적 수집 대상에 추가되지 않습니다. [통합 보드 검증 결과](docs/EVALUATION.md#board-033)
+기회 보드에는 선택한 출처의 공고와 직접 입력한 공고가 표시됩니다. 마감된 공고는 숨깁니다. **추천**에는 관심 분야가 맞고 확인한 조건에 불충족이 없는 **조건부 추천**도 포함합니다. 두 유형을 합쳐 0건이면 **전체**부터 엽니다. [표시 기준과 예외](docs/SERVICE.md#briefing)
+
+실제 공고에서도 마감 근거와 내 조건을 비교하고 등록·제출·확인 작업을 체크할 수 있습니다. [저장 응답 84건 재생](docs/EVALUATION.md#board-048)에서 기한을 표시한 공고는 17건에서 46건으로 늘었습니다. 24건은 목록 기준이며, 원문에서 확인할 수 없는 서류와 시각은 별도 확인 항목으로 남깁니다.
+
+**공고 추가**에서 공개 URL을 붙여 넣으면 초안을 채우고, 이미 있는 공고라면 해당 항목을 열 수 있습니다. 직접 입력한 주소는 주기적 수집 대상에 추가되지 않습니다. [통합 보드 검증 결과](docs/EVALUATION.md#board-033)
 
 다음 시나리오도 확인할 수 있습니다.
 
@@ -218,7 +222,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.9.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | v0.9.1 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
