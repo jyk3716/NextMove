@@ -119,7 +119,7 @@ const shortDate = (s, time = true) =>
   (time ? " " + s.slice(11, 16) : "");
 const days = (a) =>
   Math.round(
-    (Date.parse(a.deadline.slice(0, 10)) - Date.parse(nowDay())) / 86400000,
+    (Date.parse(a.deadline.slice(0, 10)) - Date.parse(a.watch?.brief?.today || nowDay())) / 86400000,
   );
 const dd = (a) =>
   !a.deadline ? "마감 미확인" : days(a) < 0 || a.reason === "CLOSED"
@@ -231,7 +231,7 @@ async function review(a, format = "text") {
   }
 }
 function list() {
-  let set = opportunities()
+  let set = opportunities(page === "board")
     .filter((a) => page !== "saved" || a.saved)
     .filter((a) =>
       [a.title, a.org, ...a.topics.map((t) => topics[t]), kinds[a.kind]]
@@ -569,7 +569,7 @@ function detail(a) {
           .join("") +
         planButtons(a) +
         "</section>"
-      : '<section class="prep"><h3>제출물</h3><p>' +
+      : a.watch && !a.watch.manual ? foundChecklist(a.watch) : '<section class="prep"><h3>제출물</h3><p>' +
         a.docs.map(e).join(" · ") +
         "</p></section>") +
     (a.watch ? watchDetail(a.watch) : "") +
@@ -1358,6 +1358,13 @@ document.addEventListener("change", (ev) => {
     order = ev.target.value;
     stage();
   }
+  if (ev.target.dataset.prep != null) {
+    const {key,prep} = ev.target.dataset;
+    ev.target.disabled = true;
+    change("watch_check", {key, token:state.radar.cards[key].brief.token, index:Number(prep)})
+      .catch(err=>{fail(err); render();});
+    return;
+  }
   if (ev.target.dataset.task != null) {
     let a = get();
     change("check", { id: a.id, doc: a.docs[+ev.target.dataset.task] }).catch(
@@ -1450,7 +1457,9 @@ setInterval(async () => {
     let s = await api("state");
     if (
       s.space === space &&
-      (s.rev > state.rev || s.now.slice(0, 10) !== nowDay()) &&
+      (s.rev > state.rev || s.now.slice(0, 10) !== nowDay() ||
+       s.items.some(a=>a.deadline > state.now.slice(0,16) && a.deadline <= s.now.slice(0,16)) ||
+       Object.values(s.radar?.cards || {}).some(c=>c.brief?.ended !== state.radar?.cards[c.key]?.brief?.ended)) &&
       !modal.open
     ) {
       const before = unreadCount();

@@ -2,17 +2,26 @@
 const campusNames = {dku:"단국대학교", khu:"경희대학교", daegu:"대구대학교", koreatech:"한국기술교육대학교"};
 const channels = {af:"AIFactory", dev:"Dev Event", dku:"단국대 SW", khu:"경희대 SW",
   daegu:"대구대 SW", koreatech:"한국기술교육대 컴퓨터공학부"};
-const unreadCount = () => Object.values(state?.radar?.cards || {}).filter(c => c.unread).length;
+function onBoard(c) {
+  if (space === "mine" && state.radar?.sites && !state.radar.sites.includes(c.site)) return false;
+  if (c.closed || c.expired || c.brief?.ended) return false;
+  const item = c.item && get(c.item);
+  return !item || (item.reason !== "CLOSED" && item.deadline > state.now.slice(0,16));
+}
+const unreadCount = () => Object.values(state?.radar?.cards || {}).filter(c => c.unread && onBoard(c)).length;
 const watchDate = d => d ? d.slice(0,16).replace("T"," ") : "미확인";
 // A linked discovery and its preparation record occupy one row, with one detail view.
-function opportunities() {
+function opportunities(boardOnly = true) {
   const cards = Object.values(state.radar?.cards || {});
   const byItem = new Map(cards.filter(c => c.item).map(c => [c.item, c]));
-  const items = state.items.map(a => ({...a, watch:byItem.get(a.id)}));
+  const items = state.items.filter(a => !boardOnly ||
+    (a.reason !== "CLOSED" && a.deadline > state.now.slice(0,16) &&
+      (!byItem.has(a.id) || onBoard(byItem.get(a.id))))).map(a => ({...a, watch:byItem.get(a.id)}));
   for (const c of cards) {
+    if (boardOnly && !onBoard(c)) continue;
     if (c.item && get(c.item)) continue;
     items.push({...c.fields, id:"found-"+c.key, art:parseInt(c.key.slice(0,2),16)%images.length,
-      watch:c, discovered:true, deadline:c.fields.deadline || c.until || "",
+      watch:c, discovered:true, deadline:c.brief?.deadline || c.fields.deadline || c.until || "",
       saved:!!c.saved, updated:c.checked, decision:c.decision});
   }
   return items;
@@ -108,9 +117,9 @@ function watchDetail(c) {
       (c.answer || "unknown")===v?"small soft":"small outline",
       key+' data-value="'+v+'" aria-pressed="'+((c.answer || "unknown")===v)+'"')).join("")+
     '</div></div>' : "";
-  const proof = detail("접수 근거", c.proof || "마감을 확정할 근거가 부족해요.") +
-    detail("행사·활동", c.activity.join("\n")) + detail("자격", c.eligibility.join("\n")) +
-    detail("준비할 일", c.verified ? f.docs.join("\n") : "") +
+  const proof = detail("접수 근거", c.brief?.proof || c.proof || "마감을 확정할 근거가 부족해요.") +
+    detail("행사·활동", c.activity.join("\n")) + detail("자격", (c.brief?.quotes || c.eligibility).join("\n")) +
+    detail("준비할 일", c.brief?.tasks.filter(t=>t.kind!=="확인").map(t=>t.label).join("\n")) +
     detail("발견한 목록", c.listing) +
     (c.dynamic ? detail("수집 방식","브라우저에서 불러온 동적 본문") : "") +
     (c.poster ? detail("포스터 OCR · 원본과 대조하세요",(c.posterLines||[]).join("\n"))+
@@ -123,22 +132,56 @@ function watchDetail(c) {
   const change = c.previous || c.review;
   return '<section class="watch">'+
     (c.accessNote ? '<p class="notice">'+e(c.accessNote)+'</p>' : "")+
-    (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(\d)/g,"$1 "))+'</div>':"")+
+    (change?'<div class="watch-diff">'+e(c.changes.join(" · ").replace(/(\d)T(?=\d)/g,"$1 "))+'</div>':"")+
     (c.item && (c.review || (!c.verified && !c.manual)) && c.reason !== get(c.item)?.message ? '<p>'+e(c.reason)+'</p>' : "")+
     (questions && c.answer==="yes" ? '<details><summary>확인한 참여 조건 수정'+ic("chevron-down",15)+'</summary>'+questions+'</details>' : questions)+
     '<details><summary>'+ic("file-text",16)+'탐색 근거와 원문 비교'+ic("chevron-down",15)+'</summary>'+
     proof+'</details>'+vision+'<div class="watch-line">'+feedback+link+'</div></section>';
 }
+function foundChecklist(c) {
+  const b = c.brief;
+  if (!b?.tasks.length) return "";
+  const total = b.tasks.length, count = b.done.length;
+  const goal = b.target ? "준비 목표　"+shortDate(b.target,false) : "";
+  return '<section class="prep"><div class="sectiontitle"><h3>준비 체크리스트 <small>'+
+    count+' / '+total+'</small></h3><span>'+goal+'</span></div>'+
+    '<div class="progress"><i style="width:'+Math.round(100*count/total)+'%"></i></div>'+
+    b.tasks.map((t,i)=>'<label class="todo found-task"><input type="checkbox" data-prep="'+i+'" data-key="'+e(c.key)+'"'+
+      (b.done.includes(i)?" checked":"")+(b.ended?" disabled":"")+'><span><small>'+e(t.kind)+'</small>'+e(t.label)+'</span></label>').join("")+
+    '<p class="prep-note">확인 항목은 직접 점검할 일이에요. 체크해도 자격이나 일정은 바뀌지 않아요.</p></section>';
+}
+function foundEvidence(c) {
+  const b = c.brief;
+  const good = c.fields.topics.filter(t=>state.profile.goals.includes(t)).map(t=>topics[t]);
+  const row = (label,value,ok) => '<div class="condition">'+ic(ok?"circle-check":"circle-help",16)+
+    e(label)+'<b class="'+(ok?"ok":"no")+'">'+e(value)+'</b></div>';
+  const reason = c.reason==="필수 자격 추가 확인 필요"
+    ? (b.quotes.length ? "원문에 있는 조건 중 내 정보만으로 확인할 수 없는 항목이 있어요." :
+       "지원 자격을 확정할 문구가 부족해 추천을 보류했어요. 아래 등록·제출 요건을 먼저 확인하세요.") : c.reason;
+  return '<div class="why"><h3>'+ic("sparkles",18)+'판단 근거</h3><p>'+e(reason)+'</p>'+
+    '<div class="evidence">'+
+    b.facts.map(f=>row(f.label,f.status,f.status==="충족")).join("")+
+    b.quotes.map(q=>'<p class="source-quote">'+e(q)+'</p>').join("")+
+    row("접수 정보",deadlineSource(b),Boolean(b.deadline && b.source==="원문"))+
+    row(good.length?"관심 분야 일치":"관심 분야",good.join(" · ")||"겹치는 주제 없음",good.length)+
+    '</div></div>';
+}
+function deadlineSource(b) {
+  if (!b.deadline) return b.source;
+  return b.source+(b.deadline.length===10?" · 시각 미확인":" · 날짜와 시각");
+}
 function foundDetail(a) {
   const c = a.watch;
-  const date = a.deadline ? shortDate(a.deadline,!!a.watch.fields.deadline) + (c.until ? " · 시각 미확인" : "") : "미확인";
+  const date = a.deadline ? shortDate(a.deadline,a.deadline.length>10) +
+    (a.deadline.length===10 ? " · 시각 미확인" : "") : "원문 확인 필요";
   return btn("back","목록으로","arrow-left","back")+
     '<div class="panel">'+hero(a)+'<div class="inside"><div class="dates"><div>'+
-    ic("calendar-days",17)+'<span>접수 마감</span><b>'+e(date)+'</b></div></div>'+
-    '<div class="why"><h3>'+ic("sparkles",18)+'판단 근거</h3><p>'+e(c.reason)+'</p></div>'+
-    watchDetail(c)+(c.verified ? '<section class="prep"><h3>준비할 일</h3><p>'+a.docs.map(e).join(" · ")+'</p></section>' : "")+
+    ic("calendar-days",17)+'<span>'+(c.brief.source==="서류 제출"?"제출 마감":"접수 마감")+'</span><b>'+e(date)+'</b><strong>'+(a.deadline?dd(a):"")+'</strong></div></div>'+
+    (!a.deadline && c.brief.proof?'<p class="source-quote">'+e(c.brief.proof)+'</p>':"")+
+    (!a.deadline && c.brief.activity?'<p class="source-quote">행사·활동 일정　'+e(c.brief.activity)+'</p>':"")+
+    foundEvidence(c)+foundChecklist(c)+watchDetail(c)+
     '</div><div class="bottom">'+star(a)+'<span class="spacer"></span>'+
-    (!c.closed && !c.expired ? btn("watchEdit","정보 보완","pencil","outline small",'data-key="'+e(c.key)+'"') : "")+
+    (!c.brief.ended ? btn("watchEdit","정보 보완","pencil","outline small",'data-key="'+e(c.key)+'"') : "")+
     '</div></div>';
 }
 function assessmentDetails(h) {
@@ -169,7 +212,7 @@ function watchHistory() {
   const cards=state.radar?.cards || {}, history=state.radar?.history || [];
   openDialog("탐색 알림", (unreadCount()?btn("watchRead","모두 읽음","","soft small"):"")+
     (history.map(h=>'<div class="watch-trace"><small>'+e(watchDate(h.time))+" · "+e(acts[h.decision])+'</small><h3>'+
-      e(h.title)+'</h3><p>'+e(h.reason)+'</p>'+assessmentDetails(h)+(cards[h.key]?btn("watchJump","공고 보기","","soft small",'data-key="'+e(h.key)+'"'):"")+
+      e(h.title)+'</h3><p>'+e(h.reason)+'</p>'+assessmentDetails(h)+(cards[h.key] && onBoard(cards[h.key])?btn("watchJump","공고 보기","","soft small",'data-key="'+e(h.key)+'"'):"")+
       '</div>').join("") || "받은 알림이 없어요."));
 }
 function watchOptions() {

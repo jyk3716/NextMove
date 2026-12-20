@@ -243,7 +243,7 @@ def developer_events(markdown, today):
                 except ValueError:
                     continue
             text = "\n".join(k + ": " + v.replace("\x60", "") for k, v in fields.items())
-            yield dict(site="dev", title=title[:100], url=link[:1500],
+            yield dict(site="dev", title=title[:100], url=link[:1500], listingMonth=f"{year}-{month:02d}",
                        org=fields["주최"][:72], source=text[:1600], official=False)
 
 

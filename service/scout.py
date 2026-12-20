@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from service import agent, board, context_review, linked, notice, public_examples, sources, visual_review
+from service import agent, board, briefing, context_review, linked, notice, public_examples, sources, visual_review
 from service.url_input import same_url
 
 CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제"),
@@ -344,6 +344,13 @@ def ingest(s, records, reports, now):
         card = dict(retained, **extracted, key=key, site=row["site"], official=row["official"],
                     title=row["title"], url=row["url"], checked=now.isoformat())
         changed = bool(old and old["version"] != card["version"])
+        if row.get("listingMonth"):
+            card["listingMonth"] = row["listingMonth"]
+        elif old and old.get("listingMonth") and row.get("listing") and old.get("listing") == row["listing"]:
+            card["listingMonth"] = old["listingMonth"]
+        if (old and not changed and old.get("prepDone")
+                and old["prepDone"]["token"] == briefing.describe(card, s["profile"], now)["token"]):
+            card["prepDone"] = old["prepDone"]
         if changed and (old.get("question") != card.get("question") or old["eligibility"] != card["eligibility"]):
             card.pop("answer", None)
         if card.get("months") or card.get("condition") in ("solo_prototype", "domestic_developer"):
@@ -396,7 +403,7 @@ class WatchBoard(board.Board):
                                      for a in current["items"]),
                              "이미 등록한 공고예요. 해당 항목에서 수정해 주세요.")
         custom = op in ("scenario", "settings", "feedback", "read", "collected", "confirm_condition", "bookmark",
-                        "vision_result", "accept_plan", "clear_plan")
+                        "vision_result", "accept_plan", "clear_plan", "watch_check")
         base = super().action(space, "state" if custom else op, data, rev, now)
         if not custom and "radar" not in base and (space != "mine" or op == "reset"):
             return base
@@ -410,6 +417,17 @@ class WatchBoard(board.Board):
         modified = custom or op != "state" or (changed_sources and existing)
         if op == "reset":
             s.pop("radar")
+        elif op == "watch_check":
+            card = cards.get(data["key"])
+            board.ensure(card, "공고를 다시 확인하세요.")
+            brief = briefing.describe(card, s["profile"], now)
+            index = data["index"]
+            board.ensure(not brief["ended"] and brief["token"] == data["token"]
+                         and type(index) is int and 0 <= index < len(brief["tasks"]),
+                         "마감 또는 준비 목록이 바뀌었어요. 새로고침해 주세요.")
+            done = set(brief["done"])
+            done.symmetric_difference_update([index])
+            card["prepDone"] = dict(token=brief["token"], indices=sorted(done))
         elif op == "accept_plan":
             from service.preparation import eligible
             item = board.find(s, data["id"])

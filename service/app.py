@@ -27,6 +27,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self, status, data, typ="application/json; charset=utf-8", download=False):
+        if isinstance(data, dict) and "radar" in data and "items" in data:
+            from service.briefing import present
+            present(data)
         if not isinstance(data, bytes):
             data = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
@@ -293,6 +296,7 @@ class Handler(BaseHTTPRequestHandler):
                     "profile",
                     "check",
                     "clear_plan",
+                    "watch_check",
                     "star",
                     "delete",
                     "approve",
@@ -340,7 +344,7 @@ if __name__ == "__main__":
         srv = serve(args.db, 0)
     url = f"http://127.0.0.1:{srv.server_port}/"
     print(
-        f"NextMove 0.9.0 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
+        f"NextMove 0.9.1 · E26 평가 엔진 0.5.2 | {url}\n이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.",
         flush=True,
     )
     threading.Thread(target=srv.db.run, daemon=True).start()

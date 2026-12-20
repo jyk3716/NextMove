@@ -693,6 +693,11 @@ kbd {
 .prep {
   padding: 21px 0 15px;
 }
+.found-task span, .source-quote { overflow-wrap:anywhere; }
+.found-task small { display:inline-block; margin-right:9px; padding:2px 6px; border-radius:5px; background:#f1f0ff; color:#574cbb; font-size:12px; font-weight:600; }
+.found-task input { flex-shrink:0; }
+.prep .prep-note, .why .source-quote, .inside .source-quote { font-size:13px; line-height:1.6; color:var(--soft); }
+.why .source-quote { border-left:2px solid #d4d1ed; padding-left:10px; margin:6px 0 10px 5px; }
 .plan-actions { margin-top: 15px; }
 .plan-intro, .plan-card { padding: 15px 17px; border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
 .plan-card { border-left: 3px solid var(--accent); }

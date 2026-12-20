@@ -1,0 +1,131 @@
+"""Provisional preparation must never promote a discovery or approve a calendar."""
+from datetime import datetime, timedelta
+from pathlib import Path
+import tempfile
+import unittest
+
+from service import board, briefing, scout, sources
+
+NOW = datetime(2026, 12, 20, 13, tzinfo=board.KST)
+SOURCE = """기회 탐색 비서 — 지원 자격: 마감이 임박해도 자동 추천하지 않음
+참가 신청은 이 페이지와 Luma 두 곳에서 모두 완료해야 합니다.
+📦 제출물
+10쪽 설명서 — 작품과 사용 전후
+3분 이내 영상 — 작동 사례
+소스 저장소, README, 예제 데이터
+핵심 실행 기록 5건 이상
+기존 자산과 새 구현 범위
+📆 대회 일정
+시상
+참가 접수
+2026.12.01 23:17 ~ 2026.12.22 20:00
+대회 기간
+2026.12.07 20:00 ~ 2027.01.12 20:00
+참가 자격
+평가 방법
+시상 정보"""
+
+
+def record(source=SOURCE, **changes):
+    row = dict(title="AI 에이전트 해커톤", url="https://example.org/1", site="af",
+               official=True, org="AIFactory", source=source)
+    return dict(row, **changes)
+
+
+def show(row, now=NOW):
+    s = board.starter("mine", now)
+    s.update(radar=scout.initial(), now=now.isoformat())
+    scout.ingest(s, [row], [], now)
+    briefing.present(s)
+    return next(iter(s["radar"]["cards"].values()))["brief"]
+
+
+class Briefing(unittest.TestCase):
+    def test_headings_and_registration(self):
+        b = show(record())
+        self.assertEqual(b["deadline"], "2026-12-22T20:00")
+        self.assertEqual(b["target"], "2026-12-21")
+        self.assertEqual(b["quotes"], [])
+        self.assertEqual([t["kind"] for t in b["tasks"]], ["등록"]*2 + ["제출"]*5 + ["확인"])
+        self.assertEqual(b["tasks"][2]["label"], "10쪽 설명서")
+
+    def test_exact_boundary_and_date_only(self):
+        close = NOW.replace(day=22, hour=20)
+        self.assertFalse(show(record(), close-timedelta(minutes=1))["ended"])
+        self.assertTrue(show(record(), close)["ended"])
+        row = record("접수 기간: ~ 2026년 12월 20일(일)까지")
+        self.assertEqual(show(row)["deadline"], "2026-12-20")
+        self.assertFalse(show(row, NOW.replace(hour=23, minute=59))["ended"])
+        self.assertTrue(show(row, NOW+timedelta(days=1))["ended"])
+
+    def test_closed_and_extended(self):
+        self.assertTrue(show(record("모집 종료"))["ended"])
+        self.assertTrue(show(record("", title="[접수 마감] AI 프로젝트"))["ended"])
+        self.assertFalse(show(record("선착순 조기 마감 가능"))["ended"])
+        b = show(record("❍ 신청기간: 2026. 10. 15.(목) ~ 10. 30.(금) → 11.06(금)까지"))
+        self.assertTrue(b["ended"])
+        self.assertEqual(b["deadline"], "2026-11-06")
+
+    def test_split_period_and_conflicting_time_zone(self):
+        row = record("[신청 기간]\n2026. 12. 1.\n~ 2026. 12. 24.")
+        self.assertEqual(show(row)["deadline"], "2026-12-24")
+        self.assertFalse(show(dict(row, source=row["source"]+"\n모든 시간은 PST 기준"))["deadline"])
+
+    def test_no_guessing(self):
+        for source in ("행사 일시: 2026년 11월 14일 (토) 09:00 ~ 21:30", "접수 기간: ~12.20(일)",
+                       "신청기간: 2026.02.30", "신청 마감: 2026.12.18(일)",
+                       "접수기간: 2026.12.10 PST", "공지기간2020-10-08 ~ 2026-01-01",
+                       "신청 기한: 2026.12.01\n신청 기한: 2026.12.21",
+                       "[포스터 OCR · 확인 필요]\n신청 마감: 2026.10.10"):
+            with self.subTest(source=source):
+                b = show(record(source))
+                self.assertFalse(b["ended"])
+                self.assertFalse(b["deadline"])
+                self.assertTrue(all(t["kind"] == "확인" for t in b["tasks"]))
+
+    def test_month_header_and_cross_year(self):
+        markdown = """## \x6027년 01월\x60
+- __[서울 개발 행사](https://example.org/event)__
+  - 주최: 테스트
+  - 접수: 12. 10(목) ~ 01. 14(목) 18:00
+"""
+        row = next(sources.developer_events(markdown, NOW.date()))
+        detail = show(row)
+        self.assertEqual(detail["deadline"], "2027-01-14T18:00")
+        self.assertEqual(detail["source"], "목록 기준")
+        self.assertFalse(show(dict(row, listingMonth="2027-02"))["deadline"])
+        self.assertFalse(show(dict(row, source=row["source"].replace("접수:", "일시:")))["deadline"])
+
+    def test_multiline_qualification_and_materials(self):
+        b = show(record("Ο 대상\n- 프로그래밍 수강생 중 결선 통과 팀\nΟ 일시\n- 2026년 12월 23일(수)\n"
+                        "제출 서류: 이력서, 자기소개서 (팀 활동 및 개인 기여도)\n다음글 신청 기한: 2026.01.01"))
+        self.assertEqual(b["quotes"], ["프로그래밍 수강생 중 결선 통과 팀"])
+        self.assertIn("12월 23일", b["activity"])
+        self.assertEqual([t["label"] for t in b["tasks"] if t["kind"]=="제출"],
+                         ["이력서", "자기소개서 (팀 활동 및 개인 기여도)"])
+        self.assertFalse(b["deadline"])
+
+    def test_checklist_lifetime_and_no_policy_side_effects(self):
+        rows = [record()]
+        with tempfile.TemporaryDirectory() as tmp:
+            db = scout.WatchBoard(Path(tmp)/"watch.db", lambda *_: (rows, []))
+            def view():
+                state = db.scan(NOW)
+                briefing.present(state)
+                self.assertFalse(state["items"])
+                self.assertEqual(state["radar"]["alerts"], 0)
+                card = next(iter(state["radar"]["cards"].values()))
+                self.assertEqual(card["decision"], "DEFER")
+                return state["rev"], card
+            rev, card = view()
+            req = dict(key=card["key"], token=card["brief"]["token"], index=0)
+            db.action("mine", "watch_check", req, rev, NOW)
+            self.assertEqual(view()[1]["brief"]["done"], [0])
+            rows[0]["source"] = SOURCE.replace("10쪽", "9쪽")
+            rev, card = view()
+            self.assertEqual(card["brief"]["done"], [])
+            with self.assertRaises(board.Bad):
+                db.action("mine", "watch_check", req, rev, NOW)
+            with self.assertRaises(board.Bad):
+                db.action("mine", "watch_check", dict(req, token=card["brief"]["token"]),
+                          rev, NOW.replace(day=23))
