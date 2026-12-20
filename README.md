@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.10.0 개발본** · [실행 방법](#3분-안에-체험하기) · [모집 분야 검증](docs/EVALUATION.md#domains-050) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**v0.10.1 개발본** · [실행 방법](#3분-안에-체험하기) · [모집 분야 검증](docs/EVALUATION.md#domains-050) · [맞춤 계획 실측](evaluation/reference/e47-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -69,6 +69,8 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 추천 탭에 심화 과정과 부트캠프가 함께 보입니다. 심화 과정은 지원서와 개발 포트폴리오를 준비할 수 있습니다. 부트캠프는 두 조건을 확인해야 일정 등록을 제안합니다.
 
 ### 한 번 추천한 뒤에는
+
+공고가 바뀌면 현재 판단에 맞는 탭에 표시합니다. 상세의 **탐색 근거와 원문 비교**에서 이전 원문과 비교할 수 있습니다. [탭별 검증 결과](docs/EVALUATION.md#tabs-051)
 
 - **마감이 앞당겨졌다면** `UPDATE`로 이전 마감과 새 마감, 준비 기한을 함께 보여 줍니다. 기존 앱 일정은 취소하고 새 일정은 다시 승인받습니다.
 - **지원 자격을 잃었다면** `RETRACT`로 이전 추천을 철회하고 어떤 조건이 달라졌는지 알립니다.
@@ -226,7 +228,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.10.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | v0.10.1 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
