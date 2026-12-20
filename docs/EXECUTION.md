@@ -2,7 +2,7 @@
 
 ## 자동 탐색에서 제안과 승인을 구분하는 방법
 
-**예시 체험 → 탐색 체험 → Deep Agents 기록**의 첫 세 항목은 [E43 고정 기록](../evaluation/reference/e43-demo.json)이다. 가상 입력으로 [실행기](../scripts/checks/auto_review.py)의 예약 탐색을 두 번 비교했다. 실측 시점의 [소스](https://github.com/jyk3716/NextMove/tree/8a29c398c5920ab3a263f829b31ead3bd2f75752)와 JSON의 files, 모델 digest, 요청·응답 해시를 함께 확인할 수 있다.
+**예시 체험 → 탐색 체험 → Deep Agents 기록**에서 [E47 맞춤 계획](../evaluation/reference/e47-demo.json) 다음 세 항목은 [E43 고정 기록](../evaluation/reference/e43-demo.json)이다. 가상 입력으로 [실행기](../scripts/checks/auto_review.py)의 예약 탐색을 두 번 비교했다. 실측 시점의 [소스](https://github.com/jyk3716/NextMove/tree/8a29c398c5920ab3a263f829b31ead3bd2f75752)와 JSON의 files, 모델 digest, 요청·응답 해시를 함께 확인할 수 있다.
 
 | 가상 시각 KST | 입력과 모델 제안 | 정책 및 사용자 결정 |
 | --- | --- | --- |
