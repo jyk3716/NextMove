@@ -1,5 +1,6 @@
 """E47 synthetic only. No browser, user profile, user files or calendar connection."""
 import argparse
+import asyncio
 from hashlib import sha256
 from datetime import datetime, timedelta, timezone
 import http.client
@@ -147,19 +148,55 @@ def publish(client, announce=None):
     return str(root)
 
 
-def verify_upload(client, root):
+async def read_trace(client, root, project_id):
+    """Query a single known trace, including all immediate child records."""
+    page = await client.traces.list_runs(
+        str(root), project_id=project_id,
+        selects=["ID", "NAME", "RUN_TYPE", "PARENT_RUN_IDS", "PROJECT_ID",
+                 "TRACE_ID", "OUTPUTS", "FEEDBACK_STATS"],
+    )
+    board.ensure(not page.next_cursor, "가상 추적이 예상보다 큽니다.")
+    return page.items or []
+
+
+def verify_upload(client, root, report_status=None):
     """Read back only this synthetic trace. Never retry a write on an ambiguous result."""
     expected = recorded()
-    run = client.read_run(root, load_child_runs=True)
-    board.ensure(run.name == "E47-replay" and str(run.id) == str(root)
+    root = str(root)
+    project_id = str(client.read_project(project_name="NextMove-synthetic").id)
+    runs = asyncio.run(read_trace(client, root, project_id))
+    roots = [r for r in runs if str(r.id) == root]
+    children = [r for r in runs if [str(p) for p in (r.parent_run_ids or [])] == [root]]
+    if report_status:
+        report_status(f"Trace read: {len(runs)} runs, {len(roots)} root, {len(children)} direct children.")
+    board.ensure(len(roots) == 1 and len({str(r.id) for r in runs}) == len(runs)
+                 and all(str(r.trace_id) == root and str(r.project_id) == project_id for r in runs),
+                 "가상 추적 ID 및 프로젝트 확인 필요")
+    run = roots[0]
+    board.ensure(run.name == "E47-replay" and run.run_type == "CHAIN" and not run.parent_run_ids
                  and run.outputs and run.outputs.get("checks") == expected["scores"]
-                 and run.outputs.get("personalized") == expected["tasks"], "가상 계획 기록 확인 필요")
-    children = run.child_runs or []
-    board.ensure(len(children) == 4 and {c.name for c in children} ==
-                 {"checklist", "read_application", "qwen3:4b", "submit_plan"}
-                 and all(str(c.parent_run_id) == str(root) for c in children), "하위 실행 4건 확인 필요")
-    scores = {f.key: f.score for f in client.list_feedback(run_ids=[root])}
-    board.ensure(all(scores.get(k) == int(v) for k, v in expected["scores"].items()), "평가 6건 확인 필요")
+                 and run.outputs.get("personalized") == expected["tasks"]
+                 and run.outputs.get("trace") == expected["trace"], "가상 계획 기록 확인 필요")
+    names = {"checklist": "CHAIN", "read_application": "TOOL", "qwen3:4b": "LLM", "submit_plan": "TOOL"}
+    board.ensure(len(runs) == 5 and len(children) == 4
+                 and {c.name: c.run_type for c in children} == names, "하위 실행 4건 확인 필요")
+    want = {k: int(v) for k, v in expected["scores"].items()}
+    # SmithDB independently aggregates actual feedback points, not the root
+    # outputs. Require one numeric point per expected key; a legacy feedback
+    # listing is a read-only alternative if the aggregate has not appeared.
+    stats = run.feedback_stats or {}
+    verified = (set(stats) == set(want) and all(
+        s.n == 1 and s.avg == want[k] and not s.errors and not s.contains_thread_feedback
+        for k, s in stats.items()))
+    if not verified:
+        feedback = list(client.list_feedback(run_ids=[root]))
+        scores = {f.key: f.score for f in feedback}
+        if report_status:
+            report_status(f"Feedback read: {len(feedback)} records; {len(stats)} aggregate keys.")
+        verified = len(feedback) == len(want) and scores == want
+    elif report_status:
+        report_status(f"Feedback read: {len(stats)} keys, one point each.")
+    board.ensure(verified, "평가 6건 확인 필요")
 
 
 if __name__ == "__main__":
@@ -180,7 +217,7 @@ if __name__ == "__main__":
         client = Client(api_key=key, api_url="https://api.smith.langchain.com", auto_batch_tracing=False)
         root = publish(client, announce=lambda run: print("LangSmith attempt:", run, flush=True)) if args.upload else str(UUID(args.verify))
         print("LangSmith", root, flush=True)
-        verify_upload(client, root)
+        verify_upload(client, root, report_status=lambda message: print(message, flush=True))
         print("Verified: 1 root, 4 child runs, 6 scores.")
     else:
         print(json.dumps(exercise(args.live, args.port), ensure_ascii=False, indent=2))

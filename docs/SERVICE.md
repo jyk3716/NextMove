@@ -38,7 +38,7 @@
 <a id="synthetic-trace"></a>
 ## 가상 추적과 평가
 
-전송을 선택하면 첫 요청 전에 `LangSmith attempt:` 실행 ID를 출력하고, 같은 ID의 상위 기록 1개와 하위 기록 4개, 점수 6개를 다시 조회합니다. 오류나 중단이 발생하면 `--upload`를 반복하지 마세요. 아래 명령에서 ID를 교체해 조회만 다시 시도할 수 있습니다. E70은 최초 HTTP 400 오류를 처리하고 실제 SDK 직렬화 검사를 완료했으며 서버 확인은 별도입니다.
+전송을 선택하면 첫 요청 전에 `LangSmith attempt:` 실행 ID를 출력하고, 같은 ID의 상위 기록 1개와 하위 기록 4개, 점수 6개를 다시 조회합니다. 오류나 중단이 발생하면 `--upload`를 반복하지 마세요. 아래 명령에서 ID를 교체해 조회만 다시 시도할 수 있습니다. E70은 최초 HTTP 400 오류를 처리하고 실제 SDK 직렬화 검사를 완료했습니다. 조회는 SmithDB trace 단위 API에서 실행 5건과 독립 피드백 6개를 검증합니다. 전송 성공 후 하위 실행 조회에서 오류가 발생해도 새 기록을 만들지 않고 같은 ID를 사용하세요.
 
 ```powershell
 .runtime\Scripts\python.exe -B -m scripts.checks.preparation --verify "실행-ID"

@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from scripts.checks import plan_comparison as comparison, preparation as check
 from service import agent, board, preparation as plans, scout
@@ -41,22 +41,63 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("윤정", str(client.mock_calls))
 
     def test_verify_replay_without_writing(self):
+        from langsmith.types.run import Run
+        from uuid import uuid4
         report = check.recorded()
         client = Mock()
         root = check.publish(client)
         client.reset_mock()
-        run = client.read_run.return_value
-        run.id, run.name = root, "E47-replay"
-        run.outputs = dict(checks=report["scores"], personalized=report["tasks"])
-        run.child_runs = [SimpleNamespace(name=n, parent_run_id=root) for n in
-                          ["checklist", "read_application", "qwen3:4b", "submit_plan"]]
+        project = str(uuid4())
+        client.read_project.return_value.id = project
+        run = Run(id=root, trace_id=root, name="E47-replay", run_type="CHAIN", project_id=project,
+                  outputs=dict(checks=report["scores"], personalized=report["tasks"], trace=report["trace"]))
+        children = [Run(id=str(uuid4()), trace_id=root, project_id=project,
+                        name=n, run_type=t.upper(), parent_run_ids=[root]) for n, t in
+                    [("checklist", "chain"), ("read_application", "tool"),
+                     ("qwen3:4b", "llm"), ("submit_plan", "tool")]]
+        page = SimpleNamespace(items=[run, *children], next_cursor=None)
+        client.traces.list_runs = AsyncMock(return_value=page)
         client.list_feedback.return_value = [SimpleNamespace(key=k, score=int(v))
-                                             for k, v in report["scores"].items()]
+                                            for k, v in report["scores"].items()]
         check.verify_upload(client, root)
+        client.traces.list_runs.assert_awaited_once()
+        self.assertEqual(client.traces.list_runs.call_args.args, (root,))
+        self.assertEqual(client.traces.list_runs.call_args.kwargs["project_id"], project)
         client.list_feedback.return_value = []
         with self.assertRaises(board.Bad):
             check.verify_upload(client, root)
-        run.child_runs.pop()
+        page.items.pop()
+        with self.assertRaises(board.Bad):
+            check.verify_upload(client, root)
+        page.items.append(children[-1])
+        children[-1].parent_run_ids = [root, str(uuid4())]
+        with self.assertRaises(board.Bad):
+            check.verify_upload(client, root)
+        client.create_run.assert_not_called()
+        client.create_feedback.assert_not_called()
+        client.update_run.assert_not_called()
+        client.read_run.assert_not_called()
+
+    def test_verify_smithdb_feedback_aggregate(self):
+        from langsmith.types.run import Run, FeedbackStats
+        from uuid import uuid4
+        report = check.recorded()
+        root, project = str(uuid4()), str(uuid4())
+        run = Run(id=root, trace_id=root, name="E47-replay", run_type="CHAIN", project_id=project,
+                  outputs=dict(checks=report["scores"], personalized=report["tasks"], trace=report["trace"]),
+                  feedback_stats={k: FeedbackStats(n=1, avg=int(v), errors=0)
+                                  for k, v in report["scores"].items()})
+        rows = [run] + [Run(id=str(uuid4()), trace_id=root, project_id=project, name=n, run_type=t.upper(),
+                            parent_run_ids=[root]) for n, t in
+                       [("checklist", "chain"), ("read_application", "tool"),
+                        ("qwen3:4b", "llm"), ("submit_plan", "tool")]]
+        client = Mock()
+        client.read_project.return_value.id = project
+        client.traces.list_runs = AsyncMock(return_value=SimpleNamespace(items=rows, next_cursor=None))
+        check.verify_upload(client, root)
+        client.list_feedback.assert_not_called()
+        next(iter(run.feedback_stats.values())).n = 2
+        client.list_feedback.return_value = []
         with self.assertRaises(board.Bad):
             check.verify_upload(client, root)
         client.create_run.assert_not_called()
