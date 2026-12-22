@@ -1,0 +1,131 @@
+{
+  "experiment": "E68",
+  "mode": "fixed_excerpt",
+  "complete": true,
+  "calls": 0,
+  "personal_db": false,
+  "dataset_sha256": "df7d3d837618f7b8153e8a935267ee877cbd496f03799185efed0cf013d3b8e4",
+  "engine_sha256": "7fc55b50f0f0e5850fe3f0a2a02098bfa19baa3d7bc2bc8903690c58346581f2",
+  "rows": [
+    {
+      "id": "H01",
+      "expected": "good",
+      "decision": "RECOMMEND",
+      "deadline": "2026-12-14T15:00",
+      "expected_deadline": "2026-12-14T15:00",
+      "date_ok": true,
+      "topics": [
+        "game"
+      ],
+      "repeat_alerts": 0,
+      "group": "good"
+    },
+    {
+      "id": "H02",
+      "expected": "good",
+      "decision": "DEFER",
+      "deadline": "2026-11-11T17:00",
+      "expected_deadline": "2026-11-11T17:00",
+      "date_ok": true,
+      "topics": [
+        "software"
+      ],
+      "repeat_alerts": 0,
+      "group": "conditional"
+    },
+    {
+      "id": "H03",
+      "expected": "conditional",
+      "decision": "DEFER",
+      "deadline": "2026-12-18T23:59",
+      "expected_deadline": "2026-12-18T23:59",
+      "date_ok": true,
+      "topics": [
+        "data",
+        "cloud"
+      ],
+      "repeat_alerts": 0,
+      "group": "conditional"
+    },
+    {
+      "id": "H04",
+      "expected": "excluded",
+      "decision": "DEFER",
+      "deadline": "2026-12-22",
+      "expected_deadline": "2026-12-22",
+      "date_ok": true,
+      "topics": [
+        "ai_agent",
+        "software"
+      ],
+      "repeat_alerts": 0,
+      "group": "excluded"
+    },
+    {
+      "id": "H05",
+      "expected": "excluded",
+      "decision": "DEFER",
+      "deadline": "2026-12-13",
+      "expected_deadline": "2026-12-13",
+      "date_ok": true,
+      "topics": [
+        "embedded",
+        "software"
+      ],
+      "repeat_alerts": 0,
+      "group": "excluded"
+    },
+    {
+      "id": "H06",
+      "expected": "hidden",
+      "decision": "SILENT",
+      "deadline": "2026-12-15T17:00",
+      "expected_deadline": "2026-12-15T17:00",
+      "date_ok": true,
+      "topics": [
+        "web_development"
+      ],
+      "repeat_alerts": 0,
+      "group": "hidden"
+    },
+    {
+      "id": "H07",
+      "expected": "excluded",
+      "decision": "DEFER",
+      "deadline": "",
+      "expected_deadline": null,
+      "date_ok": null,
+      "topics": [
+        "embedded",
+        "software"
+      ],
+      "repeat_alerts": 0,
+      "group": "excluded"
+    },
+    {
+      "id": "H08",
+      "expected": "check",
+      "decision": "DEFER",
+      "deadline": "",
+      "expected_deadline": null,
+      "date_ok": null,
+      "topics": [
+        "ai_agent"
+      ],
+      "repeat_alerts": 0,
+      "group": "check"
+    }
+  ],
+  "summary": {
+    "exact": 7,
+    "total": 8,
+    "expected": 3,
+    "shown": 3,
+    "hits": 3,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "dates_correct": 6,
+    "dates_total": 6,
+    "repeat_alerts": 0
+  }
+}

@@ -1,0 +1,457 @@
+{
+  "experiment": "E69",
+  "candidate": "ad6291c49a7e82dea67fe0c3c102afe5ce8bd753",
+  "note": "Both direct source checks used a synthetic profile. Online install and CI direct verification use v0.16.0; subsequent patch changes only local intake rules. No raw notices or profile records included.",
+  "github_actions": "https://github.com/jyk3716/NextMove/actions/runs/50999240581",
+  "fresh_install": {
+    "python": "3.12.10",
+    "requirements": "engine/requirements-lock.txt",
+    "pip_check": "pass",
+    "tests_passed": 20,
+    "versions": {
+      "langchain": "1.7.0",
+      "langchain_core": "1.9.5",
+      "langgraph": "1.3.4",
+      "deepagents": "0.7.53",
+      "langsmith": "0.18.0"
+    },
+    "model_calls": 0
+  },
+  "ci_direct": {
+    "candidate": "ad6291c49a7e82dea67fe0c3c102afe5ce8bd753",
+    "exit": 2,
+    "now": "2026-12-22T07:21:21+00:00",
+    "mode": "direct",
+    "dns": [
+      {
+        "host": "aifactory.space",
+        "kind": "ok"
+      },
+      {
+        "host": "cms.dankook.ac.kr",
+        "kind": "ok"
+      },
+      {
+        "host": "swedu.khu.ac.kr",
+        "kind": "ok"
+      },
+      {
+        "host": "raw.githubusercontent.com",
+        "kind": "ok"
+      },
+      {
+        "host": "aisw.daegu.ac.kr",
+        "kind": "ok"
+      },
+      {
+        "host": "www.koreatech.ac.kr",
+        "kind": "ok"
+      }
+    ],
+    "reports": [
+      {
+        "site": "af",
+        "label": "AIFactory",
+        "found": 118,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-22T07:21:21+00:00",
+        "lastRead": "2026-12-22T07:21:21+00:00"
+      },
+      {
+        "site": "daegu",
+        "label": "대구대 SW중심대학",
+        "found": 9,
+        "read": 9,
+        "failures": 6,
+        "status": "partial",
+        "issues": [
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "limit"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "limit"
+          }
+        ],
+        "attempt": "2026-12-22T07:21:21+00:00",
+        "lastRead": "2026-12-22T07:21:21+00:00"
+      },
+      {
+        "site": "dev",
+        "label": "Dev Event",
+        "found": 32,
+        "read": 32,
+        "failures": 4,
+        "status": "partial",
+        "attempted": 20,
+        "details": 16,
+        "detail_errors": 4,
+        "dynamic": 1,
+        "issues": [
+          {
+            "stage": "detail",
+            "host": "event-us.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "detail",
+            "host": "www.genrank.com",
+            "kind": "http",
+            "code": 429,
+            "retrySeconds": 3600
+          },
+          {
+            "stage": "detail",
+            "host": "developeracademy.postech.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "robots",
+            "host": "openapi.kiwoom.com",
+            "kind": "policy",
+            "code": 302,
+            "redirect": "other_path"
+          }
+        ],
+        "attempt": "2026-12-22T07:21:21+00:00",
+        "lastRead": "2026-12-22T07:21:21+00:00"
+      },
+      {
+        "site": "dku",
+        "label": "단국대 SW중심대학사업단",
+        "found": 7,
+        "read": 3,
+        "failures": 5,
+        "status": "partial",
+        "organizers": 1,
+        "issues": [
+          {
+            "stage": "poster",
+            "host": "cms.dankook.ac.kr",
+            "kind": "ocr"
+          },
+          {
+            "stage": "detail",
+            "host": "cms.dankook.ac.kr",
+            "kind": "timeout"
+          },
+          {
+            "stage": "detail",
+            "host": "cms.dankook.ac.kr",
+            "kind": "timeout"
+          },
+          {
+            "stage": "detail",
+            "host": "cms.dankook.ac.kr",
+            "kind": "timeout"
+          },
+          {
+            "stage": "detail",
+            "host": "cms.dankook.ac.kr",
+            "kind": "timeout"
+          }
+        ],
+        "attempt": "2026-12-22T07:21:21+00:00",
+        "lastRead": "2026-12-22T07:21:21+00:00"
+      },
+      {
+        "site": "khu",
+        "label": "경희대 SW중심대학사업단",
+        "found": 15,
+        "read": 10,
+        "failures": 4,
+        "status": "partial",
+        "issues": [
+          {
+            "stage": "poster",
+            "host": "swedu.khu.ac.kr",
+            "kind": "ocr"
+          },
+          {
+            "stage": "poster",
+            "host": "swedu.khu.ac.kr",
+            "kind": "ocr"
+          },
+          {
+            "stage": "poster",
+            "host": "swedu.khu.ac.kr",
+            "kind": "ocr"
+          },
+          {
+            "stage": "poster",
+            "host": "swedu.khu.ac.kr",
+            "kind": "ocr"
+          }
+        ],
+        "attempt": "2026-12-22T07:21:21+00:00",
+        "lastRead": "2026-12-22T07:21:21+00:00"
+      },
+      {
+        "site": "koreatech",
+        "label": "한국기술교육대 컴퓨터공학부",
+        "found": 30,
+        "read": 6,
+        "failures": 4,
+        "status": "partial",
+        "issues": [
+          {
+            "stage": "detail",
+            "host": "www.koreatech.ac.kr",
+            "kind": "timeout"
+          },
+          {
+            "stage": "detail",
+            "host": "www.koreatech.ac.kr",
+            "kind": "timeout"
+          },
+          {
+            "stage": "detail",
+            "host": "www.koreatech.ac.kr",
+            "kind": "timeout"
+          },
+          {
+            "stage": "detail",
+            "host": "www.koreatech.ac.kr",
+            "kind": "timeout"
+          }
+        ],
+        "attempt": "2026-12-22T07:21:21+00:00",
+        "lastRead": "2026-12-22T07:21:21+00:00"
+      }
+    ],
+    "unique": 68,
+    "official": 54,
+    "decisions": {
+      "SILENT": 51,
+      "DEFER": 16,
+      "RECOMMEND": 1
+    },
+    "recommendations": 1,
+    "repeat_alerts": 0,
+    "complete": false,
+    "all_sources_ok": false,
+    "recommendation_verified": true,
+    "model_calls": 0,
+    "personal_db": false,
+    "elapsed_seconds": 84.08
+  },
+  "local_direct": {
+    "now": "2026-12-22T16:27:09+09:00",
+    "hashes": {
+      "zip": "94e69dc02ad481c519237155f4a2f5dc57ce582d3497798d8ef493b52ab1c264"
+    },
+    "mode": "direct",
+    "dns": [
+      {
+        "host": "aifactory.space",
+        "kind": "ok"
+      },
+      {
+        "host": "cms.dankook.ac.kr",
+        "kind": "ok"
+      },
+      {
+        "host": "swedu.khu.ac.kr",
+        "kind": "ok"
+      },
+      {
+        "host": "raw.githubusercontent.com",
+        "kind": "ok"
+      },
+      {
+        "host": "aisw.daegu.ac.kr",
+        "kind": "ok"
+      },
+      {
+        "host": "www.koreatech.ac.kr",
+        "kind": "ok"
+      }
+    ],
+    "reports": [
+      {
+        "site": "af",
+        "label": "AIFactory",
+        "found": 118,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-22T16:27:09+09:00",
+        "lastRead": "2026-12-22T16:27:09+09:00"
+      },
+      {
+        "site": "daegu",
+        "label": "대구대 SW중심대학",
+        "found": 9,
+        "read": 9,
+        "failures": 6,
+        "status": "partial",
+        "issues": [
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "limit"
+          },
+          {
+            "stage": "poster",
+            "host": "aisw.daegu.ac.kr",
+            "kind": "limit"
+          }
+        ],
+        "attempt": "2026-12-22T16:27:09+09:00",
+        "lastRead": "2026-12-22T16:27:09+09:00"
+      },
+      {
+        "site": "dev",
+        "label": "Dev Event",
+        "found": 32,
+        "read": 32,
+        "failures": 4,
+        "status": "partial",
+        "attempted": 20,
+        "details": 16,
+        "detail_errors": 4,
+        "dynamic": 1,
+        "issues": [
+          {
+            "stage": "detail",
+            "host": "event-us.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "detail",
+            "host": "www.genrank.com",
+            "kind": "http",
+            "code": 429,
+            "retrySeconds": 3600
+          },
+          {
+            "stage": "detail",
+            "host": "developeracademy.postech.ac.kr",
+            "kind": "content"
+          },
+          {
+            "stage": "robots",
+            "host": "openapi.kiwoom.com",
+            "kind": "policy",
+            "code": 302,
+            "redirect": "other_path"
+          }
+        ],
+        "attempt": "2026-12-22T16:27:09+09:00",
+        "lastRead": "2026-12-22T16:27:09+09:00"
+      },
+      {
+        "site": "dku",
+        "label": "단국대 SW중심대학사업단",
+        "found": 7,
+        "read": 7,
+        "failures": 0,
+        "status": "ok",
+        "posters": 3,
+        "organizers": 3,
+        "attempt": "2026-12-22T16:27:09+09:00",
+        "lastRead": "2026-12-22T16:27:09+09:00"
+      },
+      {
+        "site": "khu",
+        "label": "경희대 SW중심대학사업단",
+        "found": 15,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "posters": 4,
+        "attempt": "2026-12-22T16:27:09+09:00",
+        "lastRead": "2026-12-22T16:27:09+09:00"
+      },
+      {
+        "site": "koreatech",
+        "label": "한국기술교육대 컴퓨터공학부",
+        "found": 30,
+        "read": 10,
+        "failures": 0,
+        "status": "ok",
+        "attempt": "2026-12-22T16:27:09+09:00",
+        "lastRead": "2026-12-22T16:27:09+09:00"
+      }
+    ],
+    "unique": 76,
+    "official": 62,
+    "initial": {
+      "SILENT": 53,
+      "DEFER": 22,
+      "RECOMMEND": 1
+    },
+    "after": {
+      "SILENT": 53,
+      "DEFER": 22,
+      "RECOMMEND": 1
+    },
+    "repeat_alerts": 0,
+    "complete": false,
+    "all_sources_ok": false,
+    "recommendation_verified": true,
+    "model_calls": 0,
+    "personal_db": false,
+    "elapsed_seconds": 46.22,
+    "fields_missing": {
+      "본문 일부 또는 조기 마감 확인 필요": 3,
+      "예외·제한 조건 확인 필요": 14,
+      "접수 마감 시각 미확인": 50,
+      "필수 자격 추가 확인 필요": 3,
+      "지원 자격 근거 부족": 35,
+      "세부 활동 분야 확인 필요": 26,
+      "지원 자격 원문 대조 필요": 9,
+      "공식 페이지의 자격·접수 조건 추가 확인 필요": 12,
+      "포스터 인식 결과 · 자격과 마감 원문 확인 필요": 7,
+      "연령 또는 졸업 시기 조건 확인 필요": 1,
+      "목록에서 발견 · 주최 측 자격 확인 필요": 14
+    },
+    "raw_sha256": "2c9c52837d7a8e6de4c7bdb105e81b843e711c984dd1e7d41f3cae36d66290e7",
+    "recommendations": 1
+  }
+}

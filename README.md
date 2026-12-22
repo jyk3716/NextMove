@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**[v0.16.0 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.0)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**[v0.16.1 제출 후보](https://github.com/jyk3716/NextMove/releases/tag/v0.16.1)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -44,7 +44,9 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 **평가** — [실제 모집 글 발췌 14건](docs/EVALUATION.md#audit-058)에서 명시된 마감 일치는 8/13에서 13/13으로 늘었습니다. [개인 참가와 학교 제한을 반영한 재검사](docs/EVALUATION.md#individual-066)에서 일반 추천·조건부 추천·확인 필요·제외가 기대값과 일치한 공고는 10건에서 14건으로 늘었습니다. 추천 탭의 9건은 그대로입니다. 수정에 사용한 표본의 회귀 검사이며 신규 공고 정확도는 아직 측정하지 않았습니다. [가상 공고 6건](docs/EVALUATION.md#comparison-059)에서 두 서류의 경험 선택이 모두 기준과 일치한 건수는 4건에서 5건으로 늘었습니다. 같은 표본으로 수정 전후를 비교했습니다.
 
-**한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 항목 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. [실시간 수집과 LangSmith 검증 범위](docs/EVALUATION.md#sources-061)
+**검증** — 독립 발췌 8건의 v0.16.0 기준선 분류 3/8, 추천 적중 1/3 (오추천 2건). 수정에 사용한 같은 발췌에서 7/8, 추천 적중 3/3 (오추천 0건), 마감 6/6. Windows 직접 수집은 6개 출처 연결·76건 중 공식 원문 62건·추천 1건·중복 알림 0건, 2개 출처 부분 실패. 깨끗한 환경에서 고정 의존성 온라인 설치 완료. 자세한 범위와 한계는 평가 문서를 참고합니다.
+
+**한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 항목 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. [새 공고·실시간 수집·설치 검증](docs/EVALUATION.md#holdout-068) · [선택형 LangSmith 검증 범위](docs/EVALUATION.md#sources-061)
 
 **개발 기록** · [현재 공유 상태·작업 목록](docs/PROGRESS.md#current-status) · [개발·검증 절차](docs/CONTRIBUTING.md#shared-workflow) · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
@@ -252,7 +254,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | [v0.16.0 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.0) · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | [v0.16.1 제출 후보](https://github.com/jyk3716/NextMove/releases/tag/v0.16.1) · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
