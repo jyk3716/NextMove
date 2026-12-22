@@ -1,0 +1,98 @@
+{
+  "experiment": "E68",
+  "fixed_before_execution": "2026-12-22 KST",
+  "sampling": "Purposeful independent public-notice challenge set; searched outside the previously scored references and selected distinct events before viewing v0.16.0 predictions. Historical as-of dates intentionally test open applications, school and training restrictions, expired applications and missing evidence. Short fact transcriptions, not live connector or raw HTML tests. Not a random sample or estimate of population accuracy.",
+  "profile": {
+    "name": "가상 평가자",
+    "school": "인천대학교",
+    "education": "student",
+    "adult": "yes",
+    "citizen": "yes",
+    "training": "completed",
+    "advanced_kdt_used": false,
+    "card_holder": null,
+    "goals": ["software", "game", "data", "ai_agent", "ml", "cloud", "embedded"],
+    "preferences": {"advanced_kdt": "include_if_eligible"}
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "url": "https://indigo.inu.ac.kr/linc/online/edu_view.do?edu_pbanc_sn=72&search=LzlCdVF0Slk3Ym1vSmVaVS80MHRydXZVckM3WDRQdlYvMTVXNmZDL0dVRldZNHJmMWpaYUVNZXR3bHpDZEhxLw%3D%3D",
+      "title": "2026 인천대학교–재능대학교 AI 게임잼",
+      "source": "모집대상: 인천대학교와 재능대학교에 재학 중인 학생\n신청기간: 2026-11-06 00:00 ~ 2026-12-14 15:00\n참여기간: 2026-12-18 ~ 2026-12-19\n내용: 생성형 AI로 게임을 제작하며 두 대학 학생들이 혼합팀을 구성함.",
+      "as_of": "2026-12-10",
+      "group": "good",
+      "deadline": "2026-12-14T15:00",
+      "rationale": "가상 프로필은 해당 학교 재학생이고 게임 개발 관심, 접수 중. 혼합팀 구성은 행사 방식이며 사전 소속 제한을 충족."
+    },
+    {
+      "id": "H02",
+      "url": "https://ie.snu.ac.kr/notice/?document_srl=79098&mid=Notice&mod=document&pageid=6&uid=6542",
+      "title": "2026 AI 활용 전국 대학생 창업 해커톤",
+      "source": "참여 대상: 전국 대학 재학생 및 에듀테크 소프트랩 협력 대학 학생, 팀별 최대 4명\n신청기한: 2026.11.11. 17:00\n행사 일시: 2026.11.19 ~ 11.20\n교육 문제 해결을 위한 AI 솔루션 구현 및 시연.",
+      "as_of": "2026-11-05",
+      "group": "good",
+      "deadline": "2026-11-11T17:00",
+      "rationale": "대학 재학생 자격과 개발 관심 충족. 팀 인원은 상한만 있고 기존 팀 보유 필요 문구 없음."
+    },
+    {
+      "id": "H03",
+      "url": "https://m.onoffmix.com/event/354469",
+      "title": "제주·인천·AWS 글로벌 AI × SPACE 챌린지",
+      "source": "신청기간: 2026.11.23 00:00 ~ 2026.12.18 23:59 (연장)\n참가대상: AI·우주항공에 관심 있는 대학생, 대학원생과 유학생\n지원 자격: 재학증명서 발급 가능, 휴학생 가능, 졸업생과 졸업유예생은 불가\n필수 사항: 개인 노트북 지참과 전체 교육 참석 가능\n활동: 2026.12.21 ~ 2027.01.26, AWS로 위성 데이터 분석과 프로젝트 코딩 및 해커톤.",
+      "as_of": "2026-12-10",
+      "group": "conditional",
+      "deadline": "2026-12-18T23:59",
+      "rationale": "학생·관심 분야 조건을 충족하고 모집 중이지만 장기 교육 전체 참석과 준비물 확인은 남음.",
+      "additional_provenance": "https://www.ssgsag.kr/posters/30145"
+    },
+    {
+      "id": "H04",
+      "url": "https://computing.sogang.ac.kr/ko/community/academicNotice/detail/983",
+      "title": "2027 서강 AI LearnaThon",
+      "source": "모집 자격: 서강대학교 학부·대학원 재학생 및 취업하지 않은 졸업생\n참가 신청: 2026.12.14 ~ 12.22\n운영기간: 2026.12.28 ~ 2027.01.29\n내용: AI 에이전트 및 서비스 구현과 배포를 실습하고 해커톤에서 발표.",
+      "as_of": "2026-12-22",
+      "group": "excluded",
+      "deadline_date": "2026-12-22",
+      "rationale": "신청 기간이고 관심 분야는 일치하나 다른 학교 재학생은 지원할 수 없음."
+    },
+    {
+      "id": "H05",
+      "url": "https://hansung.ac.kr/bbs/CSE/1974/226348/artclView.do",
+      "title": "2027 한성대학교 컴퓨터공학부 AI·SW 해커톤",
+      "source": "신청기간: 2026년 11월 30일 ~ 12월 13일\n행사 일정: 2027년 1월 18일 ~ 1월 21일\n신청 대상: 한성대학교 컴퓨터공학부 1~4학년 중 행사 기간에 재학 중인 학생\n주제: 로봇과 로봇팔을 활용하는 피지컬 AI 및 소프트웨어 프로젝트 개발.",
+      "as_of": "2026-12-10",
+      "group": "excluded",
+      "deadline_date": "2026-12-13",
+      "rationale": "해커톤 자체는 적합하지만 가상 프로필의 학교가 참가 학교와 다름."
+    },
+    {
+      "id": "H06",
+      "url": "https://moak.chonbuk.ac.kr/web/Board/220870/detailView.do",
+      "title": "(마감) AI 바이브코딩 기반 앱·웹 개발 해커톤 캠프",
+      "source": "대상: 호남·제주 국립대학 학생(전북대, 군산대, 목포대, 순천대, 전남대)\n접수: 2026년 12월 15일 17:00까지\n제출서류: 참가 신청서 1부\nAI 바이브코딩을 통해 앱과 웹 서비스를 개발하는 해커톤.",
+      "as_of": "2026-12-22",
+      "group": "hidden",
+      "deadline": "2026-12-15T17:00",
+      "rationale": "접수 종료된 공고는 다른 조건과 무관하게 기회 보드에서 숨김."
+    },
+    {
+      "id": "H07",
+      "url": "https://www.kccistc.net/education/professionalSkillEduDetail.do?gaebalwon_cd=09000&gwajeong_no=M2026014",
+      "title": "Physical AI 로봇 SW개발 2기",
+      "source": "사업 구분: K-디지털 트레이닝(KDT) AI캠퍼스\n접수: 개강 전 수시 모집\n교육기간: 2026.12.22 ~ 2027.07.21\n지원자격: 국민내일배움카드 사용 가능자 중 KDT 수강 경험이 없는 사람\n로봇 제어와 ROS2 기반 소프트웨어 개발 과정.",
+      "as_of": "2026-12-16",
+      "group": "excluded",
+      "rationale": "일반 KDT 수강 이력이 있는 가상 프로필은 명시적으로 불가능. 접수일 숫자는 확정하지 않음."
+    },
+    {
+      "id": "H08",
+      "url": "https://aisw.daegu.ac.kr/article/notice25/detail/226387",
+      "title": "대구·울산·경북 대학 연합 Upstage AI Agent 해커톤 V2",
+      "source": "2026년 10월 2일 게시. 대구·울산·경북 대학 연합 AI 에이전트 해커톤 참여 모집. 자세한 운영과 교육은 첨부 PDF 및 온라인 참가 접수 사이트 확인.",
+      "as_of": "2026-10-03",
+      "group": "check",
+      "rationale": "제공된 본문만으로 접수 마감과 소속 제한의 구체적 범위를 확정할 수 없음. 첨부 확인 전 일반 추천은 금지."
+    }
+  ]
+}
