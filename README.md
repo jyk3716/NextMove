@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**[v0.16.1 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.1)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**[v0.16.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.2)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -38,7 +38,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 | 탐색과 판단 | [LangGraph](service/scout.py)가 자동 AI 검토를 켠 환경에서 공개 자료 수집과 자격·중복 판정을 연결합니다. 새 알림이 없으면 검토를 생략합니다. [Deep Agents](service/context_review.py)는 검토 대상의 원문·이력만 읽고 행동을 제안합니다. 최종 자격과 마감은 정책이 결정합니다. |
 | 지원 준비 | [LangChain 도구와 Deep Agents](service/plan_agent.py)가 `read_application`으로 공고 발췌·미완료 항목·경험을 읽습니다. 지도교수 섭외나 시제품 제작이 필요하면 준비 가능 일수도 참고합니다. Qwen3가 경험 번호와 할 일을 골라 `submit_plan`으로 전달합니다. 도구 순서와 호출 한도는 미들웨어가 고정합니다. |
 | 승인과 저장 | [AI 계획](service/preparation.py)은 번호·중복 검증 후 LangGraph가 승인을 기다립니다. 날짜만 배정할 때는 모델과 그래프를 실행하지 않습니다. 두 방식 모두 불가일과 다른 계획을 확인하고 적용 전 최신 상태를 대조합니다. 모델에는 저장·일정 변경 권한이 없습니다. |
-| 기록과 평가 | 기본 앱은 로컬에서만 처리합니다. [선택형 LangSmith 재생](docs/SERVICE.md#synthetic-trace)은 무결성을 확인한 E47 가상 기록 하나로 도구·모델 응답과 기본 목록 대비 결과를 비교합니다. |
+| 기록과 평가 | 기본 앱은 로컬에서만 처리합니다. [선택형 LangSmith 재생](docs/SERVICE.md#synthetic-trace)은 무결성을 확인한 E47 가상 기록 하나로 도구·모델 응답과 기본 목록 대비 결과를 비교합니다. [E70 실환경 검증](docs/EVALUATION.md#trace-070)에서 상위 1·하위 4·평가 점수 6개를 읽어 원본과 대조했습니다. 새 추론이 아닌 가상 실측 기록 재생입니다. |
 
 **기존 자산과 새 구현** — 공개 모집 페이지와 Dev Event 목록, 오픈소스 모델·프레임워크, 글꼴·아이콘을 사용했습니다. 한 사람이 매주 사용하던 기회 탐색 기준을 바탕으로 공고 수집·변경 감지, 개인 자격 대조, 승인·철회, 로컬 화면과 평가 사례를 NextMove에서 구현했습니다. v0.8.0까지의 수집기·판정 정책·SQLite 저장소를 재사용했고 이번 후보에서 경험 선택, 날짜 배정, 계획 승인과 가상 추적을 추가했습니다.
 
@@ -46,7 +46,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 **검증** — 독립 발췌 8건의 v0.16.0 기준선 분류 3/8, 추천 적중 1/3 (오추천 2건). 수정에 사용한 같은 발췌에서 7/8, 추천 적중 3/3 (오추천 0건), 마감 6/6. Windows 직접 수집은 6개 출처 연결·76건 중 공식 원문 62건·추천 1건·중복 알림 0건, 2개 출처 부분 실패. 깨끗한 환경에서 고정 의존성 온라인 설치 완료. 자세한 범위와 한계는 평가 문서를 참고합니다.
 
-**한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 항목 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. [새 공고·실시간 수집·설치 검증](docs/EVALUATION.md#holdout-068) · [선택형 LangSmith 검증 범위](docs/EVALUATION.md#sources-061)
+**한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 항목 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. [새 공고·실시간 수집·설치 검증](docs/EVALUATION.md#holdout-068) · [선택형 LangSmith 검증 범위](docs/EVALUATION.md#trace-070)
 
 **개발 기록** · [현재 공유 상태·작업 목록](docs/PROGRESS.md#current-status) · [개발·검증 절차](docs/CONTRIBUTING.md#shared-workflow) · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
@@ -254,7 +254,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | [v0.16.1 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.1) · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | [v0.16.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.2) · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |

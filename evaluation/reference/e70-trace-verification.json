@@ -1,0 +1,26 @@
+{
+  "experiment": "E70",
+  "date_kst": "2026-12-22",
+  "source": "user-reported console output from Windows, verify-only command; authenticated project not independently accessed by developer",
+  "recording": "E47 fixed synthetic replay",
+  "verification_code_commit": "0074171157fd796997747049d4a4c9f03744debf",
+  "verified": true,
+  "root_runs": 1,
+  "direct_child_runs": 4,
+  "run_names_and_types_matched": true,
+  "root_outputs_matched": [
+    "checks",
+    "personalized plan",
+    "tool trace"
+  ],
+  "feedback_keys": 6,
+  "points_per_key": 1,
+  "new_model_calls": 0,
+  "console": [
+    "Trace read: 5 runs, 1 root, 4 direct children.",
+    "Run names and types: matched.",
+    "Root outputs: checks, personalized plan, tool trace matched.",
+    "Feedback read: 6 keys, one point each.",
+    "Verified: 1 root, 4 child runs, 6 scores."
+  ]
+}
