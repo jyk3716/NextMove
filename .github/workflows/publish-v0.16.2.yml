@@ -1,0 +1,73 @@
+name: Publish NextMove v0.16.2
+on:
+  push:
+    branches: ['release/v0.16.2-a4e2867']
+permissions:
+  contents: write
+concurrency: nextmove-release-0162
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify fixed tree and publish a new annotated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, subprocess
+          def api(path="", **params):
+              cmd = ["gh", "api", "repos/jyk3716/NextMove" + path]
+              payload = None
+              if params:
+                  cmd += ["-X", "POST", "--input", "-"]
+                  payload = json.dumps(params).encode()
+              return json.loads(subprocess.check_output(cmd, input=payload))
+          def require(value, note):
+              if not value:
+                  raise RuntimeError(note)
+          tag = "v0.16.2"
+          commit = "a4e2867ea85ed381349d4c3de3cf0bb0e8411d70"
+          title = "NextMove v0.16.2 · LangSmith 가상 추적 검증"
+          body = "## 개발 배경\n제출 후보 v0.16.1에서 실제 LangSmith 가상 기록 전송·재조회 검증을 마무리합니다.\n\n## 주요 변경 사항\n- 비배치 API의 실행 순서와 상위·하위 ID 연결, SmithDB 단일 추적 조회, 저장 유형 대소문자 호환을 보완했습니다.\n- 고정 E47 가상 기록의 이름·유형·계획·도구 기록·피드백 점수를 원본과 대조합니다. 기본 서비스의 자동 외부 추적은 비활성화 상태입니다.\n\n## 검증 결과\n- E70 사용자 PC 읽기 전용 실제 조회: 상위 1, 직접 하위 4, 이름·유형 및 상위 출력 일치, 피드백 6개 키별 점수 1개. 사용자 제공 콘솔 결과를 비식별 요약했습니다.\n- 서비스 365/365, 변경 없는 엔진 56·평가 11 기존 결과 재사용. 깨끗한 소스 321개 파일 Git blob·CRC 일치, 기본 서버·정적 파일·가상 API·세션 보호 확인.\n- 새 모델 실측 0회, 개인 데이터 전송 0회. 기존 E68·69 결과 유지.\n\n## 알려진 한계\nLangSmith는 새 실시간 추론이 아닌 고정 가상 기록 재생입니다. 기본 서비스의 개인 기록은 전송하지 않습니다. E68 수정 후 동일 표본은 독립 일반화 검증이 아니며 일부 실제 출처의 HTTP·포스터 제약이 남았습니다.\n\n## 실행 방법\nWindows에서 `START_BASIC.cmd` → 예시 체험 → 탐색 체험. Python·Ollama 설치 후 `START_NEXTMOVE.cmd`로 새 계획을 생성할 수 있습니다. 선택형 가상 추적의 전송·읽기 검증은 [사용 가이드](https://github.com/jyk3716/NextMove/blob/v0.16.2/docs/SERVICE.md#synthetic-trace)에 따릅니다.\n\n## 관련 기록\n[E70](https://github.com/jyk3716/NextMove/blob/v0.16.2/docs/EVALUATION.md#trace-070) · [비식별 검증 결과](https://github.com/jyk3716/NextMove/blob/v0.16.2/evaluation/reference/e70-trace-verification.json) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.16.2/CHANGELOG.md) · [v0.16.1과 비교](https://github.com/jyk3716/NextMove/compare/v0.16.1...v0.16.2)"
+          require(not api()["private"], "visibility differs")
+          latest = api("/releases/latest")
+          require(latest["tag_name"] == "v0.4.3", "Latest differs")
+          require(api("/branches/main")["commit"]["sha"] == commit, "main changed")
+          require(api("/git/commits/" + commit)["tree"]["sha"] == "bd5963877ba8de70a1ba18cca44da949ddeb139c", "untested tree")
+          prev = api("/releases/tags/v0.16.1")
+          require(prev["prerelease"] and not prev["draft"], "previous release differs")
+          require([line for line in prev["body"].splitlines() if line.startswith("## ")] == [line for line in body.splitlines() if line.startswith("## ")], "release headings differ")
+          oldtag = api("/git/ref/tags/v0.16.1")["object"]
+          require(oldtag["type"] == "tag" and api("/git/tags/" + oldtag["sha"])["object"]["sha"] == "e1868ad4bd3731087126019b1ac32ea9eb4d2ab2", "previous tag differs")
+          require(api("/compare/v0.16.1..." + commit)["status"] == "ahead", "not a successor")
+          ref = "refs/tags/" + tag
+          def check_tag(obj):
+              require(obj["type"] == "tag", "not annotated")
+              t = api("/git/tags/" + obj["sha"])
+              require(t["tag"] == tag and t["object"]["type"] == "commit" and t["object"]["sha"] == commit, "wrong target")
+          def check_release(r):
+              require(r["tag_name"] == tag and r["prerelease"] and not r["draft"] and r["name"] == title and r["body"].replace("\r\n","\n").strip() == body, "release metadata")
+          existing = {t["ref"]:t["object"] for t in api("/git/matching-refs/tags/" + tag)}
+          published = [r for r in api("/releases?per_page=100") if r["tag_name"] == tag]
+          require(len(published) <= 1, "duplicate release")
+          if published:
+              check_release(published[0])
+              require(ref in existing, "release without tag")
+          if ref in existing:
+              check_tag(existing[ref])
+          else:
+              annotation = api("/git/tags", tag=tag, message="NextMove " + tag, object=commit, type="commit")
+              api("/git/refs", ref=ref, sha=annotation["sha"])
+          obj = api("/git/ref/tags/" + tag)["object"]
+          check_tag(obj)
+          if not published:
+              api("/releases", tag_name=tag, target_commitish=commit, name=title, body=body, draft=False, prerelease=True, make_latest="false")
+          r = api("/releases/tags/" + tag)
+          check_release(r)
+          check_tag(api("/git/ref/tags/" + tag)["object"])
+          require(not api()["private"], "visibility changed")
+          after = api("/releases/latest")
+          require((latest["id"],latest["tag_name"]) == (after["id"],after["tag_name"]), "Latest changed")
+          print("Verified: Public, Latest",after["tag_name"],"annotated",obj["sha"],"commit",commit,"Pre-release",r["html_url"])
