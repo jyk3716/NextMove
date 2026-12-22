@@ -1,0 +1,73 @@
+name: Publish NextMove v0.16.0
+on:
+  push:
+    branches: ['release/v0.16.0-ad6291c']
+permissions:
+  contents: write
+concurrency: nextmove-release-0160
+jobs:
+  publish:
+    if: github.repository == 'jyk3716/NextMove' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify fixed tree and publish a new annotated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, subprocess
+          def api(path="", **params):
+              cmd = ["gh", "api", "repos/jyk3716/NextMove" + path]
+              payload = None
+              if params:
+                  cmd += ["-X", "POST", "--input", "-"]
+                  payload = json.dumps(params).encode()
+              return json.loads(subprocess.check_output(cmd, input=payload))
+          def require(value, note):
+              if not value:
+                  raise RuntimeError(note)
+          tag = "v0.16.0"
+          commit = "ad6291c49a7e82dea67fe0c3c102afe5ce8bd753"
+          title = "NextMove v0.16.0 · 개인 맞춤 지원 준비와 제출 후보 검증"
+          body = "## 개발 배경\n매주 모집 공고를 다시 찾고 자격·마감·준비물을 수동으로 비교하는 작업을 줄이기 위해 v0.8.0 이후 공개 공고 판정과 개인 맞춤 지원 계획을 보완했습니다.\n\n## 주요 변경 사항\n- 실제 공고의 접수·행사 일정, 주최 측 원문, 분야와 자격을 분리하고 마감된 공고를 숨깁니다.\n- 충족한 조건과 미확인 조건을 구분하고 개인 참가 가능 여부 및 준비 과제를 대조합니다.\n- Deep Agents가 공고와 이력, 경험과 준비 항목을 조회한 후 행동과 맞춤 지원 계획을 제안합니다. 정책 대조·사용자 승인과 날짜 충돌 검증을 거쳐 적용합니다.\n- 준비할 일에서 공고별 과제와 일정 겹침을 조회할 수 있습니다.\n\n## 검증 결과\n- E66·67: 기존 발췌 표본 네 분류 일치 14/14, 추천 대상 9/9 유지. 서비스 359 + 엔진 56 + 평가 11 = 426개 검사, 마감 3/3, 오프라인 회귀 6종의 기존 결과를 재사용했습니다.\n- 깨끗한 Git 사본에서 모델 없는 서버 기동·정적 리소스와 예시 기록 API 응답 HTTP 200, 무세션 API 차단 403을 확인했습니다. 고정 패키지 환경에서 E27 및 맥락 검토·지원 준비 관련 20개 검사 통과. 신규 모델 호출 0회.\n- E27 실측 기록 6건 및 E43·E47·E59 가상 기록 재생. E59 경험 번호 일치 5/6이며 새로운 독립 표본은 아닙니다.\n\n## 알려진 한계\n실시간 공개 출처 6개 재조회는 DNS 제약으로 미검증입니다. LangSmith는 가상 전송 미실행입니다. 최초 패키지 온라인 설치와 새 모델 추론은 이번에 반복하지 않았습니다. 기존 발췌 표본의 결과를 새 공고 일반화 성능으로 해석할 수 없습니다.\n\n## 실행 방법\nWindows에서 `START_BASIC.cmd` → 예시 체험 → 기회 보드 → 탐색 체험 → Deep Agents 기록. 모델 없이 기록과 정책 흐름을 재현할 수 있습니다. 새로운 모델 검토는 Python과 Ollama `qwen3:4b` 준비 후 `START_NEXTMOVE.cmd`를 실행하세요. 외부 일정 변경은 자동 실행하지 않습니다.\n\n## 관련 기록\n[제출 후보 검증](https://github.com/jyk3716/NextMove/blob/v0.16.0/docs/PROGRESS.md#submission-candidate-20261222) · [E66·67](https://github.com/jyk3716/NextMove/blob/v0.16.0/docs/EVALUATION.md#individual-066) · [실행 기록](https://github.com/jyk3716/NextMove/blob/v0.16.0/docs/EXECUTION.md) · [CHANGELOG](https://github.com/jyk3716/NextMove/blob/v0.16.0/CHANGELOG.md) · [v0.8.0과 비교](https://github.com/jyk3716/NextMove/compare/v0.8.0...v0.16.0)"
+          require(not api()["private"], "visibility differs")
+          latest = api("/releases/latest")
+          require(latest["tag_name"] == "v0.4.3", "Latest differs")
+          require(api("/branches/main")["commit"]["sha"] == commit, "main changed")
+          require(api("/git/commits/" + commit)["tree"]["sha"] == "f46efc3ccce9eeab667b496765517cb3aa45d7d8", "untested tree")
+          prev = api("/releases/tags/v0.8.0")
+          require(prev["prerelease"] and not prev["draft"], "previous release differs")
+          require([line for line in prev["body"].splitlines() if line.startswith("## ")] == [line for line in body.splitlines() if line.startswith("## ")], "release headings differ")
+          oldtag = api("/git/ref/tags/v0.8.0")["object"]
+          require(oldtag["type"] == "tag" and api("/git/tags/" + oldtag["sha"])["object"]["sha"] == "b913ff8ff0a07dc45ea29f4b7a0b7dd95bbf753d", "previous tag differs")
+          require(api("/compare/v0.8.0..." + commit)["status"] == "ahead", "not a successor")
+          ref = "refs/tags/" + tag
+          def check_tag(obj):
+              require(obj["type"] == "tag", "not annotated")
+              t = api("/git/tags/" + obj["sha"])
+              require(t["tag"] == tag and t["object"]["type"] == "commit" and t["object"]["sha"] == commit, "wrong target")
+          def check_release(r):
+              require(r["tag_name"] == tag and r["prerelease"] and not r["draft"] and r["name"] == title and r["body"].replace("\r\n","\n").strip() == body, "release metadata")
+          existing = {t["ref"]:t["object"] for t in api("/git/matching-refs/tags/" + tag)}
+          published = [r for r in api("/releases?per_page=100") if r["tag_name"] == tag]
+          require(len(published) <= 1, "duplicate release")
+          if published:
+              check_release(published[0])
+              require(ref in existing, "release without tag")
+          if ref in existing:
+              check_tag(existing[ref])
+          else:
+              annotation = api("/git/tags", tag=tag, message="NextMove " + tag, object=commit, type="commit")
+              api("/git/refs", ref=ref, sha=annotation["sha"])
+          obj = api("/git/ref/tags/" + tag)["object"]
+          check_tag(obj)
+          if not published:
+              api("/releases", tag_name=tag, target_commitish=commit, name=title, body=body, draft=False, prerelease=True, make_latest="false")
+          r = api("/releases/tags/" + tag)
+          check_release(r)
+          check_tag(api("/git/ref/tags/" + tag)["object"])
+          require(not api()["private"], "visibility changed")
+          after = api("/releases/latest")
+          require((latest["id"],latest["tag_name"]) == (after["id"],after["tag_name"]), "Latest changed")
+          print("Verified: Public, Latest",after["tag_name"],"annotated",obj["sha"],"commit",commit,"Pre-release",r["html_url"])
