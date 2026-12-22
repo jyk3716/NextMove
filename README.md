@@ -46,7 +46,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 **한계** — 해외 공고도 유지합니다. 지역·시간대와 등록일·제출일 구분이 불완전할 수 있습니다. 모델은 앞쪽 미완료 항목 3개까지 다루며 경험 번호가 맞아도 서술의 사실성은 직접 확인해야 합니다. 일정은 하루 단위입니다. 이력서 전체 자동 분석, Google 계정 동기화와 자동 지원은 지원하지 않습니다. [실시간 수집과 LangSmith 검증 범위](docs/EVALUATION.md#sources-061)
 
-**개발 기록** · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
+**개발 기록** · [현재 공유 상태·작업 목록](docs/PROGRESS.md#current-status) · [개발·검증 절차](docs/CONTRIBUTING.md#shared-workflow) · [GitHub Releases](https://github.com/jyk3716/NextMove/releases) · [실험 일지](docs/DEVELOPMENT_LOG.md) · [CHANGELOG](CHANGELOG.md)
 
 **자동 탐색 실측** · [제안과 승인 비교](docs/EXECUTION.md) · [예약 탐색 3회 × 두 설정](evaluation/reference/e43-demo.json) · [개별 검토 기록 6건](evaluation/reference/e27-demo.json)
 
