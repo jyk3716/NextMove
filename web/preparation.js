@@ -70,8 +70,21 @@ function preparationRows() {
     x.a.deadline.localeCompare(y.a.deadline) || x.a.title.localeCompare(y.a.title,"ko") || x.index-y.index);
 }
 
+function planResets() {
+  return opportunities().filter(a=>a.planReset && !a.plan && !a.applied && a.artifact &&
+    a.watch?.feedback!=="hide" && group(a)==="good");
+}
+function planResetCards() {
+  return planResets().map(a=>'<section class="panel agenda-group plan-reset"><h3>이전 준비 계획을 취소했어요</h3>'+
+    '<article class="agenda-entry"><div class="agenda-meta"><button type="button" class="link" data-act="taskOpen" data-id="'+e(a.id)+'">'+
+    e(a.title)+ic("arrow-right",14)+'</button><span>마감 '+e(deadlineLabel(a,a.deadline.length>10))+'</span></div>'+
+    '<p>공고나 내 조건이 바뀌었어요. 지금 마감에 맞춰 다시 계획해 주세요.</p>'+
+    btn("plan","다시 계획하기","calendar-days","soft small",'data-id="'+e(a.id)+'"')+'</article></section>').join("");
+}
+
 function preparationPage() {
-  const rows = preparationRows();
+  const rows = preparationRows(), resets = planResetCards();
+  if (!rows.length && resets) return '<div class="agenda">'+resets+'</div>';
   if (!rows.length) return '<section class="panel empty">'+ic("list-checks",34)+
     '<h2>아직 적용한 준비 계획이 없어요</h2><p>추천 공고에서 맞춤 지원 계획을 만들고 준비 목록에 적용해 보세요.</p>'+
     btn("nav","기회 보드로","layout-grid","primary",'data-page="board"')+'</section>';
@@ -92,7 +105,7 @@ function preparationPage() {
       '<p>'+e(task.action)+'</p>'+(overlap?'<p class="overlap">다른 과제와 준비일이 겹쳐요.</p>':'')+
       (offer?btn("plan","다시 계획하기","calendar-days","soft small",attrs):"")+'</article>';
   };
-  return '<div class="agenda"><section class="panel agenda-progress"><div class="sectiontitle"><h2>지원 준비 현황</h2>'+
+  return '<div class="agenda">'+resets+'<section class="panel agenda-progress"><div class="sectiontitle"><h2>지원 준비 현황</h2>'+
     '<span>공고 '+count+'건 · '+completed+' / '+rows.length+' 완료</span></div>'+
     '<div class="progress"><i style="width:'+Math.round(completed*100/rows.length)+'%"></i></div>'+
     '<p>완료 표시는 공고의 체크리스트와 연동돼요.</p></section>'+
@@ -108,8 +121,9 @@ function preparationPage() {
 
 function planButtons(a) {
   if (a.applied || !["RECOMMEND","UPDATE"].includes(a.decision)) return "";
-  return '<div class="watch-line plan-actions">'+
-    (a.done.length < a.docs.length ? btn("plan",a.plan?"다시 계획하기":"맞춤 지원 계획","sparkles","soft small") : "")+
+  return (a.planReset && !a.plan ? '<p class="plan-note">공고나 내 조건이 바뀌어 이전 준비 계획을 취소했어요.</p>' : "")+
+    '<div class="watch-line plan-actions">'+
+    (a.done.length < a.docs.length ? btn("plan",a.plan || a.planReset?"다시 계획하기":"맞춤 지원 계획","sparkles","soft small") : "")+
     (a.plan ? btn("clearPlan","기본 목록 복원","","outline small") : "")+'</div>';
 }
 
@@ -164,7 +178,7 @@ function planForm(a) {
     (space==="demo"?e(sample):"")+'</textarea></label>'+
     '<p class="plan-note">경험 원문은 별도로 저장하지 않아요. 제안 문장에 경험 내용이 포함될 수 있어요.</p></div>'+
     '<label>추가로 준비할 수 없는 날 <small>선택 · 쉼표로 구분</small>'+
-    '<input name="days" placeholder="2026-12-21, 2026-12-23" autocomplete="off"></label>'+
+    '<input name="days" placeholder="'+[1,3].map(n=>new Date(Date.parse(nowDay())+n*86400000).toISOString().slice(0,10)).join(", ")+'" autocomplete="off"></label>'+
     '<label>일정 파일 <small>선택 · 반복 일정이 없는 .ics, 최대 1 MB</small>'+
     '<input id="planCalendar" type="file" accept=".ics,text/calendar"></label>'+
     '<p class="plan-note">오늘부터 마감 전날까지 하루 한 건씩 배정해요. 참석 불가일과 다른 공고의 미완료 준비일을 피해요. 파일은 브라우저에서 읽고 날짜만 로컬 앱에 전달해요. 추가 날짜와 파일은 매번 다시 입력해 주세요.</p>',
@@ -193,7 +207,8 @@ async function previewPlan(form, values) {
   if (busy) throw Error("진행 중인 분석이 끝나면 다시 시도하세요.");
   if (file?.size > 1000000) throw Error("1 MB 이하의 .ics 파일을 선택해 주세요.");
   const fromFile = file ? calendarDays(await file.text(), nowDay(), a.end.slice(0,10)) : [];
-  const days = [...new Set([...values.days.split(/[,\s]+/).filter(Boolean), ...fromFile])];
+  const typed = [...new Set(values.days.split(/[,\s]+/).filter(Boolean))];
+  const days = [...new Set([...typed, ...fromFile])];
   const mode = values.mode, dates = mode==="dates";
   const experience = dates ? "" : (values.experience || "").trim(), lines = experience.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   if (!modal.open || form!==$("#form")) return;
@@ -218,7 +233,7 @@ async function previewPlan(form, values) {
       "연결한 경험 없음 · 직접 확인"))+'</small></article>').join("");
   openDialog("준비 계획 검토",
     '<input type="hidden" name="token" value="'+e(preview.token)+'">'+
-    '<p class="plan-note">'+e(a.title)+' · '+e(deadlineLabel(a,a.deadline.length>10))+' 마감<br>일정 파일에서 제외한 날 '+fromFile.length+'일 · 한국 시간</p>'+
+    '<p class="plan-note">'+e(a.title)+' · '+e(deadlineLabel(a,a.deadline.length>10))+' 마감<br>직접 입력한 불가일 '+typed.length+'일 · 일정 파일 '+fromFile.length+'일 · 한국 시간</p>'+
     '<p class="plan-note"><b>준비 가능 '+free+'일 · 미완료 '+preview.tasks.length+'건</b>'+
     (reserved.length?'<br>다른 공고 준비일 제외 · '+skipped+(reserved.length>3?' 외 '+(reserved.length-3)+'일':''):'')+
     (shortage?'<br><strong>시간이 부족해 '+shortage+'건은 날짜 없이 남겨요.</strong>':'')+'</p>'+

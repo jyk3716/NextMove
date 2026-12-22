@@ -102,9 +102,16 @@ function watchStatus() {
     space==="mine" ? " · 탐색 전" : "")+
     (error ? '<b>'+error+'</b>' : "")+'</button>';
 }
+function nextDemo(r) {
+  if (!r?.anchor || r.step==="public") return null;
+  const scene = r.scene || r.step;
+  return r.step==="start" ? ["repeat","다시 탐색"] : scene==="start" ? ["earlier","마감 앞당김"] :
+    scene==="earlier" ? ["lost","자격 상실"] : null;
+}
 function watchTools() {
-  const demo = space==="demo", unread = unreadCount();
+  const demo = space==="demo", unread = unreadCount(), next = demo ? nextDemo(state.radar) : null;
   return '<div class="scan-tools">'+(unread ? btn("watchHistory","새 소식 "+unread,"","soft small") : "")+
+    (next ? btn("watchDemo","다음 · "+next[1],"arrow-right","soft",'data-step="'+next[0]+'"') : "")+
     (demo ? btn("watchOptions","탐색 체험","refresh-cw","outline") :
       btn("watchScan","지금 탐색","refresh-cw","outline")+
       ib("watchOptions","탐색 설정","settings","outline"))+'</div>';

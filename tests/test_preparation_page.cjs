@@ -44,6 +44,16 @@ assert.equal(rows().length,3);
 state.radar.cards.aa.feedback="hide";
 assert.equal(rows().length,0);
 state.radar.cards={};
+const kept=items[0];
+items[0]={...kept,plan:null,planReset:true};
+assert.ok(ctx.preparationPage().includes("이전 준비 계획을 취소했어요") && ctx.preparationPage().includes("[plan]다시 계획하기"));
+assert.ok(ctx.planButtons({...items[0],done:[]}).includes("취소했어요"));
+items[0]={...items[0],applied:true};
+assert.ok(!ctx.preparationPage().includes("취소했어요"));
+items[0]=kept;
+assert.deepEqual([{anchor:1,step:"start",scene:"start"},{anchor:1,step:"repeat",scene:"start"},{anchor:1,step:"earlier",scene:"earlier"},
+  {anchor:1,step:"repeat",scene:"earlier"},{anchor:1,step:"lost",scene:"lost"},{anchor:1,step:"public"},{}].map(r=>ctx.nextDemo(r)?.[0]||""),
+  ["repeat","earlier","lost","lost","","",""]);
 for(const update of [{applied:true},{planStamp:"v0"},{deadline:now},{artifact:null},{plan:null}]) {
   const original=items[0];
   items[0]={...original,...update};

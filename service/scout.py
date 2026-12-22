@@ -569,7 +569,9 @@ class WatchBoard(board.Board):
             if item.get("preparationOnly"):
                 cards[item["id"][6:]].update(prepPlan=data["tasks"], prepStamp=item["stamp"])
             else:
-                board.find(s, item["id"]).update(plan=data["tasks"], planStamp=item["stamp"])
+                target = board.find(s, item["id"])
+                target.update(plan=data["tasks"], planStamp=item["stamp"])
+                target.pop("planReset", None)
             board.log(s, item, "맞춤 준비 계획 적용", now)
         elif op == "clear_plan":
             board.ensure(isinstance(data.get("id"), str), "공고를 다시 선택하세요.")
@@ -590,9 +592,14 @@ class WatchBoard(board.Board):
             else:
                 board.ensure(radar.get("anchor"), "먼저 예시 탐색을 시작하세요.")
             radar.setdefault("anchor", now.isoformat())
+            # Re-reading must see the current notice, not rewind to the first one.
+            if data["step"] != "repeat":
+                radar["scene"] = data["step"]
+            elif "scene" not in radar:
+                radar["scene"] = radar["step"] if radar.get("step") in ("earlier", "lost") else "start"
             radar["step"] = data["step"]
             rows = (public_examples.examples() if data["step"] == "public"
-                    else scenario(datetime.fromisoformat(radar["anchor"]), data["step"]))
+                    else scenario(datetime.fromisoformat(radar["anchor"]), radar["scene"]))
             ingest(s, rows, [], now)
         elif op == "vision_result":
             card = cards.get(data["key"])
@@ -728,6 +735,9 @@ class WatchBoard(board.Board):
             if item.get("plan") and item["stamp"] != item.get("planStamp"):
                 item.pop("plan", None)
                 item.pop("planStamp", None)
+                if not item["applied"]:
+                    item["planReset"] = True
+                    board.log(s, item, "공고나 조건이 바뀌어 이전 준비 계획을 취소했어요.", now)
                 modified = True
         if modified:
             with closing(sqlite3.connect(self.path)) as db, db:

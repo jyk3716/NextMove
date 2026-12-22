@@ -1151,6 +1151,14 @@ legend {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* Desktop: keep the updated deadline and buttons at the bottom readable. */
+@media (min-width: 781px) {
+  #toast {
+    top: 18px;
+    bottom: auto;
+    transform: translate(-50%, -14px);
+  }
+}
 @media (min-width: 1800px) {
   main {
     margin-left: max(var(--side), calc((100vw - 1640px + var(--side)) / 2));

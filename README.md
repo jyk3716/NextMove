@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**[v0.16.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.2)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**[v0.16.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.3)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -23,7 +23,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 1. **모델 없이 확인** — Windows에서 `START_BASIC.cmd` 실행 → 예시 체험 → 기회 보드 → 탐색 체험 → **Deep Agents 기록**. 같은 백엔드 공고에서 지원서 A는 중복 요청 차단을, B는 장애 복구를 강조합니다. **입력과 도구 호출 보기**에서 후보 경험과 선택 근거를 대조하세요. 일정만 바꾸면 같은 기획서 준비일이 12월 23일에서 22일로 이동합니다. 아래에서 E47 모델 응답, [E43 자동 탐색](evaluation/reference/e43-demo.json)과 [E27의 추천·정정·철회 등 6건](docs/EXECUTION.md)을 확인합니다.
 2. **직접 생성** — Ollama에서 `ollama pull qwen3:4b` 실행 후 기본 서버를 닫고 `START_NEXTMOVE.cmd` 실행 → 예시 체험 → 탐색 체험 → **세 공고 탐색** → 추천된 KDT 심화 과정 → **맞춤 지원 계획**. 예시 경험을 확인하고 추가 불가일을 입력한 뒤 **초안 만들기**를 누릅니다. 예시는 실행일을 기준으로 움직입니다. 취소하면 목록이 그대로이고 **준비 목록에 적용**을 누르면 저장합니다.
-3. **개인화와 통제** — 같은 공고를 다시 탐색해 새 알림이 0건인지 확인합니다. 일정을 승인한 뒤 **마감 앞당김**을 실행하면 이전 일정과 계획이 무효화됩니다. 새 일정을 거절한 뒤 **자격 상실**을 누르면 추천이 철회됩니다. 수강 이력 하나를 바꾼 사례는 E43 기록에서 확인할 수 있습니다.
+3. **개인화와 통제** — 같은 공고를 다시 탐색해 새 알림이 0건인지 확인합니다. 일정을 승인한 뒤 **마감 앞당김**을 실행하면 이전 일정과 계획이 무효화되고 **준비할 일**에 취소 이유와 **다시 계획하기**가 표시됩니다. 새 일정을 거절한 뒤 **자격 상실**을 누르면 추천이 철회됩니다. 수강 이력 하나를 바꾼 사례는 E43 기록에서 확인할 수 있습니다.
 
 **모델 없이 직접 계획하기** — `START_BASIC.cmd`로 실행하고 **세 공고 탐색 → 추천 공고 → 맞춤 지원 계획 → 준비일만 배정**을 선택하세요. 다른 공고의 미완료 준비일을 피하고 남은 날이 부족하면 몇 건이 미배정인지 보여 줍니다. 기존에 만든 AI 안내도 유지할 수 있습니다. [두 공고의 준비일 비교](docs/EVALUATION.md#windows-065)
 
@@ -92,7 +92,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`를 실행하세요. 기본 모드는 추가 패키지나 모델 없이 동작합니다. 다른 운영체제에서는 `python -S -m service.app`을 실행하고 터미널에 표시된 로컬 주소를 여세요.
 
-**예시 체험 → 기회 보드 → 탐색 체험 → 세 공고 탐색**을 누르세요. KDT 심화 과정은 추천, 카드 보유 여부가 미확인인 교육은 조건부 추천입니다. **탐색 체험**을 다시 열어 **다시 탐색 → 마감 앞당김 → 자격 상실**을 차례로 누르면 새 알림이 각각 0건, 변경 안내 1건, 추천 철회 1건입니다. **실제 공고 발췌 5건**에서는 접수와 행사 날짜를 비교하고 **Deep Agents 기록**에서는 별도로 실측한 제안과 최종 판단을 대조할 수 있습니다. [팀 AI빌더 시연 순서](docs/DEMO.md)
+**예시 체험 → 기회 보드 → 탐색 체험 → 세 공고 탐색**을 누르세요. KDT 심화 과정은 추천, 카드 보유 여부가 미확인인 교육은 조건부 추천입니다. 보드 위의 **다음** 버튼을 누르면 **다시 탐색 → 마감 앞당김 → 자격 상실**이 차례로 진행되고 새 알림이 각각 0건, 변경 안내 1건, 추천 철회 1건입니다. **실제 공고 발췌 5건**에서는 접수와 행사 날짜를 비교하고 **Deep Agents 기록**에서는 별도로 실측한 제안과 최종 판단을 대조할 수 있습니다. [팀 AI빌더 시연 순서](docs/DEMO.md)
 
 실제 탐색은 **내 공고 → 내 조건 설정**에서 프로필을 확인한 뒤 **기회 보드 → 지금 탐색** 또는 **탐색 설정 → 자동 탐색 켜기**를 선택하세요. 서버가 켜져 있는 동안 기본 6시간마다 조회합니다. 네트워크 오류가 발생하면 직전 결과를 유지합니다. [탐색 범위와 설정](docs/SERVICE.md#discovery)
 
@@ -254,7 +254,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | [v0.16.2 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.2) · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | [v0.16.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.3) · [직전 v0.16.2](https://github.com/jyk3716/NextMove/releases/tag/v0.16.2) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |

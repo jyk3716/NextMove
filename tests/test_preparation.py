@@ -221,6 +221,21 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("부스 장식", json.dumps(saved, ensure_ascii=False))
         changed = self.db.action("demo", "scenario", {"step":"earlier"}, saved["rev"], self.now)
         self.assertNotIn("plan", board.find(changed, item["id"]))
+        self.assertTrue(board.find(changed, item["id"])["planReset"])
+        self.assertTrue(any("이전 준비 계획을 취소" in json.dumps(v, ensure_ascii=False) for v in changed["logs"]))
+        self.data, self.rev = dict(self.data, stamp=board.find(changed, item["id"])["stamp"]), changed["rev"]
+        again = self.resolve(self.preview())
+        self.assertNotIn("planReset", board.find(again, item["id"]))
+
+    def test_repeat_keeps_the_latest_notice(self):
+        s = self.db.action("demo", "scenario", {"step":"earlier"}, self.rev, self.now)
+        deadline = board.find(s, self.item["id"])["deadline"]
+        s = self.db.action("demo", "scenario", {"step":"repeat"}, s["rev"], self.now)
+        self.assertEqual(board.find(s, self.item["id"])["deadline"], deadline)
+        self.assertEqual((s["radar"]["alerts"], s["radar"]["scene"]), (0, "earlier"))
+        s = self.db.action("demo", "scenario", {"step":"lost"}, s["rev"], self.now)
+        s = self.db.action("demo", "scenario", {"step":"repeat"}, s["rev"], self.now)
+        self.assertEqual((s["radar"]["alerts"], s["radar"]["scene"]), (0, "lost"))
 
     def test_late_approval_after_rejection(self):
         preview = self.preview()
