@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -61,6 +61,39 @@ class PlanTests(unittest.TestCase):
             check.verify_upload(client, root)
         client.create_run.assert_not_called()
         client.create_feedback.assert_not_called()
+
+    def test_replay_non_batch_wire_order(self):
+        """Exercise the installed SDK serialization, not just mocked create_run."""
+        from langsmith import Client
+        from uuid import uuid4
+        with patch.object(Client, "request_with_retries") as wire, \
+                patch.object(Client, "read_project", return_value=SimpleNamespace(id=uuid4())), \
+                patch.object(Client, "create_feedback") as feedback:
+            client = Client(api_url="http://127.0.0.1:1", api_key="test-only", auto_batch_tracing=False)
+            root = check.publish(client)
+        posts = [json.loads(c.kwargs["request_kwargs"]["data"]) for c in wire.call_args_list
+                 if c.args[0] == "POST" and c.args[1].endswith("/runs")]
+        self.assertEqual(len(posts), 5)
+        order = posts[0]["dotted_order"]
+        self.assertTrue(order.endswith(root))
+        self.assertEqual(posts[0]["trace_id"], root)
+        self.assertEqual(posts[0]["id"], root)
+        self.assertTrue(all(r["trace_id"] == r["parent_run_id"] == root for r in posts[1:]))
+        self.assertTrue(all(r["dotted_order"].startswith(order + ".") and
+                            r["dotted_order"].endswith(r["id"]) for r in posts[1:]))
+        self.assertEqual([r["dotted_order"] for r in posts], sorted(r["dotted_order"] for r in posts))
+        for r in posts:
+            part = r["dotted_order"].split(".")[-1]
+            start = datetime.fromisoformat(r["start_time"])
+            self.assertEqual(part, start.strftime("%Y%m%dT%H%M%S%fZ") + r["id"])
+            if r.get("end_time"):
+                self.assertLessEqual(start, datetime.fromisoformat(r["end_time"]))
+        patches = [json.loads(c.kwargs["request_kwargs"]["data"]) for c in wire.call_args_list
+                   if c.args[0] == "PATCH" and c.args[1].endswith("/runs/" + root)]
+        self.assertEqual(len(patches), 1)
+        self.assertEqual(patches[0]["dotted_order"], order)
+        self.assertEqual(patches[0]["trace_id"], root)
+        self.assertEqual(feedback.call_count, 6)
 
     def test_redirect_unsubstantiated_plan_to_basic_guidance(self):
         exp = [dict(text="검색 원문을 연결했다.")]

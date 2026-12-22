@@ -1,7 +1,7 @@
 """E47 synthetic only. No browser, user profile, user files or calendar connection."""
 import argparse
 from hashlib import sha256
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import http.client
 from importlib.metadata import version
 import json
@@ -103,14 +103,25 @@ def exercise(live=False, port=11434):
     return report
 
 
-def publish(client):
+def publish(client, announce=None):
     """Replay only the verified, fixed synthetic trace. No caller-supplied payloads."""
     report = recorded()
     project = "NextMove-synthetic"
     root = uuid4()
+    # The non-batch LangSmith API requires an explicit order for traced runs.
+    # Replay timestamps describe upload order, not the historical model latency.
+    def order(start, run_id):
+        return f"{start.strftime('%Y%m%dT%H%M%S%fZ')}{run_id}"
+
+    start = datetime.now(timezone.utc)
+    root_order = order(start, root)
+    previous = start
     common = dict(project_name=project, trace_id=root)
+    if announce:
+        announce(str(root))
     client.create_run("E47-replay", {"case": "KDT", "excluded": report["excluded"]}, "chain",
-                      id=root, tags=["synthetic", "replay"], **common)
+                      id=root, tags=["synthetic", "replay"], start_time=start,
+                      dotted_order=root_order, **common)
     for name, kind, inputs, outputs in [
         ("checklist", "chain", {}, {"items": report["baseline"]}),
         ("read_application", "tool", {}, report["input"]),
@@ -118,11 +129,16 @@ def publish(client):
          {"response": report["response"]}),
         ("submit_plan", "tool", json.loads(report["response"]), {"plan": report["tasks"]}),
     ]:
-        client.create_run(name, inputs, kind, id=uuid4(), parent_run_id=root, outputs=outputs,
-                          end_time=board.clock(), **common)
+        child = uuid4()
+        child_start = max(datetime.now(timezone.utc), previous + timedelta(microseconds=1))
+        previous = max(datetime.now(timezone.utc), child_start)
+        client.create_run(name, inputs, kind, id=child, parent_run_id=root, outputs=outputs,
+                          start_time=child_start, end_time=previous,
+                          dotted_order=root_order + "." + order(child_start, child), **common)
     client.update_run(root, outputs={"trace": report["trace"], "seconds":report["seconds"],
                                      "baseline": report["baseline"], "personalized": report["tasks"],
-                                     "checks": report["scores"]}, end_time=board.clock(), trace_id=root)
+                                     "checks": report["scores"]}, end_time=max(datetime.now(timezone.utc), previous),
+                      trace_id=root, dotted_order=root_order)
     project_id = client.read_project(project_name=project).id
     for name, passed in report["scores"].items():
         client.create_feedback(run_id=root, key=name, score=int(passed), session_id=project_id,
@@ -162,7 +178,7 @@ if __name__ == "__main__":
         recorded()
         from langsmith import Client
         client = Client(api_key=key, api_url="https://api.smith.langchain.com", auto_batch_tracing=False)
-        root = publish(client) if args.upload else str(UUID(args.verify))
+        root = publish(client, announce=lambda run: print("LangSmith attempt:", run, flush=True)) if args.upload else str(UUID(args.verify))
         print("LangSmith", root, flush=True)
         verify_upload(client, root)
         print("Verified: 1 root, 4 child runs, 6 scores.")

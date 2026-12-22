@@ -38,7 +38,7 @@
 <a id="synthetic-trace"></a>
 ## 가상 추적과 평가
 
-전송을 선택하면 실행 ID를 출력하고, 같은 ID의 상위 기록 1개와 하위 기록 4개, 점수 6개를 다시 조회합니다. ID가 출력된 뒤 조회가 실패했다면 `--upload`를 반복하지 마세요. 아래 명령에서 ID를 교체해 조회만 다시 시도할 수 있습니다. E62에서는 전용 키가 없어 모의 통신까지만 확인했습니다.
+전송을 선택하면 첫 요청 전에 `LangSmith attempt:` 실행 ID를 출력하고, 같은 ID의 상위 기록 1개와 하위 기록 4개, 점수 6개를 다시 조회합니다. 오류나 중단이 발생하면 `--upload`를 반복하지 마세요. 아래 명령에서 ID를 교체해 조회만 다시 시도할 수 있습니다. E70은 최초 HTTP 400 오류를 처리하고 실제 SDK 직렬화 검사를 완료했으며 서버 확인은 별도입니다.
 
 ```powershell
 .runtime\Scripts\python.exe -B -m scripts.checks.preparation --verify "실행-ID"
