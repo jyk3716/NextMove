@@ -1,0 +1,73 @@
+name: Verify NextMove v0.16.0 network and clean installation
+on:
+  push:
+    branches: ['verify/v0.16.0-nm004-install']
+permissions:
+  contents: read
+concurrency: nextmove-nm004-install
+jobs:
+  fresh-install:
+    if: github.repository == 'jyk3716/NextMove' && !github.event.repository.private
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ad6291c49a7e82dea67fe0c3c102afe5ce8bd753
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact tag, fresh virtual environment and lock installation
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne 'ad6291c49a7e82dea67fe0c3c102afe5ce8bd753') { throw 'wrong candidate' }
+          python -m venv .verifyenv
+          if ($LASTEXITCODE -ne 0) { throw 'venv failed' }
+          $py = '.verifyenv/Scripts/python.exe'
+          & $py -m pip install --disable-pip-version-check --only-binary=:all: -q -r engine/requirements-lock.txt
+          if ($LASTEXITCODE -ne 0) { throw 'LOCK_INSTALL_FAILED' }
+          & $py -m pip check
+          if ($LASTEXITCODE -ne 0) { throw 'DEPENDENCY_CHECK_FAILED' }
+          & $py -c "import sys, json, importlib.metadata as m; import deepagents,langchain_google_genai,socksio; print('FRESH_INSTALL_OK',sys.version.split()[0],json.dumps({p:m.version(p) for p in ('deepagents','langchain','langchain-core','langgraph','langsmith')}))"
+          if ($LASTEXITCODE -ne 0) { throw 'IMPORT_FAILED' }
+          & $py -B -m unittest discover -s tests -p test_trace_054.py -q
+          if ($LASTEXITCODE -ne 0) { throw 'REPLAY_FAILED' }
+          & $py -B -m unittest discover -s tests -p test_context_review.py -q
+          if ($LASTEXITCODE -ne 0) { throw 'CONTEXT_FAILED' }
+          & $py -B -m unittest discover -s tests -p test_preparation.py -q
+          if ($LASTEXITCODE -ne 0) { throw 'PREPARATION_FAILED' }
+          Write-Output 'FRESH_INSTALL_AND_20_TESTS_PASS'
+        env:
+          LANGSMITH_TRACING: 'false'
+          LANGCHAIN_TRACING_V2: 'false'
+          PYTHONUTF8: '1'
+  public-source-check:
+    if: github.repository == 'jyk3716/NextMove' && !github.event.repository.private
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ad6291c49a7e82dea67fe0c3c102afe5ce8bd753
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Direct six connectors and duplicate replay (no private DB, no model)
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+          LANGSMITH_TRACING: 'false'
+          LANGCHAIN_TRACING_V2: 'false'
+        run: |
+          if ((git rev-parse HEAD) -ne 'ad6291c49a7e82dea67fe0c3c102afe5ce8bd753') { throw 'wrong candidate' }
+          python -B -S -X utf8 -m scripts.checks.network
+          $rc = $LASTEXITCODE
+          $report = Get-ChildItem evaluation/results/web_check_*.json | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $report) { throw 'REPORT_MISSING' }
+          $data = Get-Content -LiteralPath $report.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+          $summary = [ordered]@{candidate='ad6291c49a7e82dea67fe0c3c102afe5ce8bd753';exit=$rc;now=$data.now;mode=$data.mode;dns=$data.dns;reports=$data.reports;unique=$data.unique;official=$data.official;decisions=$data.after;recommendations=@($data.recommended).Count;repeat_alerts=$data.repeat_alerts;complete=$data.complete;all_sources_ok=$data.all_sources_ok;recommendation_verified=$data.recommendation_verified;model_calls=$data.model_calls;personal_db=$data.personal_db;elapsed_seconds=$data.elapsed_seconds}
+          Write-Output ('DIRECT_SOURCE_SUMMARY '+($summary | ConvertTo-Json -Depth 20 -Compress))
+          if ($rc -notin @(0,2)) { throw 'unexpected return code' }
+          if ($rc -eq 2) { Write-Warning 'Direct source check incomplete; see per-source report.' }
