@@ -43,6 +43,31 @@ class AdditionalCampuses(unittest.TestCase):
             self.assertNotIn("등록일", records[0]["source"])
             self.assertNotIn("다른 프로그램", records[0]["source"])
 
+    def test_dankook_notice_board(self):
+        base = sources.SITES["dkuNotice"][1]
+        link = sources.detail_url("dkuNotice", "?_dku_bbs_web_BbsPortlet_bbsMessageId=7")
+        self.assertIsNone(sources.detail_url("dku", link))
+        view = '<a href="#none" onclick="_dku_bbs_web_BbsPortlet_viewMessage(%d, true, false)">%s</a>'
+
+        def fetch(path):
+            if path.endswith("robots.txt"):
+                return "User-Agent: Googlebot\nDisallow: /documents/portlet_file_entry/"
+            if path == base:
+                return view % (7, "일반 AI 공모전 참가자 모집") + view % (8, "일반 고객센터 운영시간 안내") + view % (9, "행사 국제학술대회 개최")
+            self.assertEqual(path, link)
+            return ("<p>게시판 상세 내용을 볼 수 있는 페이지</p><p>AI 공모전 참가자 모집</p><p>visibility 조회수 5</p>"
+                    "<p>attach_file 파일첨부</p><p>참가신청서.hwp</p>"
+                    "<p>단국대학교 재학생을 위한 AI 공모전입니다. 신청 마감은 2027.01.10 오후 5시입니다.</p>"
+                    "<p>목록</p><p>arrow_drop_down 이전글 다른 소식</p><p>콘텐츠 실명제</p>")
+
+        rows, report = sources.collect_site("dkuNotice", date(2026, 12, 22), [], fetch, lambda _: None)
+        self.assertEqual((report["status"], report["found"], len(rows)), ("ok", 1, 1))
+        self.assertEqual(rows[0]["title"], "AI 공모전 참가자 모집")
+        self.assertTrue(rows[0]["source"].startswith("단국대학교 재학생"))
+        self.assertTrue(rows[0]["source"].endswith("오후 5시입니다."))
+        with self.assertRaises(ValueError):
+            sources.detail("dkuNotice", link, "기타", "<p>메뉴</p>" * 50)
+
     def test_wrong_section(self):
         self.assertIsNone(sources.detail_url("daegu", "/article/other/detail/999"))
         self.assertIsNone(sources.detail_url("koreatech", "/board.es?act=view&list_no=123&mid=other&bid=0105"))

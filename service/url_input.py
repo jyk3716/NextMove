@@ -165,7 +165,7 @@ def draft(url, html):
     if daker:
         record.update(title=page.lines[page.lines.index("공유")+1][:100],
                       org=page.lines[page.lines.index("주최")+1][:72])
-    for site in ("af", "dku", "khu", "daegu", "koreatech"):
+    for site in ("af", "dku", "dkuNotice", "khu", "daegu", "koreatech"):
         if sources.detail_url(site, url):
             try:
                 specific = sources.detail(site, url, title, html)

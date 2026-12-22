@@ -1,7 +1,10 @@
 "use strict";
 const campusNames = {dku:"단국대학교", khu:"경희대학교", daegu:"대구대학교", koreatech:"한국기술교육대학교"};
-const channels = {af:"AIFactory", dev:"Dev Event", dku:"단국대 SW", khu:"경희대 SW",
+const channels = {af:"AIFactory", dev:"Dev Event", dku:"단국대 SW", dkuNotice:"단국대 일반공지", khu:"경희대 SW",
   daegu:"대구대 SW", koreatech:"한국기술교육대 컴퓨터공학부"};
+const campusBoards = {dku:["dku","dkuNotice"]};
+const boardsOf = campus => campusBoards[campus] || (campus ? [campus] : []);
+const campusSites = Object.keys(campusNames).flatMap(boardsOf);
 function onBoard(c) {
   if (space === "mine" && state.radar?.sites && !state.radar.sites.includes(c.site)) return false;
   if (c.administrative || c.closed || c.expired || c.brief?.ended) return false;
@@ -312,7 +315,7 @@ function watchOptions() {
   const sites = r.sites || Object.keys(channels);
   const follow = r.followSchool !== false;
   const campus = r.campusSite;
-  const hint = campus ? channels[campus]+" 게시판 연결" :
+  const hint = campus ? boardsOf(campus).map(k=>channels[k]).join(", ")+" 게시판 연결" :
     state.profile.school ? "아직 연결되지 않은 학교예요. 아래에서 다른 대학 게시판을 선택할 수 있어요." :
     "내 조건에 소속 대학을 입력하면 지원하는 학교 게시판을 연결해요.";
   const controls = demo ? [["start",r.anchor?"처음부터":"세 공고 탐색"],["repeat","다시 탐색"],["earlier","마감 앞당김"],["lost","자격 상실"],["public","실제 공고 발췌 5건"]]
@@ -349,9 +352,9 @@ function watchOptions() {
       const auto = $("#followSchool").checked;
       $("#campusHint").textContent = auto ? hint : "다른 대학 게시판도 직접 선택할 수 있어요.";
       for (const input of $$('.watch input[name="site"]')) {
-        if (!Object.hasOwn(campusNames,input.value)) continue;
+        if (!campusSites.includes(input.value)) continue;
         input.disabled = auto;
-        input.checked = auto ? input.value===campus : sites.includes(input.value);
+        input.checked = auto ? boardsOf(campus).includes(input.value) : sites.includes(input.value);
       }
     };
     $("#followSchool").addEventListener("change", update);

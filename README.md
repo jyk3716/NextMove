@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**[v0.16.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.3)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**[v0.16.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.4)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -142,7 +142,7 @@ Windows와 Python 3.11~3.13 환경에서 저장소 루트의 `START_BASIC.cmd`�
 
 **내 조건 → 소속 대학**에 단국대·경희대·대구대·한국기술교육대 중 한 곳을 저장하면 해당 학교의 연결된 게시판을 탐색합니다. 다른 대학 게시판도 보려면 [탐색 설정](docs/SERVICE.md#discovery)에서 소속 대학 자동 선택을 해제하세요.
 
-공통 출처 2곳과 대학 게시판 4곳을 지원합니다. Daker 공개 해커톤은 Windows의 Edge와 Node.js 22 이상으로 동적 본문을 읽고, 단국대·경희대·대구대 게시판의 짧은 공고나 접수 기간을 찾기 어려운 공고는 Windows 한국어 OCR로 포스터를 함께 확인합니다. 탐색 설정에서 로컬 Qwen3.5 4B 보조 판독을 켜면 탐색 후 원본을 최대 한 장 더 읽습니다. [실측과 오독 사례](docs/EVALUATION.md#vision-039)를 참고하세요. 지원하지 않는 사이트는 공개 URL을 추가하거나 본문을 붙여 넣으세요. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
+공통 출처 2곳과 대학 네 곳의 게시판 5개를 지원합니다. 단국대는 SW중심대학사업단과 일반공지를 함께 확인합니다. Daker 공개 해커톤은 Windows의 Edge와 Node.js 22 이상으로 동적 본문을 읽고, 단국대·경희대·대구대 게시판의 짧은 공고나 접수 기간을 찾기 어려운 공고는 Windows 한국어 OCR로 포스터를 함께 확인합니다. 탐색 설정에서 로컬 Qwen3.5 4B 보조 판독을 켜면 탐색 후 원본을 최대 한 장 더 읽습니다. [실측과 오독 사례](docs/EVALUATION.md#vision-039)를 참고하세요. 지원하지 않는 사이트는 공개 URL을 추가하거나 본문을 붙여 넣으세요. 개인 데이터는 PC의 `data/nextmove.db`에 암호화 없이 저장됩니다.
 
 ## 실제 공고에서 어디까지 확인했나요?
 
@@ -254,7 +254,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | [v0.16.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.3) · [직전 v0.16.2](https://github.com/jyk3716/NextMove/releases/tag/v0.16.2) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | [v0.16.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.4) · [직전 v0.16.3](https://github.com/jyk3716/NextMove/releases/tag/v0.16.3) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |

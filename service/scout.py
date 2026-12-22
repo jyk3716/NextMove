@@ -20,6 +20,10 @@ board.TOPICS = policy.TOPICS = domains.Vocabulary(policy.TOPICS)
 CAMPUS = {"dku": ("단국", "죽전|천안"), "khu": ("경희", "서울|국제"),
           "daegu": ("대구", "경산|대명동"), "koreatech": ("한국기술교육", "천안|제1|제2")}
 
+# One school can have several boards. The first key identifies the school.
+BOARDS = {"dku": sources.DANKOOK}
+CAMPUS_BOARDS = set(CAMPUS) | {site for group in BOARDS.values() for site in group}
+
 
 def campus_site(school):
     name = re.sub(r"\s+", "", school or "").lower()
@@ -35,12 +39,13 @@ def campus_site(school):
 def source_selection(sites, follow, campus):
     if not follow:
         return sorted(set(sites))
-    return sorted((set(sites) - CAMPUS.keys()) | ({campus} if campus else set()))
+    return sorted((set(sites) - CAMPUS_BOARDS) | set(BOARDS.get(campus, (campus,) if campus else ())))
 
 
 def sync_sources(radar, profile):
     """Keep legacy custom selections. Only the original all-sites default follows automatically."""
-    follow = radar.setdefault("followSchool", set(radar["sites"]) in (set(sources.SITES), set(sources.LEGACY_SITES)))
+    follow = radar.setdefault("followSchool", set(radar["sites"]) in (
+        set(sources.SITES), set(sources.LEGACY_SITES), set(sources.FIRST_SIX)))
     radar["campusSite"] = campus_site(profile.get("school"))
     sites = source_selection(radar["sites"], follow, radar["campusSite"])
     if set(sites) == set(radar["sites"]):

@@ -16,12 +16,17 @@ from urllib.robotparser import RobotFileParser
 SITES = {
     "af": ("AIFactory", "https://aifactory.space/ko/competition"),
     "dku": ("단국대 SW중심대학사업단", "https://cms.dankook.ac.kr/web/swcup/-2024-"),
+    "dkuNotice": ("단국대 일반공지", "https://www.dankook.ac.kr/web/kor/-390"),
     "khu": ("경희대 SW중심대학사업단", "https://swedu.khu.ac.kr/bbs/board.php?bo_table=07_01"),
     "dev": ("Dev Event", "https://raw.githubusercontent.com/brave-people/Dev-Event/master/README.md"),
     "daegu": ("대구대 SW중심대학", "https://aisw.daegu.ac.kr/article/notice25/list?category_cd=&pageIndex=1&searchCondition=&searchKeyword="),
     "koreatech": ("한국기술교육대 컴퓨터공학부", "https://www.koreatech.ac.kr/board.es?bid=0105&mid=b10601000000"),
 }
 LEGACY_SITES = ("af", "dku", "khu", "dev")
+FIRST_SIX = ("af", "dku", "khu", "dev", "daegu", "koreatech")
+DANKOOK = ("dku", "dkuNotice")
+# The university-wide board also carries maintenance and survey notices. Read only opportunity titles.
+OPPORTUNITY = re.compile(r"모집|공모|(?<!학술)대회|해커톤|경진|캠프|인턴|현장실습|서포터즈|교육생|수강생|멘토링|특강|채용|챌린지|프로그램")
 BOT = "NextMoveOpportunity/0.6"
 LIMIT = 2_500_000
 BLOCKS = set("br p div section article tr li h1 h2 h3 h4 h5 hr dt dd dl ul ol".split())
@@ -123,7 +128,7 @@ def detail_url(site, href):
         m = re.fullmatch(r"/(?:ko/)?competitions/([0-9]{1,9})/?", parsed.path)
         if m:
             return "https://aifactory.space/ko/competitions/" + m[1]
-    if site == "dku" and parsed.path == urlsplit(base).path:
+    if site in DANKOOK and parsed.path == urlsplit(base).path:
         msg = q.get("_dku_bbs_web_BbsPortlet_bbsMessageId", [""])[0]
         if re.fullmatch("[0-9]{1,10}", msg):
             return (base + "?_dku_bbs_web_BbsPortlet_action=view_message"
@@ -145,10 +150,12 @@ def detail_url(site, href):
 def listing(site, html, *, balance=True):
     found, pinned = {}, set()
     page = Page(html)
-    for href, title in page.links + (page.message_links if site == "dku" else []):
+    for href, title in page.links + (page.message_links if site in DANKOOK else []):
         try:
             link = detail_url(site, href)
         except ValueError:
+            continue
+        if site == "dkuNotice" and not OPPORTUNITY.search(title):
             continue
         if link and title and (link not in found or len(found[link]) < len(title)):
             found[link] = title
@@ -199,10 +206,19 @@ def detail(site, link, title, html):
         stop = next((i for i, s in enumerate(lines) if re.match(r"^(?:이전글|다음글|첨부파일$|목록$)", s)
                      or attachment.fullmatch(s) or (site == "koreatech" and s.startswith("첨부파일"))), len(lines))
         lines = lines[:stop]
-    if site == "dku":
+    if site in DANKOOK:
         title = campus_title(lines, title)
         idx = next((i for i, s in enumerate(lines) if "조회수" in s), -1)
+        if site == "dkuNotice" and idx < 0:
+            raise ValueError("본문 확인 실패")
         lines = lines[idx+1:]
+        if site == "dkuNotice":
+            while lines and (lines[0].endswith("파일첨부") or re.fullmatch(
+                    r".{1,240}\.(?:hwpx?|pdf|docx?|xlsx?|zip|pptx?|jpe?g|png)", lines[0], re.I)):
+                lines = lines[1:]
+            stop = next((i for i, s in enumerate(lines)
+                         if re.match(r"(?:arrow_\w+ )?(?:이전글|다음글)", s) or s in ("콘텐츠 실명제", "공통 퀵링크")), len(lines))
+            lines = lines[:stop - 1] if stop and lines[stop - 1] == "목록" else lines[:stop]
     if site == "khu":
         idx = next((i for i, s in enumerate(lines) if s in ("본문", "페이지 정보")), -1)
         lines = lines[idx+1:]
@@ -225,7 +241,7 @@ def detail(site, link, title, html):
                source=text[:20000], truncated=len(text) > 20000, official=True)
     if organizer_url:
         row.update(organizerUrl=organizer_url, official=len(text) >= 35)
-    if site in ("daegu", "khu", "dku", "koreatech"):
+    if site in ("daegu", "khu", "koreatech") + DANKOOK:
         forms = {url for url, label in page.links
                  if re.search("신청|접수|등록|구글폼", label) and FORM.fullmatch(url)}
         if len(forms) == 1:

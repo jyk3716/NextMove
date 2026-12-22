@@ -5,7 +5,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from service import scout
+from service import scout, sources
 
 
 class CampusTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class CampusTests(unittest.TestCase):
         self.change("profile", school="경희대학교")
         self.assertTrue(self.db.wake.is_set())
         self.db.scan(scheduled=True)
-        self.assertEqual(self.calls, [["dev", "dku"], ["dev", "khu"]])
+        self.assertEqual(self.calls, [["dev", "dku", "dkuNotice"], ["dev", "khu"]])
         for name in ("", "미연결대"):
             self.assertEqual(self.change("profile", school=name)["sites"], ["dev"])
 
@@ -50,7 +50,7 @@ class CampusTests(unittest.TestCase):
         self.assertEqual(r["sites"], ["af", "khu"])
         self.assertEqual(r["campusSite"], "dku")
         r = self.change("settings", enabled=False, interval=3, sites=r["sites"], followSchool=True)
-        self.assertEqual(r["sites"], ["af", "dku"])
+        self.assertEqual(r["sites"], ["af", "dku", "dkuNotice"])
 
     def test_legacy(self):
         for custom in (False, True):
@@ -63,7 +63,18 @@ class CampusTests(unittest.TestCase):
                 db.execute("UPDATE spaces SET data=? WHERE id='mine'", (json.dumps(s),))
             r = self.db.action("mine")["radar"]
             self.assertEqual(r["followSchool"], not custom)
-            self.assertEqual(r["sites"], ["khu"] if custom else ["af", "dev", "dku"])
+            self.assertEqual(r["sites"], ["khu"] if custom else ["af", "dev", "dku", "dkuNotice"])
+
+    def test_six_source_default_gains_second_board(self):
+        for follow, expected in ((True, ["af", "dev", "dku", "dkuNotice"]), (False, list(sources.FIRST_SIX))):
+            radar = dict(scout.initial(), sites=list(sources.FIRST_SIX))
+            if not follow:
+                radar["followSchool"] = False
+            scout.sync_sources(radar, dict(school="단국대학교"))
+            self.assertEqual(radar["sites"], expected)
+        saved = dict(scout.initial(), sites=["af", "dev", "dku"], followSchool=True)
+        scout.sync_sources(saved, dict(school="단국대"))
+        self.assertEqual(saved["sites"], ["af", "dev", "dku", "dkuNotice"])
 
     def test_school_only_and_inflight(self):
         self.change("profile", school="단국대")
