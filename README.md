@@ -2,7 +2,7 @@
 
 흩어진 모집 공고를 모아 나에게 맞는 기회만 알리고, 지원 준비까지 돕는 개인 에이전트입니다.
 
-팀명: **AI빌더** | 대회: [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) | 현재 버전: [v0.16.5](https://github.com/jyk3716/NextMove/releases/tag/v0.16.5)
+팀명: **AI빌더** | 대회: [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) | 현재 버전: [v0.16.6](https://github.com/jyk3716/NextMove/releases/tag/v0.16.6)
 
 ![기회 보드](docs/images/board.png)
 
@@ -145,13 +145,18 @@ Deep Agents는 두 작업에 사용했습니다. 정해진 읽기 도구로 자�
 
 표본, 정답, 실패 사례는 [평가 결과](docs/EVALUATION.md)에 있습니다.
 
-## 기존 자산과 신규 구현 범위
+## 외부 자산과 새로 구현한 범위
+
+이전에 만든 제품이나 코드를 가져오지 않고, 아래 외부 자산 위에 서비스를 새로 구현했습니다.
 
 | 구분 | 내용 |
 | --- | --- |
-| 외부 자산 | LangChain Deep Agents, LangGraph, Ollama, Qwen3 4B, 글꼴과 아이콘, 공개 모집 페이지, Dev Event 목록 |
-| 직접 구현한 기반 (v0.8.0까지) | 공고 수집과 변경 감지, 개인 자격 대조, 추천과 철회 정책, SQLite 저장, 로컬 화면 |
-| 이후 새로 구현 | 경험을 고르는 맞춤 지원 계획, 준비일 배정, 준비할 일 화면, 계획과 일정의 분리 승인, 변경 시 계획 취소와 다시 계획, 학교와 개인 참가 조건 판정, 단국대 일반공지 탐색, LangSmith 재조회 검증 |
+| 외부 자산 | LangChain Deep Agents, LangGraph, LangSmith, Ollama, Qwen3 4B, 글꼴과 아이콘, 공개 모집 페이지, Dev Event 목록 |
+| 탐색과 판정 | 출처별 공고 수집, 중복 제거와 변경 감지, 학적과 교육 이력 및 참가 조건 대조, 추천·보류·정정·철회 정책 |
+| 에이전트 | 공고 검토와 맞춤 지원 계획의 도구와 지시문, 호출 순서와 횟수 제한, 모델 제안 검사 |
+| 계획과 승인 | 준비일 배정, 계획과 일정의 분리 승인, 공고 변경 시 계획 취소와 다시 계획 |
+| 화면과 저장 | 기회 보드, 준비할 일, 내 일정, 활동 기록, 로컬 SQLite 저장 |
+| 평가와 재현 | 평가 실행기, 모델 없는 재현 검사, 서비스 테스트, LangSmith 기록 재조회 |
 
 ## 한계
 

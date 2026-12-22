@@ -4,6 +4,11 @@
 
 v0.5.3부터 v0.7.1까지는 각 단계의 검증을 마친 커밋을 기준으로 소급해 구분했습니다. v0.6.2, v0.7.0, v0.7.1의 당시 실행 창은 0.6.1로 표시됩니다. 재현할 때는 태그와 커밋을 기준으로 확인하세요.
 
+## [v0.16.6](https://github.com/jyk3716/NextMove/releases/tag/v0.16.6) · 새로 구현한 범위 설명 정정 · Pre-release (2026-12-22)
+
+- README의 구현 범위에서 v0.8.0을 기준으로 한 구분을 없앤다. 서비스 전체를 새로 구현했으므로 외부 자산과 직접 구현한 내용으로 나눈다.
+- 서비스 기능과 판정 기준은 v0.16.5와 같다. 실행 창의 버전 표시만 바꿨다.
+
 ## [v0.16.5](https://github.com/jyk3716/NextMove/releases/tag/v0.16.5) · 문서 구조 개편과 실행 기록 분리 · Pre-release (2026-12-22)
 
 - README를 개요, 실행 방법, 서비스 구성, Deep Agents 활용, 실행 기록, 검증 결과, 한계 순으로 다시 작성한다. 이전 README의 세부 실험 안내는 [v0.16.4 README](https://github.com/jyk3716/NextMove/blob/v0.16.4/README.md)와 [평가 결과](docs/EVALUATION.md)에서 확인할 수 있다.
