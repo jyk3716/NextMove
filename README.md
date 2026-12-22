@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.16.0 제출 후보** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**[v0.16.0 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.0)** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -252,7 +252,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.16.0 제출 후보 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | [v0.16.0 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.0) · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |

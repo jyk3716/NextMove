@@ -7,19 +7,19 @@
 
 > 이 절이 개발 관리자(Instant)와 개발 에이전트의 공용 상태다. 아래 과거 기록은 당시 관찰이며 현재 작업 목록이 아니다. 새 세션은 먼저 이 절과 원격 main HEAD를 대조한다.
 
-- 원격 관측 기준: `main` [a3e2d28](https://github.com/jyk3716/NextMove/commit/a3e2d28dd694d62f66ceef0badc7756733d5dfe4). 제품 **v0.16.0 제출 후보**, 기존 발행 v0.8.0 Pre-release / Latest v0.4.3. [변경 이력](../CHANGELOG.md).
+- 제품 **[v0.16.0 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.0)** 발행 완료, 고정 대상 [ad6291c](https://github.com/jyk3716/NextMove/commit/ad6291c49a7e82dea67fe0c3c102afe5ce8bd753). 원격 main은 해당 제품 커밋 이후 발행 결과 문서만 갱신한다. 기존 정식 Latest v0.4.3 유지. [변경 이력](../CHANGELOG.md).
 - 현재 공개 범위: GitHub 저장소 메타데이터상 Public. 공개 범위 변경과 최종 제출은 명시적 사용자 승인 사항이다. 민감 자료는 이 문서에도 기록하지 않는다.
 - **발행 권한 정책 (2026-12-22 갱신):** 제품 버전 갱신, 검증된 신규 주석 태그 및 GitHub Release 발행은 [발행 전후 점검](CONTRIBUTING.md#release-authorization)을 충족하면 별도 승인 없이 자율 진행한다. 기존 태그 이동·삭제, 기존 릴리스 삭제, 공개 범위 변경 및 최종 제출은 승인 대상이다. 과거 기록의 발행 보류 조건은 이 최신 정책으로 대체하되 당시 발행 사실은 보존한다.
 - 목표: 12월 22일 화요일 20:00 KST 제출 마감. 핵심 흐름과 증빙·제출물 정합성을 우선한다. 제품 방향은 [인수인계](HANDOFF.md)와 [설계 기록](ARCHITECTURE.md)에 따른다.
-- NM-001·002 담당: 개발 에이전트 / main / 기준 3b8814e, 로컬 409bdcb(초기 clean). 원격 공유 문서 및 발행 정책 PR #2를 동기화했다. 제품은 변하지 않았다. 신규 모델 호출 한도 0/실제 0, 개인 DB 접근 0. 영상은 사용자 담당. 신규 기능·새 표본 평가·LangSmith 전송을 보류한다.
+- NM-001·002 기술 검증 종료: 개발 에이전트 / main / 기준 3b8814e, 로컬 409bdcb(초기 clean). 원격 공유 문서 및 발행 정책 PR #2를 동기화했고 제품은 변하지 않았다. 신규 모델 호출 0/0, 개인 DB 접근 0. 설명서·소스 ZIP 준비 완료, 영상·최종 ZIP 조립은 사용자 담당. 신규 기능·새 표본 평가·LangSmith 전송을 보류한다.
 - 마지막 보고된 검증: [E66·67](EVALUATION.md#individual-066) 네 분류 14/14(수정에 사용한 표본), 추천 대상 9/9 유지; 서비스 359개·엔진 56개·평가 11개·마감 3/3 통과(아래 기록). 신규 표본의 정확도는 미확인. [E59·60](EVALUATION.md#comparison-059) 실측 14/14회 소진, 경험 선택 일치 5/6. E61·62의 마감 근거 2/2회 소진, LangSmith 실전 전송 0회. 다른 한도는 해당 실험 기록에서 대조한다.
 
 ### 작업 목록과 완료 조건
 
 | ID | 우선순위 / 상태 | 작업 / 완료 조건 |
 | --- | --- | --- |
-| NM-001 | P0 / 진행 중 | 제출 후보 고정: 최신 원격·로컬 변경과 기존 실행 결과 대조, 심사에 필수인 흐름 및 깨끗한 환경 재현 확인, 필요한 검증 수행. 발행 조건을 충족한 신규 버전은 태그·Release까지 자율 발행하고 근거를 기록. [절차](CONTRIBUTING.md#release-authorization) |
-| NM-002 | P0 / 진행 중 | 제출물 정합성: 10쪽 설명서, 3분 이내 영상(사용자 담당), 고정 소스·실행법, 핵심 실행 기록 5건 이상, 기존 자산·Deep Agents 역할 및 한계를 대조. ZIP 1개와 민감 정보 제외 점검. [시연](DEMO.md) · [실행 기록](EXECUTION.md) |
+| NM-001 | P0 / 완료 | [고정 v0.16.0](https://github.com/jyk3716/NextMove/tree/ad6291c49a7e82dea67fe0c3c102afe5ce8bd753)과 [주석 태그·Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.16.0) 발행. 기존 검증 재사용, 깨끗한 사본 재현, 관련 검사 20/20 및 보안 확인. [발행 실행](https://github.com/jyk3716/NextMove/actions/runs/50996727177) |
+| NM-002 | P0 / 사용자 결정 | 기술 검증 완료: 10쪽 후보 PDF 및 315개 고정 소스 ZIP 검증, 실행 기록 6건 이상 대조. 사용자 영상(3분 이내) 추가 후 ZIP 한 개 조립과 최종 내부 내용 확인만 남음. [시연](DEMO.md) · [실행 기록](EXECUTION.md) |
 | NM-003 | P0 / 사용자 결정 | 최종 제출: 확정 ZIP과 제출 확인 화면 검증. 최종 제출만 사용자 명시 승인 없이 진행하지 않는다. 신규 태그·Release 발행은 NM-001의 검증 조건에 따른다. |
 | NM-004 | P1 / 환경 제약 | 실제 수집 검증: 가능한 환경에서 6개 출처 직접 조회, 원문 확보·실패 사유·자격/마감과 중복 알림 확인. 저장 응답 재생을 실측으로 집계하지 않음. [E61·62](EVALUATION.md#sources-061) |
 | NM-005 | P1 / 미검증 | 새 공고 독립 평가: 튜닝 전 선정 기준·정답을 고정하고 누락·오추천·보류를 분리. 기존 표본 회귀와 구분. 제출 필수 작업에 지장을 주면 보류. |
@@ -36,7 +36,9 @@
 - 깨끗한 Git ZIP 315개 파일에서 Python 3.13.5 기본 서버 기동, 정적 JS/CSS 5개 HTTP 200, 가상 state와 E27·E43·E47·E59 API 4개 HTTP 200 및 무세션 요청 403. 별도 설치가 없는 기본 모드; 기존 고정 Python 환경에서 Deep Agents 0.7.53 / LangChain 1.7.0 / LangGraph 1.3.4 / LangSmith 0.18.0 대조, E27 재생 1 + context_review 3 + preparation 16 = 20 검사 통과. 최초 온라인 패키지 설치와 신규 추론은 미실행.
 - 심사 기능: 관심/경험·불가일 입력, 가상 탐색 이벤트→추천/보류/변경/철회/무응답, 지원 준비와 사용자 승인·거절, [실측 실행 기록 6건](EXECUTION.md). Deep Agents의 `read_context`→`submit_assessment`, `read_application`→`submit_plan`을 각 [E27](../evaluation/reference/e27-demo.json) 및 [E47](../evaluation/reference/e47-demo.json) 기록으로 대조했다. E59 경험 번호 일치 5/6은 기존 가상 실측이다. 실제 판정과 승인 권한은 정책·사용자에게 남긴다.
 - 소스 ZIP에 DB·.env·ICS·런타임·가상환경 및 일반적인 토큰/개인키 서명 미검출. 내부 동결 ZIP도 검사했다. 로컬 Git 이력의 텍스트 blob 1,221개에서 해당 서명 0건, 금지 확장자/경로 없음. 휴리스틱 검사만으로 모든 비공개 정보 부재를 보증하지 않는다.
-- 남은 사항: 신규 실환경 6개 출처 조회, LangSmith 전송, 독립 표본은 보류. 기존 PDF는 이전 개발 버전이므로 후보 기준으로 갱신 필요. 새 시연 영상 및 최종 단일 ZIP 조립/제출은 별도 확인한다.
+- 발행 검증: [Actions 50996727177](https://github.com/jyk3716/NextMove/actions/runs/50996727177) 성공. 주석 태그 객체 `1938639e00930b76c8512fe7a32811faebdeb779` → 커밋 `ad6291c49a7e82dea67fe0c3c102afe5ce8bd753`, 고정 트리 `f46efc3ccce9eeab667b496765517cb3aa45d7d8`. Pre-release 및 기존 Latest v0.4.3, Public 유지 검증. 별도 발행 브랜치 `release/v0.16.0-ad6291c`에 고정 SHA 확인용 일회성 워크플로를 두었으며 제품 main 및 태그에는 포함하지 않았다. 이미 코드에 설정된 v0.16.0을 발행했으므로 문서만을 이유로 패치 번호를 올리지 않았다.
+- 제출용 자료(로컬 `NextMove-제출후보-v0.16.0` 폴더): `NextMove-v0.16.0-source.zip` SHA-256 `7752a0484c7ef47a72bf3c55540d302ea07cbaa14084f4d9c6c620ff35ccf59c`, 315 파일 각각 고정 Git blob과 일치, ZIP CRC 통과; `NextMove-v0.16.0.pdf` SHA-256 `ebf8bcf2b6907335ff3e0e36a67523d038a1584f45f5c7be53ce7dc1defb530c`, 10쪽·고정 SHA·렌더링 및 화면 발췌 확인. PDF와 소스는 제출용 로컬 사본이며 저장소에는 추가하지 않았다.
+- 남은 사항: 공식 [대회 안내](https://aifactory.space/ko/competitions/9326)의 3분 이내 최신 시연 영상 제작(사용자 담당), PDF·영상·고정 소스 ZIP을 단일 제출 ZIP으로 조립한 뒤 내용과 민감 정보 확인. 새 실환경 6개 출처 조회, LangSmith 전송, 독립 표본 및 최초 온라인 패키지 설치는 미검증/보류. 최종 제출은 미실행.
 
 ## 이전 개발 상태 · 2026-12-20 KST
 
