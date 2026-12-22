@@ -6,7 +6,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 
 [2026 LangChain Personal Agent Hackathon](https://aifactory.space/ko/competitions/9326) · **팀 AI빌더** · Python · LangChain Deep Agents · Ollama Qwen3 4B · SQLite
 
-**v0.16.0 개발본** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
+**v0.16.0 제출 후보** · [실행 방법](#3분-안에-체험하기) · [참가 자격과 준비 과제 평가](docs/EVALUATION.md#readiness-063) · [경험별 비교 기록](evaluation/reference/e59-demo.json) · [사용 가이드](docs/SERVICE.md#preparation)
 
 ## 한 사람의 지원 준비가 어떻게 달라지나요?
 
@@ -40,7 +40,7 @@ NextMove는 AI 프로젝트 기회를 찾는 대학생을 위해 국내외 공�
 | 승인과 저장 | [AI 계획](service/preparation.py)은 번호·중복 검증 후 LangGraph가 승인을 기다립니다. 날짜만 배정할 때는 모델과 그래프를 실행하지 않습니다. 두 방식 모두 불가일과 다른 계획을 확인하고 적용 전 최신 상태를 대조합니다. 모델에는 저장·일정 변경 권한이 없습니다. |
 | 기록과 평가 | 기본 앱은 로컬에서만 처리합니다. [선택형 LangSmith 재생](docs/SERVICE.md#synthetic-trace)은 무결성을 확인한 E47 가상 기록 하나로 도구·모델 응답과 기본 목록 대비 결과를 비교합니다. |
 
-**기존 자산과 새 구현** — 공개 모집 페이지와 Dev Event 목록, 오픈소스 모델·프레임워크, 글꼴·아이콘을 사용했습니다. 한 사람이 매주 사용하던 기회 탐색 기준을 바탕으로 공고 수집·변경 감지, 개인 자격 대조, 승인·철회, 로컬 화면과 평가 사례를 NextMove에서 구현했습니다. v0.8.0까지의 수집기·판정 정책·SQLite 저장소를 재사용했고 이번 개발본에서 경험 선택, 날짜 배정, 계획 승인과 가상 추적을 추가했습니다.
+**기존 자산과 새 구현** — 공개 모집 페이지와 Dev Event 목록, 오픈소스 모델·프레임워크, 글꼴·아이콘을 사용했습니다. 한 사람이 매주 사용하던 기회 탐색 기준을 바탕으로 공고 수집·변경 감지, 개인 자격 대조, 승인·철회, 로컬 화면과 평가 사례를 NextMove에서 구현했습니다. v0.8.0까지의 수집기·판정 정책·SQLite 저장소를 재사용했고 이번 후보에서 경험 선택, 날짜 배정, 계획 승인과 가상 추적을 추가했습니다.
 
 **평가** — [실제 모집 글 발췌 14건](docs/EVALUATION.md#audit-058)에서 명시된 마감 일치는 8/13에서 13/13으로 늘었습니다. [개인 참가와 학교 제한을 반영한 재검사](docs/EVALUATION.md#individual-066)에서 일반 추천·조건부 추천·확인 필요·제외가 기대값과 일치한 공고는 10건에서 14건으로 늘었습니다. 추천 탭의 9건은 그대로입니다. 수정에 사용한 표본의 회귀 검사이며 신규 공고 정확도는 아직 측정하지 않았습니다. [가상 공고 6건](docs/EVALUATION.md#comparison-059)에서 두 서류의 경험 선택이 모두 기준과 일치한 건수는 4건에서 5건으로 늘었습니다. 같은 표본으로 수정 전후를 비교했습니다.
 
@@ -252,7 +252,7 @@ Windows에서는 [scripts 폴더](scripts)에서 CHECK_046 후 VERIFY_046을 실
 
 | 구성 요소 | 버전 | 근거 |
 | --- | --- | --- |
-| 현재 웹 서비스 | v0.16.0 개발본 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
+| 현재 웹 서비스 | v0.16.0 제출 후보 · [직전 v0.8.0](https://github.com/jyk3716/NextMove/releases/tag/v0.8.0) · [변경 이력](CHANGELOG.md) | [통합 보드](web/discover.js) · [탐색과 판단](service/scout.py) · [재현](scripts/checks/discovery.py) |
 | 웹 검토 기준 | [v0.5.4 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.4) | [공고 조회와 제안](service/context_review.py) · [조건부 자격 확인](service/intake.py) · [회귀 결과](docs/EVALUATION.md#review-054) |
 | 복합 자격 평가 | [v0.5.3 Pre-release](https://github.com/jyk3716/NextMove/releases/tag/v0.5.3) | [실행기](scripts/evaluate_053.py) · [엔진 고정](evaluation/engine-052.json) |
 | 복합 자격 평가 데이터셋 | [recruitment-kr v1.2.0](https://github.com/jyk3716/NextMove/tree/dataset/v1.2.0/evaluation/datasets/v1.2.0) | [공고와 출처](evaluation/datasets/v1.2.0/README.md) |
