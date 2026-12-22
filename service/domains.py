@@ -81,7 +81,7 @@ def administrative(title, source):
 
 DEVELOPMENT = {"backend", "web_development", "frontend", "game", "mobile", "software"}
 BUILD = re.compile(
-    r"(?:앱|서비스|챗봇|소프트웨어|MVP|프로토타입|웹|게임|프로그램|프로젝트)(?:(?!연구·개발).){0,26}"
+    r"(?:앱|서비스|챗봇|소프트웨어|솔루션|MVP|프로토타입|웹|게임|프로그램|프로젝트)(?:(?!연구·개발).){0,26}"
     r"(?:구현|개발|제작|만들|만드|구축|배포|빌드)|(?:build|develop|ship|create).{0,30}\b(?:apps?|products?|services?|MVP|prototypes?|software)\b|"
     r"바이브\s*코딩|vibe coding|(?:활용한?|활용해|도구로|기반)\s*(?:코딩|개발|프로그래밍)|"
     r"(?:만든|만드는)\s*(?:앱|서비스|게임|웹)|코딩\s*(?:실습|대회|경진|교육)|프로그래밍\s*(?:실습|대회|교육)|"

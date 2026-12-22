@@ -94,6 +94,14 @@ def campus_limit(lines):
     group = re.fullmatch(rf"({school}(?:\s*[,·]\s*{school})+)\s+소속\s+재학생[.]?", target)
     if group and 2 <= target.count("대학교") <= 16:
         return ", ".join(re.split(r"\s*[,·]\s*", group[1]))
+    # The university qualifies the entire named academic audience, even when
+    # the final student status is phrased as a longer faculty/year condition.
+    academic_audience = re.fullmatch(
+        rf"({school})\s+(?:학부[·/ㆍ]대학원\s+재학생\s+및\s+(?:미취업|취업하지 않은)\s+졸업생|"
+        r"[가-힣A-Za-z· ]+(?:학부|학과|전공)\s+\d\s*(?:[~∼～–-]\s*\d\s*)?학년"
+        r"\s+중\s+(?:행사|교육|활동)\s*기간에\s+재학\s*중인\s*학생)[.]?", target)
+    if academic_audience and target.count("대학교") == 1:
+        return academic_audience[1]
     faculty = re.fullmatch(
         rf"({school})\s+[가-힣A-Za-z· /()]+(?:학부|학과|대학|전공)\)?\s+재학생"
         r"(?:\s*(?:※|\().{0,35}제외\)?)?", target)
@@ -135,13 +143,36 @@ def application_forms(lines):
 
 def supplement(fields, lines):
     """Only single, explicit target sections. Leave alternatives and exceptions unresolved."""
+    targets = [m[1] for line in lines if (m := TARGET.match(line))]
+    body = "\n".join(lines)
+    # A separate 'leave students allowed' statement is not an exclusive
+    # allow-list when the primary audience explicitly includes undergraduates.
+    if (fields["study_options"] in ("", "leave") and any(re.search(r"대학생(?:[,·ㆍ /]|$)", t) for t in targets)
+            and re.search(r"휴학생\s*(?:도\s*)?가능", body)
+            and not re.search(r"(?:재학생|대학생).{0,12}(?:제외|불가|금지)|휴학생\s*(?:만|전용)|또는|혹은", body)):
+        fields["study_options"] = "leave,student"
+        fields["rules"] = sorted(set(fields["rules"]) - {"undergraduate", "graduated"} | {"other_unknown"})
+    # An explicit previous-course prohibition applies even when the provider
+    # omits the word 'general' and only the card-based course type is known.
+    if (fields["kind"] != "non_kdt" and any(re.search(
+            r"(?:KDT|K-디지털\s*트레이닝|K-Digital Training)\s*수강\s*(?:경험|이력)이\s*없(?:는|어야)",
+            t, re.I) for t in targets)
+            and not re.search(r"심화|예외|또는|혹은|우대|제한\s*없|무관", body)):
+        rules = set(fields["rules"])
+        if "regular_completed" not in rules:
+            rules.discard("no_training_restriction")
+            rules.discard("prior_training_unknown")
+            rules.add("regular_unused")
+            fields["rules"] = sorted(rules)
     if fields["kind"] != "non_kdt" or sum(bool(TARGET.match(l)) for l in lines) != 1:
         return
     if not fields.get("schools") and (school := campus_limit(lines)):
         fields["schools"] = school
         if re.search(r"학부|학과|전공|대학 재학생", "\n".join(lines)):
             fields["department"] = "unknown"
-    body = "\n".join(lines)
+        if re.search(r"학부[·/ㆍ]대학원\s+재학생\s+및\s+(?:미취업|취업하지 않은)\s+졸업생", targets[0]):
+            fields["study_options"] = "student,graduate"
+            fields["rules"] = sorted(set(fields["rules"]) - {"undergraduate", "graduated"} | {"other_unknown"})
     if re.search(r"타\s*대학|다른\s*대학|전국|무관|제외|예외|외부|가점|예시|대학원생|누구든|"
                  r"이외|제한 없|(?:^|\n)(?:또는|혹은|단,)|(?:참여|신청|참가|지원)\s*가능", body):
         return

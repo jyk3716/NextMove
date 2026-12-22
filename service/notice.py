@@ -97,7 +97,10 @@ def application_deadline(text, *, organizer_title=""):
         if len(body) > 350:
             return "", ""
         try:
-            raw = timing.organizer_range(body, organizer_title) if extra else timing.full_years(body)
+            # A printed, already extended period with one exact date range
+            # is evidence; pending extensions and conflicting ranges still hold.
+            dated_body = re.sub(r"\s*\(연장(?:\s*확정)?\)\s*$", "", body)
+            raw = timing.organizer_range(dated_body, organizer_title) if extra else timing.full_years(dated_body)
             value = timing.registration_time(raw)
         except ValueError:
             incomplete.append(body.strip())
