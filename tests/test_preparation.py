@@ -78,6 +78,48 @@ class PlanTests(unittest.TestCase):
         client.update_run.assert_not_called()
         client.read_run.assert_not_called()
 
+    def test_verify_smithdb_stored_casing_and_output_detail(self):
+        from langsmith.types.run import Run
+        from langsmith._models import construct_type
+        from uuid import uuid4
+        report = check.recorded()
+        root, project = str(uuid4()), str(uuid4())
+        payload = dict(checks=report["scores"], personalized=report["tasks"], trace=report["trace"])
+        # Use SDK response construction: the wire returns the stored lowercase
+        # types although the generated Literal type only lists uppercase.
+        def row(name, kind, run_id, parents, outputs=None):
+            return construct_type(type_=Run, value=dict(
+                id=run_id, trace_id=root, project_id=project, name=name,
+                run_type=kind, parent_run_ids=parents, outputs=outputs))
+        primary = row("E47-replay", "chain", root, [], payload)
+        rows = [primary] + [row(n, t, str(uuid4()), [root]) for n, t in
+                            [("checklist", "chain"), ("read_application", "tool"),
+                             ("qwen3:4b", "llm"), ("submit_plan", "tool")]]
+        client = Mock()
+        client.read_project.return_value.id = project
+        client.traces.list_runs = AsyncMock(return_value=SimpleNamespace(items=rows, next_cursor=None))
+        client.list_feedback.return_value = [SimpleNamespace(key=k, score=int(v))
+                                            for k, v in report["scores"].items()]
+        client.runs.retrieve = AsyncMock(return_value=row("E47-replay", "chain", root, [], payload))
+        status = []
+        check.verify_upload(client, root, report_status=status.append)
+        self.assertIn("Run names and types: matched.", status)
+        self.assertIn("Root outputs: checks, personalized plan, tool trace matched.", status)
+        client.runs.retrieve.assert_not_awaited()
+        primary.outputs = None
+        check.verify_upload(client, root)
+        client.runs.retrieve.assert_awaited_once()
+        primary.outputs = dict(payload, trace=[])
+        with self.assertRaisesRegex(board.Bad, "trace"):
+            check.verify_upload(client, root)
+        primary.outputs = payload
+        rows[1].run_type = "tool"
+        with self.assertRaises(board.Bad):
+            check.verify_upload(client, root)
+        client.create_run.assert_not_called()
+        client.update_run.assert_not_called()
+        client.create_feedback.assert_not_called()
+
     def test_verify_smithdb_feedback_aggregate(self):
         from langsmith.types.run import Run, FeedbackStats
         from uuid import uuid4

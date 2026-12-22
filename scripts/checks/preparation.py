@@ -156,7 +156,17 @@ async def read_trace(client, root, project_id):
                  "TRACE_ID", "OUTPUTS", "FEEDBACK_STATS"],
     )
     board.ensure(not page.next_cursor, "가상 추적이 예상보다 큽니다.")
-    return page.items or []
+    runs = page.items or []
+    roots = [r for r in runs if str(r.id) == root and str(r.trace_id) == root
+             and str(r.project_id) == project_id]
+    if len(roots) == 1 and roots[0].outputs is None:
+        # Use the same event loop for both calls on the shared async client.
+        detail = await client.runs.retrieve(
+            root, project_id=project_id, selects=["ID", "PROJECT_ID", "TRACE_ID", "OUTPUTS"])
+        board.ensure(str(detail.id) == root and str(detail.trace_id) == root
+                     and str(detail.project_id) == project_id, "가상 상위 실행 상세 ID 확인 필요")
+        roots[0].outputs = detail.outputs
+    return runs
 
 
 def verify_upload(client, root, report_status=None):
@@ -173,13 +183,24 @@ def verify_upload(client, root, report_status=None):
                  and all(str(r.trace_id) == root and str(r.project_id) == project_id for r in runs),
                  "가상 추적 ID 및 프로젝트 확인 필요")
     run = roots[0]
-    board.ensure(run.name == "E47-replay" and run.run_type == "CHAIN" and not run.parent_run_ids
-                 and run.outputs and run.outputs.get("checks") == expected["scores"]
-                 and run.outputs.get("personalized") == expected["tasks"]
-                 and run.outputs.get("trace") == expected["trace"], "가상 계획 기록 확인 필요")
-    names = {"checklist": "CHAIN", "read_application": "TOOL", "qwen3:4b": "LLM", "submit_plan": "TOOL"}
+    # The API returns the originally stored casing, even when the SDK's
+    # generated RunType annotation lists uppercase literals only.
+    def kind(row):
+        return (row.run_type or "").casefold()
+
+    board.ensure(run.name == "E47-replay" and kind(run) == "chain"
+                 and not run.parent_run_ids, "가상 상위 실행 이름·유형·부모 확인 필요")
+    names = {"checklist": "chain", "read_application": "tool", "qwen3:4b": "llm", "submit_plan": "tool"}
     board.ensure(len(runs) == 5 and len(children) == 4
-                 and {c.name: c.run_type for c in children} == names, "하위 실행 4건 확인 필요")
+                 and {c.name: kind(c) for c in children} == names, "하위 실행 이름·유형 확인 필요")
+    if report_status:
+        report_status("Run names and types: matched.")
+    outputs = run.outputs
+    board.ensure(isinstance(outputs, dict), "가상 상위 실행 출력 미조회")
+    for field, target in (("checks", "scores"), ("personalized", "tasks"), ("trace", "trace")):
+        board.ensure(outputs.get(field) == expected[target], f"가상 상위 실행 출력 불일치: {field}")
+    if report_status:
+        report_status("Root outputs: checks, personalized plan, tool trace matched.")
     want = {k: int(v) for k, v in expected["scores"].items()}
     # SmithDB independently aggregates actual feedback points, not the root
     # outputs. Require one numeric point per expected key; a legacy feedback
