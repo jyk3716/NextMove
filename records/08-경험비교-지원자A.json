@@ -1,0 +1,108 @@
+{
+  "기록": "같은 공고, 다른 경험 (지원자A)",
+  "원본": "evaluation/reference/e59-demo.json revised.rows[0]",
+  "가상 입력": true,
+  "experiment": "E59-61",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "started": "2026-12-20T17:24:58+09:00",
+  "내용": {
+    "id": "P01",
+    "baseline": [
+      "지원서 준비",
+      "프로젝트 기획서 준비"
+    ],
+    "request": "8896edded1c58a50d3f82384c2f80d77a4cfef953b2434209ba1d8cd851c6e47",
+    "input": {
+      "공고": "백엔드 API 개발 인턴",
+      "원문 일부": "API의 안정성과 장애 대응 경험을 봅니다.\n제출서류: 지원서, 프로젝트 기획서",
+      "제출물": [
+        {
+          "document": 1,
+          "name": "지원서"
+        },
+        {
+          "document": 2,
+          "name": "프로젝트 기획서"
+        }
+      ],
+      "경험": [
+        {
+          "experience": 1,
+          "text": "공연 포스터를 그렸다."
+        },
+        {
+          "experience": 2,
+          "text": "결제 API의 중복 요청을 캐시로 차단했다."
+        }
+      ]
+    },
+    "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서: 결제 API의 중복 요청을 캐시로 차단했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서: 결제 API의 중복 요청을 캐시로 차단했다를 응용해, API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.\"\n    }\n  ]\n}",
+    "tasks": [
+      {
+        "doc": "지원서",
+        "day": "2026-12-21",
+        "experience": 2,
+        "action": "지원서: 결제 API의 중복 요청을 캐시로 차단했다.",
+        "ai": true
+      },
+      {
+        "doc": "프로젝트 기획서",
+        "day": "2026-12-23",
+        "experience": 2,
+        "action": "프로젝트 기획서: 결제 API의 중복 요청을 캐시로 차단했다를 응용해, API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.",
+        "ai": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "read_application",
+        "id": "546d38d195084c73afbb60d36b743861"
+      },
+      {
+        "tool": "submit_plan",
+        "id": "2fddc5ab1d41465cb5f5793df73cbb4a"
+      }
+    ],
+    "scores": {
+      "documents": true,
+      "experience": true,
+      "distinct": true,
+      "days": true,
+      "approval": true
+    },
+    "changed_days": [
+      {
+        "doc": "지원서",
+        "day": "2026-12-21",
+        "experience": 2,
+        "action": "지원서: 결제 API의 중복 요청을 캐시로 차단했다.",
+        "ai": true
+      },
+      {
+        "doc": "프로젝트 기획서",
+        "day": "2026-12-22",
+        "experience": 2,
+        "action": "프로젝트 기획서: 결제 API의 중복 요청을 캐시로 차단했다를 응용해, API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.",
+        "ai": true
+      }
+    ],
+    "seconds": 29.562,
+    "display": [
+      {
+        "doc": "지원서",
+        "day": "2026-12-21",
+        "experience": 2,
+        "action": "지원서에 ‘결제 API의 중복 요청을 캐시로 차단했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+        "ai": true
+      },
+      {
+        "doc": "프로젝트 기획서",
+        "day": "2026-12-23",
+        "experience": 2,
+        "action": "프로젝트 기획서에 ‘결제 API의 중복 요청을 캐시로 차단했다’ 경험을 활용하세요. API의 안정성과 장애 대응을 개선하는 기능을 구현하고, 이를 통해 결제 시 중복 요청이 발생하지 않도록 하는 실험을 설계하여 성공을 검증할 예정입니다.",
+        "ai": true
+      }
+    ]
+  }
+}

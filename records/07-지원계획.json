@@ -1,0 +1,86 @@
+{
+  "기록": "맞춤 지원 계획",
+  "원본": "evaluation/reference/e47-demo.json",
+  "가상 입력": true,
+  "내용": {
+    "experiment": "E47",
+    "synthetic": true,
+    "live": true,
+    "complete": true,
+    "requests": 1,
+    "model": "qwen3:4b",
+    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "sdk": "0.7.53",
+    "started": "2026-12-20T13:58:00+09:00",
+    "excluded": [
+      "2026-12-20",
+      "2026-12-22"
+    ],
+    "baseline": [
+      "지원서 준비",
+      "프로젝트 기획서 준비"
+    ],
+    "input": {
+      "공고": "AI 에이전트 프로젝트 · KDT 심화 과정",
+      "원문 일부": "AI 에이전트 프로젝트 · KDT 심화 과정\n지원 자격: 일반 KDT 수료자, 심화 과정 미수강자\n접수 마감: 2026.12.27 18:00\n행사 일시: 2027.01.10 14:00\n제출물: 지원서, 프로젝트 기획서",
+      "제출물": [
+        {
+          "document": 1,
+          "name": "지원서"
+        },
+        {
+          "document": 2,
+          "name": "프로젝트 기획서"
+        }
+      ],
+      "경험": [
+        {
+          "experience": 1,
+          "text": "동아리 축제에서 부스 장식을 담당했다."
+        },
+        {
+          "experience": 2,
+          "text": "Python으로 AI 에이전트의 도구 호출 오류를 분석하고 재시도 로직을 구현했다."
+        }
+      ]
+    },
+    "payload": "8d18bc2970cd59bb55e7223aae5b765a1fc901978c9e54eef48b424a47bc367d",
+    "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 2,\n      \"action\": \"지원서에 AI 에이전트 도구 호출 오류 분석 과정과 재시도 로직 구현 역할을 구체적으로 설명하세요.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 2,\n      \"action\": \"프로젝트 기획서에 AI 에이전트 도구 호출 오류 재시도 로직을 구현하는 데 필요한 기술 스택과 성공 측정 지표를 명확히 정의하세요.\"\n    }\n  ]\n}",
+    "tasks": [
+      {
+        "doc": "지원서",
+        "day": "2026-12-21",
+        "experience": 2,
+        "action": "지원서에 AI 에이전트 도구 호출 오류 분석 과정과 재시도 로직 구현 역할을 구체적으로 설명하세요.",
+        "ai": true
+      },
+      {
+        "doc": "프로젝트 기획서",
+        "day": "2026-12-23",
+        "experience": 2,
+        "action": "프로젝트 기획서에 AI 에이전트 도구 호출 오류 재시도 로직을 구현하는 데 필요한 기술 스택과 성공 측정 지표를 명확히 정의하세요.",
+        "ai": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "read_application",
+        "id": "a3ffca12cfb54e6bb76eef2a41bc9ff0"
+      },
+      {
+        "tool": "submit_plan",
+        "id": "03fce11e57134f6cb470f546eacaa935"
+      }
+    ],
+    "scores": {
+      "documents": true,
+      "relevance": true,
+      "distinct_actions": true,
+      "dates": true,
+      "approval": true,
+      "applied": true
+    },
+    "seconds": 35.844,
+    "ended": "2026-12-20T13:58:36+09:00"
+  }
+}

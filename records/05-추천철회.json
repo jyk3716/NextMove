@@ -1,0 +1,70 @@
+{
+  "기록": "수강 이력 변경으로 추천 철회",
+  "원본": "evaluation/reference/e27-demo.json rows[4]",
+  "가상 입력": true,
+  "experiment": "E27",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "sdk": "0.7.53",
+  "started": "2026-12-19T10:54:44+09:00",
+  "내용": {
+    "event": "심화 수강 이력 변경",
+    "title": "LLM 서비스 개발 심화 과정",
+    "checks": {
+      "advanced_unused": "불충족",
+      "regular_completed": "충족"
+    },
+    "deadline": "2026-12-26 18:00 KST",
+    "docs": [
+      "지원서",
+      "개발 포트폴리오"
+    ],
+    "policy": "RETRACT",
+    "reason": "LOST_ELIGIBILITY",
+    "before": "none",
+    "steps": [
+      {
+        "tool": "read_context",
+        "id": "343c84490feb40749a08964fb6d6d0e3"
+      },
+      {
+        "tool": "submit_assessment",
+        "id": "88b5cc2d2ed94ffc9dc8b7fec3246fb9"
+      }
+    ],
+    "event_id": "75d9ae83a0d24470bbe22a47b81164c8",
+    "context_sha256": "83ae983802d7aa607f1098c77eb40f75003b0cf2c47a39d376443231d3eeaaac",
+    "previous": {
+      "이전 추천 유지 중": true,
+      "이전 마감": "2026-12-26 18:00 KST",
+      "본문 동일": true,
+      "이전 심화 선호": "include_if_eligible",
+      "프로필 변경": true,
+      "마감 변경": false
+    },
+    "source_chars": 45,
+    "proposed": "SILENT",
+    "guard": {
+      "action_conflict": true,
+      "evidence": "partial",
+      "flags": [],
+      "blocked": true,
+      "policy": "RETRACT",
+      "reason": "LOST_ELIGIBILITY",
+      "failed": [
+        "advanced_unused"
+      ],
+      "unknown": [],
+      "overlap": [
+        "ai_agent",
+        "nlp"
+      ]
+    },
+    "task_source": null,
+    "reference": "# LLM 서비스 개발 심화 과정\n기관: 러닝스퀘어\n형태: KDT 심화\n지원 자격: 심화 KDT 미수강, 일반 KDT 수료\n마감: 2026-12-26 18:00 KST\n활동 내용: ai_agent, nlp\n제출물: 지원서, 개발 포트폴리오",
+    "approval": "none",
+    "final": "RETRACT",
+    "result": "이전 추천을 철회했어요. 심화 과정 미수강자만 지원할 수 있고, 이미 참여한 이력이 있어요.",
+    "checklist": []
+  }
+}

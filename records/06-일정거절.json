@@ -1,0 +1,72 @@
+{
+  "기록": "일정 등록 거절",
+  "원본": "evaluation/reference/e27-demo.json rows[5]",
+  "가상 입력": true,
+  "experiment": "E27",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "sdk": "0.7.53",
+  "started": "2026-12-19T10:54:44+09:00",
+  "내용": {
+    "event": "일정 등록 거절",
+    "title": "AI 에이전트 빌더 해커톤",
+    "checks": {
+      "undergraduate": "충족"
+    },
+    "deadline": "2026-12-22 18:00 KST",
+    "docs": [
+      "참가 신청서",
+      "프로젝트 기획서 1쪽",
+      "GitHub 저장소 링크"
+    ],
+    "policy": "RECOMMEND",
+    "reason": "ELIGIBLE_AND_RELEVANT",
+    "before": "pending",
+    "steps": [
+      {
+        "tool": "read_context",
+        "id": "1bf454d145444489ba80a81d4cfb3b2c"
+      },
+      {
+        "tool": "submit_assessment",
+        "id": "ecd09f2f2b3b430cb61d6f7e0a4875ca"
+      }
+    ],
+    "event_id": "be3804cb900d49ee8c02be1ba58c29d7",
+    "context_sha256": "118e76e50878ccb1e81309c455b52d183881be6d778c98df307ef0e6f6b0e2ee",
+    "previous": {
+      "이전 추천 유지 중": true,
+      "이전 마감": "2026-12-22 18:00 KST",
+      "본문 동일": true,
+      "이전 심화 선호": "include_if_eligible",
+      "프로필 변경": true,
+      "마감 변경": false
+    },
+    "source_chars": 45,
+    "proposed": "RECOMMEND",
+    "guard": {
+      "action_conflict": false,
+      "evidence": "partial",
+      "flags": [],
+      "blocked": false,
+      "policy": "RECOMMEND",
+      "reason": "ELIGIBLE_AND_RELEVANT",
+      "failed": [],
+      "unknown": [],
+      "overlap": [
+        "ai_agent",
+        "nlp"
+      ]
+    },
+    "task_source": "model_draft",
+    "reference": "# AI 에이전트 빌더 해커톤\n기관: 빌더스 랩\n형태: 일반 공고\n지원 자격: 재학생\n마감: 2026-12-22 18:00 KST\n활동 내용: ai_agent, nlp\n제출물: 참가 신청서, 프로젝트 기획서 1쪽, GitHub 저장소 링크",
+    "approval": "rejected",
+    "final": "RECOMMEND",
+    "result": "재학생 지원 요건을 충족하고 관심 분야와 맞는 프로젝트예요.",
+    "checklist": [
+      "참가 신청서 준비",
+      "프로젝트 기획서 1쪽 준비",
+      "GitHub 저장소 링크 준비"
+    ]
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "기록": "자동 탐색 3회와 자격 상실",
+  "원본": "evaluation/reference/e43-demo.json agent",
+  "가상 입력": true,
+  "experiment": "E43",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "sdk": "0.7.53",
+  "started": "2026-12-19T15:18:38+09:00",
+  "내용": {
+    "scans": [
+      {
+        "step": "new",
+        "at": "2026-12-19T10:00:00+09:00",
+        "alerts": 1,
+        "calls": 1,
+        "final": "RECOMMEND",
+        "approval": "pending",
+        "deadline": "2026-12-26T18:00",
+        "tasks": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "cards": [
+          "SILENT",
+          "DEFER",
+          "RECOMMEND"
+        ],
+        "seconds": 28.067
+      },
+      {
+        "step": "repeat",
+        "at": "2026-12-19T11:00:00+09:00",
+        "alerts": 0,
+        "calls": 0,
+        "final": "RECOMMEND",
+        "approval": "approved",
+        "deadline": "2026-12-26T18:00",
+        "tasks": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "cards": [
+          "SILENT",
+          "DEFER",
+          "RECOMMEND"
+        ],
+        "seconds": 0.013
+      },
+      {
+        "step": "earlier",
+        "at": "2026-12-19T12:00:00+09:00",
+        "alerts": 1,
+        "calls": 1,
+        "final": "UPDATE",
+        "approval": "pending",
+        "deadline": "2026-12-22T18:00",
+        "tasks": [
+          "지원서 준비",
+          "프로젝트 기획서 준비"
+        ],
+        "cards": [
+          "SILENT",
+          "DEFER",
+          "UPDATE"
+        ],
+        "seconds": 29.614
+      }
+    ],
+    "history": [
+      {
+        "time": "2026-12-19T10:00:00+09:00",
+        "key": "1be56bde31fb44f14f6fa1dd",
+        "title": "AI 에이전트 프로젝트 · KDT 심화 과정",
+        "decision": "RECOMMEND",
+        "reason": "일반 KDT를 수료했고 심화 과정은 아직 수강하지 않아 두 요건을 모두 충족해요.",
+        "changes": [
+          "처음 발견"
+        ],
+        "event": "abf592b426e74c358d9c3d8d6dd4da2b",
+        "approval": "approved",
+        "assessment": {
+          "proposed": "RECOMMEND",
+          "final": "RECOMMEND",
+          "source": "model_draft",
+          "blocked": false,
+          "steps": [
+            {
+              "tool": "read_context",
+              "id": "1cc4675f5d7c40f382a425c09729d901"
+            },
+            {
+              "tool": "submit_assessment",
+              "id": "9c608e6032ca416f945f43d5420c7283"
+            }
+          ],
+          "context": "da790d48b8ec8dd3c851baf94526279a33801337f57a2919fcbbe7d1891d01ea",
+          "previous": {
+            "이전 추천 유지 중": false
+          },
+          "tasks": [
+            "지원서 준비",
+            "프로젝트 기획서 준비"
+          ],
+          "at": "2026-12-19T10:00:00+09:00"
+        }
+      },
+      {
+        "time": "2026-12-19T12:00:00+09:00",
+        "key": "1be56bde31fb44f14f6fa1dd",
+        "title": "AI 에이전트 프로젝트 · KDT 심화 과정",
+        "decision": "UPDATE",
+        "reason": "지원 마감이 2026-12-26 18:00 KST에서 2026-12-22 18:00 KST로 변경됐어요. 2026-12-21 18:00 KST까지 제출물을 준비하세요.",
+        "changes": [
+          "접수 마감 2026-12-26T18:00 → 2026-12-22T18:00"
+        ],
+        "event": "7a40ab68c3704c61b868c4d277a1533c",
+        "approval": "rejected",
+        "assessment": {
+          "proposed": "RECOMMEND",
+          "final": "UPDATE",
+          "source": "retained",
+          "blocked": true,
+          "steps": [
+            {
+              "tool": "read_context",
+              "id": "53fdbabe6360445fa65612bab15f5e64"
+            },
+            {
+              "tool": "submit_assessment",
+              "id": "a531d1be726d42dca8d375650603e2d3"
+            }
+          ],
+          "context": "d7a8c5ef1f80862617e96f1b00dea06e0663ce55f023320149daf052f271ebb4",
+          "previous": {
+            "이전 추천 유지 중": true,
+            "이전 마감": "2026-12-26 18:00 KST",
+            "본문 동일": false,
+            "이전 심화 선호": "include_if_eligible",
+            "프로필 변경": false,
+            "마감 변경": true
+          },
+          "tasks": [
+            "지원서 준비",
+            "프로젝트 기획서 준비"
+          ],
+          "at": "2026-12-19T12:00:00+09:00"
+        }
+      }
+    ],
+    "after_profile": "RETRACT",
+    "stale_approval_refused": true,
+    "personal_db": false
+  }
+}

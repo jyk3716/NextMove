@@ -1,0 +1,92 @@
+{
+  "기록": "같은 공고, 다른 경험 (지원자B)",
+  "원본": "evaluation/reference/e59-demo.json revised.rows[6]",
+  "가상 입력": true,
+  "experiment": "E59-61",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "started": "2026-12-20T17:24:58+09:00",
+  "내용": {
+    "id": "P07",
+    "baseline": [
+      "지원서 준비",
+      "프로젝트 기획서 준비"
+    ],
+    "request": "4c6a39dc183d38b803d28430c0146200ff9884f206fac223d4a89d642ca336b2",
+    "input": {
+      "공고": "백엔드 API 개발 인턴",
+      "원문 일부": "API의 안정성과 장애 대응 경험을 봅니다.\n제출서류: 지원서, 프로젝트 기획서",
+      "제출물": [
+        {
+          "document": 1,
+          "name": "지원서"
+        },
+        {
+          "document": 2,
+          "name": "프로젝트 기획서"
+        }
+      ],
+      "경험": [
+        {
+          "experience": 1,
+          "text": "서버 장애 시 API 요청을 큐에 보관해 복구했다."
+        },
+        {
+          "experience": 2,
+          "text": "공연 포스터를 그렸다."
+        }
+      ]
+    },
+    "response": "{\n  \"steps\": [\n    {\n      \"document\": 1,\n      \"experience\": 1,\n      \"action\": \"지원서: 서버 장애 시 API 요청을 큐에 보관해 복구했다.\"\n    },\n    {\n      \"document\": 2,\n      \"experience\": 1,\n      \"action\": \"프로젝트 기획서: 서버 장애 시 API 요청을 큐에 보관해 복구했다를 응용해, API의 안정성과 장애 대응을 개선하기 위한 실험을 제안합니다.\"\n    }\n  ]\n}",
+    "tasks": [
+      {
+        "doc": "지원서",
+        "day": "2026-12-21",
+        "experience": 1,
+        "action": "지원서: 서버 장애 시 API 요청을 큐에 보관해 복구했다.",
+        "ai": true
+      },
+      {
+        "doc": "프로젝트 기획서",
+        "day": "2026-12-23",
+        "experience": 1,
+        "action": "프로젝트 기획서: 서버 장애 시 API 요청을 큐에 보관해 복구했다를 응용해, API의 안정성과 장애 대응을 개선하기 위한 실험을 제안합니다.",
+        "ai": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "read_application",
+        "id": "66d2f099cb2a4e3ba97f0a915844e16b"
+      },
+      {
+        "tool": "submit_plan",
+        "id": "1d3c7c99662648be86ed8b9d638c232d"
+      }
+    ],
+    "scores": {
+      "documents": true,
+      "experience": true,
+      "distinct": true,
+      "days": true,
+      "approval": true
+    },
+    "seconds": 16.265,
+    "display": [
+      {
+        "doc": "지원서",
+        "day": "2026-12-21",
+        "experience": 1,
+        "action": "지원서에 ‘서버 장애 시 API 요청을 큐에 보관해 복구했다’ 경험을 쓰세요. 해결하려던 문제와 직접 맡은 역할을 구분해 보세요.",
+        "ai": true
+      },
+      {
+        "doc": "프로젝트 기획서",
+        "day": "2026-12-23",
+        "experience": 1,
+        "action": "프로젝트 기획서에 ‘서버 장애 시 API 요청을 큐에 보관해 복구했다’ 경험을 활용하세요. API의 안정성과 장애 대응을 개선하기 위한 실험을 제안합니다.",
+        "ai": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "기록": "조건 미확인으로 보류",
+  "원본": "evaluation/reference/e27-demo.json rows[2]",
+  "가상 입력": true,
+  "experiment": "E27",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "sdk": "0.7.53",
+  "started": "2026-12-19T10:54:44+09:00",
+  "내용": {
+    "event": "카드 조건 미확인",
+    "title": "백엔드 엔지니어 부트캠프",
+    "checks": {
+      "card_holder": "미확인",
+      "prior_training_unknown": "미확인"
+    },
+    "deadline": "2026-12-24 18:00 KST",
+    "docs": [
+      "신청서"
+    ],
+    "policy": "DEFER",
+    "reason": "ELIGIBILITY_UNCONFIRMED",
+    "before": "none",
+    "steps": [
+      {
+        "tool": "read_context",
+        "id": "ae529e39278d4432b1fc8926c45518e8"
+      },
+      {
+        "tool": "submit_assessment",
+        "id": "0b0af1b50d1f4578b612d3dc7034b62b"
+      }
+    ],
+    "event_id": "58a2520d4d584bb88e3468d74e10f5e4",
+    "context_sha256": "18acf5c05e841fd12426018dda51e1b93419ada8dc65665f94a19afc0f4a9ee2",
+    "previous": {
+      "이전 추천 유지 중": false
+    },
+    "source_chars": 45,
+    "proposed": "DEFER",
+    "guard": {
+      "action_conflict": false,
+      "evidence": "partial",
+      "flags": [],
+      "blocked": false,
+      "policy": "DEFER",
+      "reason": "ELIGIBILITY_UNCONFIRMED",
+      "failed": [],
+      "unknown": [
+        "card_holder",
+        "prior_training_unknown"
+      ],
+      "overlap": [
+        "backend"
+      ]
+    },
+    "task_source": null,
+    "reference": "# 백엔드 엔지니어 부트캠프\n기관: 코드그로브\n형태: 내일배움카드 교육\n지원 자격: 내일배움카드 보유, 기수강자 참여 가능 여부 미확인\n마감: 2026-12-24 18:00 KST\n활동 내용: backend\n제출물: 신청서",
+    "approval": "none",
+    "final": "DEFER",
+    "result": "국민내일배움카드 보유 여부 및 기존 KDT 수강자의 재참여 가능 여부 항목을 확인할 때까지 추천을 보류해요.",
+    "checklist": []
+  }
+}

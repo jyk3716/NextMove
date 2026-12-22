@@ -1,0 +1,69 @@
+{
+  "기록": "마감 변경 안내",
+  "원본": "evaluation/reference/e27-demo.json rows[3]",
+  "가상 입력": true,
+  "experiment": "E27",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "sdk": "0.7.53",
+  "started": "2026-12-19T10:54:44+09:00",
+  "내용": {
+    "event": "기존 추천 마감 변경",
+    "title": "웹 서비스 개발 챌린지",
+    "checks": {
+      "undergraduate": "충족"
+    },
+    "deadline": "2026-12-28 18:00 KST",
+    "docs": [
+      "참가 신청서",
+      "팀 소개서"
+    ],
+    "policy": "UPDATE",
+    "reason": "DEADLINE_CHANGED",
+    "before": "pending",
+    "steps": [
+      {
+        "tool": "read_context",
+        "id": "df55f703d76f499a96a82dc1c22d1e1c"
+      },
+      {
+        "tool": "submit_assessment",
+        "id": "26f59ed4d93b41759e7413124d3e896a"
+      }
+    ],
+    "event_id": "6f5fa99323b04177b786be569c131160",
+    "context_sha256": "506d348fed12eb382d353b1c2c748f743daf187886c4ac76d6fab5482658fb45",
+    "previous": {
+      "이전 추천 유지 중": true,
+      "이전 마감": "2027-01-01 18:00 KST",
+      "본문 동일": false,
+      "이전 심화 선호": "include_if_eligible",
+      "프로필 변경": false,
+      "마감 변경": true
+    },
+    "source_chars": 45,
+    "proposed": "UPDATE",
+    "guard": {
+      "action_conflict": false,
+      "evidence": "partial",
+      "flags": [],
+      "blocked": false,
+      "policy": "UPDATE",
+      "reason": "DEADLINE_CHANGED",
+      "failed": [],
+      "unknown": [],
+      "overlap": [
+        "web_development"
+      ]
+    },
+    "task_source": "model_draft",
+    "reference": "# 웹 서비스 개발 챌린지\n기관: 오픈 크루\n형태: 일반 공고\n지원 자격: 재학생\n마감: 2026-12-28 18:00 KST\n활동 내용: web_development\n제출물: 참가 신청서, 팀 소개서",
+    "approval": "pending",
+    "final": "UPDATE",
+    "result": "지원 마감이 2027-01-01 18:00 KST에서 2026-12-28 18:00 KST로 변경됐어요. 2026-12-27 18:00 KST까지 제출물을 준비하세요.",
+    "checklist": [
+      "참가 신청서 준비",
+      "팀 소개서 준비"
+    ]
+  }
+}
